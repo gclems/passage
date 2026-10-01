@@ -1,0 +1,9 @@
+{
+	"recommendations": [
+		"biomejs.biome",
+		"editorconfig.editorconfig",
+		"usernamehw.errorlens",
+		"bradlc.vscode-tailwindcss",
+		"yoavbls.pretty-ts-errors"
+	]
+}

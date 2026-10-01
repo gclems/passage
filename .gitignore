@@ -1,0 +1,43 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Build electron-vite / electron-builder
+out/
+dist/
+release/
+*.tsbuildinfo
+
+# Caches
+.vite/
+.cache/
+
+# Logs
+*.log*
+npm-debug.log*
+pnpm-debug.log*
+
+# Variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Coverage / tests
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Éditeurs (on garde la config VS Code partagée)
+.idea/
+*.swp
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# Claude Code (réglages locaux)
+.claude/settings.local.json

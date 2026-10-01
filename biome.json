@@ -1,0 +1,142 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"**",
+			"!dist",
+			"!out",
+			"!src/renderer/src/assets/**/*.svg",
+			"!frontend/src/components/ui",
+			"!frontend/src/assets",
+			"!frontend/public/",
+			"!playground/routeTree.gen.tsx",
+			"!src/renderer/src/routeTree.gen.ts"
+		]
+	},
+	"formatter": {
+		"enabled": true
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noUndeclaredVariables": "error"
+			},
+			"suspicious": {
+				"noEmptyBlockStatements": "error",
+				"noConstantBinaryExpressions": "error",
+				"noUnknownAttribute": "error"
+			},
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"yup": "yup est interdit dans ce projet."
+						}
+					}
+				}
+			},
+			"a11y": {
+				"noLabelWithoutControl": {
+					"level": "error",
+					"options": {
+						"inputComponents": ["Checkbox", "RadioGroupItem"]
+					}
+				}
+			}
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"groups": [
+							":NODE:",
+							":BLANK_LINE:",
+							"react",
+							":BLANK_LINE:",
+							":PACKAGE:",
+							":BLANK_LINE:",
+							":ALIAS:",
+							":BLANK_LINE:",
+							":PATH:",
+							":BLANK_LINE:",
+							":STYLE:"
+						],
+						"sortBareImports": true
+					}
+				}
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/renderer/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"yup": "yup est interdit dans ce projet."
+								},
+								"patterns": [
+									{
+										"group": ["../**", ".."],
+										"message": "Utilise l'alias @/ plutôt qu'un import relatif parent."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/validation/**", "src/form/use-form.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/validation/error-messages.ts"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noTemplateCurlyInString": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/components/**"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"useSemanticElements": "off"
+					}
+				}
+			}
+		}
+	]
+}
