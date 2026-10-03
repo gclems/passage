@@ -5,6 +5,7 @@ import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 import icon from "../../resources/icon.png?asset";
 import { setupMenu } from "./menu";
+import { setupProjectIpc } from "./project";
 
 function createWindow(): void {
 	// Create the browser window.
@@ -56,6 +57,7 @@ app.whenReady().then(() => {
 	ipcMain.on("ping", () => console.log("pong"));
 
 	setupMenu();
+	setupProjectIpc();
 	createWindow();
 
 	app.on("activate", () => {

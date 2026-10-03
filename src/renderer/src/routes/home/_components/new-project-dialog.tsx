@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type SubmitHandler, useForm } from "react-hook-form";
@@ -10,11 +10,6 @@ import { HookField } from "@/components/hook-form/hook-field";
 import { HookForm } from "@/components/hook-form/hook-form";
 import { HookInput } from "@/components/hook-form/hook-input";
 
-const schema = z.object({
-	title: z.string().min(1, "Veuillez saisir un titre pour votre projet"),
-	path: z.string().min(1, "Veuillez saisir l'emplacement du projet"),
-});
-
 type NewProjectForm = {
 	title: string;
 	path: string;
@@ -22,24 +17,62 @@ type NewProjectForm = {
 
 function NewProjectDialog({
 	open,
+	onCreated,
 	...props
-}: React.ComponentProps<typeof Dialog>) {
+}: React.ComponentProps<typeof Dialog> & {
+	onCreated: (projectPath: string) => void;
+}) {
+	const [targetPath, setTargetPath] = useState<string | null>(null);
+
+	// Les vérifications disque se font dans le main process : le schéma les
+	// appelle en async une fois les champs remplis.
+	const schema = useMemo(
+		() =>
+			z
+				.object({
+					title: z
+						.string()
+						.min(1, "Veuillez saisir un titre pour votre projet"),
+					path: z.string().min(1, "Veuillez saisir l'emplacement du projet"),
+				})
+				.superRefine(async (values, ctx) => {
+					const check = await window.api.checkNewProject(values);
+					setTargetPath(check.targetPath);
+					for (const error of check.errors) {
+						ctx.addIssue({
+							code: "custom",
+							path: [error.field],
+							message: error.message,
+						});
+					}
+				}),
+		[],
+	);
+
 	const hookForm = useForm<NewProjectForm>({
 		resolver: zodResolver(schema),
+		mode: "onChange",
 		defaultValues: { title: "", path: "" },
 	});
 
-	const onSubmit: SubmitHandler<NewProjectForm> = (values) => {
-		console.log(values);
+	const onSubmit: SubmitHandler<NewProjectForm> = async (values) => {
+		const result = await window.api.createProject(values);
+		if (!result.ok) {
+			for (const error of result.errors) {
+				hookForm.setError(error.field, { message: error.message });
+			}
+			return;
+		}
+		onCreated(result.projectPath);
 	};
 
 	useEffect(() => {
 		if (open) {
 			hookForm.reset();
+			setTargetPath(null);
 		}
 	}, [open, hookForm.reset]);
 
-	console.log("formState", hookForm.formState.isValid, hookForm.formState);
 	return (
 		<Dialog open={open} {...props}>
 			<Dialog.Popup size="lg">
@@ -65,8 +98,14 @@ function NewProjectDialog({
 							<HookField.Description>
 								Sélectionner l'endroit où le répertoire du projet sera créé.
 							</HookField.Description>
-							<HookDirectoryInput />
+							{/* Le chemin final dépend aussi du titre : on revalide le titre pour afficher son erreur. */}
+							<HookDirectoryInput deps={["title"]} />
 							<HookField.ErrorMessage />
+							{targetPath && (
+								<HookField.Description className="truncate">
+									Le projet sera créé dans : {targetPath}
+								</HookField.Description>
+							)}
 						</HookField>
 					</HookForm>
 				</Dialog.Body>

@@ -77,6 +77,10 @@ function HomeScreen(): React.JSX.Element {
 			<NewProjectDialog
 				open={newProjectDialogOpened}
 				onOpenChange={setNewProjectDialogOpened}
+				onCreated={(path) => {
+					setNewProjectDialogOpened(false);
+					navigate({ to: "/project", search: { path } });
+				}}
 			/>
 		</>
 	);
