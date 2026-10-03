@@ -33,6 +33,15 @@
 			"correctness": {
 				"noUndeclaredVariables": "error"
 			},
+			"nursery": {
+				"useSortedClasses": {
+					"level": "warn",
+					"fix": "safe",
+					"options": {
+						"functions": ["cn", "clsx", "tv"]
+					}
+				}
+			},
 			"suspicious": {
 				"noEmptyBlockStatements": "error",
 				"noConstantBinaryExpressions": "error",

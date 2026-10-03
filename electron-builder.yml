@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: passage
+appId: com.passage.app
+productName: Passage
 directories:
   buildResources: build
 files:

@@ -1,0 +1,88 @@
+:root {
+	--typeface-ui: "Inter Variable", system-ui, sans-serif;
+	--typeface-editor: "Literata Variable", Georgia, serif;
+	--typeface-passage: "Cormorant Garamond Variable", Georgia, serif;
+
+	--radius-base: 6px;
+
+	--radius-xs: calc(var(--radius-base) * 0.25);
+	--radius-sm: calc(var(--radius-base) * 0.5);
+	--radius-md: var(--radius-base);
+	--radius-lg: calc(var(--radius-base) * 1.5);
+	--radius-xl: calc(var(--radius-base) * 2);
+
+	--background: oklch(0.9332 0.0097 72.66);
+	--surface: oklch(0.9675 0.0098 87.47);
+	--foreground: oklch(0.4619 0.0122 81.77);
+	--border: oklch(0.8876 0.0098 72.65);
+
+	--paper: oklch(0.9907 0.0054 95.1);
+	--paper-foreground: oklch(0.4019 0.0036 84.57);
+
+	--tooltip: oklch(0.2917 0.0567 268.77);
+	--tooltip-foreground: oklch(0.6956 0 353.84);
+
+	--input: oklch(0.9675 0.0098 87.47);
+	--input-foreground: oklch(0.4619 0.0122 81.77);
+	--input-placeholder: oklch(61.534% 0.01768 82.753);
+	--input-border: oklch(0.8876 0.0098 72.65);
+
+	--modal: oklch(0.9759 0.0029 264.54);
+	--modal-foreground: oklch(0.2917 0.0567 268.77);
+
+	--muted: oklch(61.534% 0.01768 82.753);
+	--muted-foreground: oklch(91.475% 0.01484 80.64);
+
+	--accent: oklch(0.9235 0.0341 257.85);
+	--accent-foreground: oklch(0.562 0.2362 261.21);
+
+	--primary: oklch(0.4619 0.0122 81.77);
+	--primary-foreground: oklch(100% 0 0);
+
+	--secondary: oklch(0.8208 0.1293 131.99);
+	--secondary-foreground: oklch(100% 0 0);
+
+	--neutral: oklch(0.6956 0 353.84);
+	--neutral-foreground: oklch(0.2917 0.0567 268.77);
+
+	--success: oklch(0.8208 0.1293 131.99);
+	--success-foreground: oklch(100% 0 0);
+
+	--info: oklch(0.7332 0.126 271.95);
+	--info-foreground: oklch(0.2917 0.0567 268.77);
+
+	--warning: oklch(0.8391 0.1507 94.38);
+	--warning-foreground: oklch(1 0 0);
+
+	--destructive: oklch(0.6459 0.2128 30.72);
+	--destructive-foreground: oklch(100% 0 0);
+
+	--energy: oklch(94.002% 0.16691 113.592);
+	--lighting: oklch(84.782% 0.11542 90.278);
+	--comfort: oklch(73.205% 0.09059 158.433);
+	--temperature: oklch(70% 0.15 35);
+	--humidity: oklch(68% 0.14 240);
+	--pressure: oklch(72% 0.12 170);
+
+	--network: oklch(72% 0.12 170);
+	--download: oklch(0.6522 0.1235 284.59);
+	--upload: oklch(0.7791 0.0972 155.93);
+
+	--security: oklch(60% 0.22 28);
+	--automation: oklch(66% 0.18 290);
+	--car: oklch(88.449% 0.08587 182.932);
+
+	--temperature-excessive: oklch(59.029% 0.23425 29.159);
+	--temperature-low: oklch(77.127% 0.12352 236.719);
+
+	--background-texture: url("../surface_background.jpg");
+	--db-foreground: oklch(0.9843 0.004 106.47);
+	--db-outline: oklch(0.2917 0.0567 268.77);
+
+	--weather-alert-yellow: oklch(0.8391 0.1507 94.38);
+	--weather-alert-yellow-foreground: oklch(0.2917 0.0567 268.77);
+	--weather-alert-orange: oklch(76.609% 0.15339 71.16);
+	--weather-alert-orange-foreground: oklch(1 0 0);
+	--weather-alert-red: oklch(0.6459 0.2128 30.72);
+	--weather-alert-red-foreground: oklch(1 0 0);
+}
