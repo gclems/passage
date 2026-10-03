@@ -5,8 +5,12 @@ import {
 	Outlet,
 	useLocation,
 	useNavigate,
+	useSearch,
 } from "@tanstack/react-router";
 import { ShantyRoot } from "shanty-ui";
+
+import { SettingsDialog } from "@/components/settings-dialog";
+import { useSettingsDialogStore } from "@/stores/settings-dialog";
 
 export const Route = createRootRoute({
 	component: RootLayout,
@@ -15,15 +19,22 @@ export const Route = createRootRoute({
 function RootLayout(): React.JSX.Element {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
+	const { path } = useSearch({ strict: false });
+	const projectPath = pathname.startsWith("/project") ? (path ?? null) : null;
 
-	// Ouverture d'un projet depuis le menu natif (Fichier > Ouvrir…).
-	useEffect(
-		() =>
-			window.api.onProjectOpen((path) =>
-				navigate({ to: "/project", search: { path } }),
-			),
-		[navigate],
-	);
+	// Ouverture d'un projet depuis le menu natif (Fichier > Ouvrir…) ou l'OS
+	// (double-clic sur un fichier .passage). On s'abonne avant de réclamer le
+	// fichier reçu au lancement, pour ne rater aucune ouverture.
+	useEffect(() => {
+		const open = (path: string): void => {
+			navigate({ to: "/project", search: { path } });
+		};
+		const unsubscribe = window.api.onProjectOpen(open);
+		window.api.takePendingProject().then((path) => {
+			if (path) open(path);
+		});
+		return unsubscribe;
+	}, [navigate]);
 
 	// Fermeture du projet depuis le menu natif (Fichier > Fermer le projet).
 	useEffect(
@@ -31,14 +42,23 @@ function RootLayout(): React.JSX.Element {
 		[navigate],
 	);
 
-	// Le menu natif adapte ses entrées à la page courante.
+	// Ouverture des paramètres depuis le menu natif.
+	useEffect(
+		() =>
+			window.api.onSettingsOpen(() => useSettingsDialogStore.getState().open()),
+		[],
+	);
+
+	// Le main adapte le menu natif à la page courante et sait quelles fenêtres
+	// ont un projet ouvert (une ouverture depuis l'OS les évite).
 	useEffect(() => {
-		window.api.notifyRouteChange(pathname);
-	}, [pathname]);
+		window.api.notifyRouteChange(pathname, projectPath);
+	}, [pathname, projectPath]);
 
 	return (
 		<ShantyRoot tooltip toast>
 			<Outlet />
+			<SettingsDialog />
 		</ShantyRoot>
 	);
 }

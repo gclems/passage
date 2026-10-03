@@ -4,10 +4,13 @@ import { electronApp, is, optimizer } from "@electron-toolkit/utils";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 import icon from "../../resources/icon.png?asset";
+import { setupLocale } from "./locale";
 import { setupMenu } from "./menu";
+import { setupProjectOpening, startProjectOpening } from "./open-project";
 import { setupProjectIpc } from "./project";
+import { setupWindowState } from "./window-state";
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
 	// Create the browser window.
 	const mainWindow = new BrowserWindow({
 		width: 1280,
@@ -37,12 +40,19 @@ function createWindow(): void {
 	} else {
 		mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
 	}
+
+	return mainWindow;
 }
+
+// Avant whenReady : l'OS peut transmettre un fichier de projet dès le lancement.
+const isPrimaryInstance = setupProjectOpening();
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+	if (!isPrimaryInstance) return;
+
 	// Set app user model id for windows
 	electronApp.setAppUserModelId("com.passage");
 
@@ -56,9 +66,12 @@ app.whenReady().then(() => {
 	// IPC test
 	ipcMain.on("ping", () => console.log("pong"));
 
+	// Avant le menu et la fenêtre : tous deux ont besoin de la langue.
+	await setupLocale();
+	setupWindowState();
 	setupMenu();
 	setupProjectIpc();
-	createWindow();
+	startProjectOpening(createWindow);
 
 	app.on("activate", () => {
 		// On macOS it's common to re-create a window in the app when the

@@ -37,5 +37,25 @@ function useShortcut(
 	}, [isMac, code, mod, shift, alt]);
 }
 
+/** Libellé du raccourci pour la plateforme courante : « ⌘+⇧+B » sur macOS, « Ctrl+Shift+B » ailleurs. */
+function useShortcutLabel({
+	code,
+	mod = false,
+	shift = false,
+	alt = false,
+}: Shortcut): string {
+	const isMac = useIsMac();
+	const key = code.replace(/^(Key|Digit)/, "");
+
+	return [
+		mod && (isMac ? "⌘" : "Ctrl"),
+		shift && (isMac ? "⇧" : "Shift"),
+		alt && (isMac ? "⌥" : "Alt"),
+		key,
+	]
+		.filter(Boolean)
+		.join("+");
+}
+
 export type { Shortcut };
-export { useShortcut };
+export { useShortcut, useShortcutLabel };

@@ -5,12 +5,20 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 
+// Code partagé entre main, preload et renderer (ex : traductions).
+const sharedAlias = { "@shared": resolve("src/shared") };
+
 export default defineConfig({
-	main: {},
-	preload: {},
+	main: {
+		resolve: { alias: sharedAlias },
+	},
+	preload: {
+		resolve: { alias: sharedAlias },
+	},
 	renderer: {
 		resolve: {
 			alias: {
+				...sharedAlias,
 				"@": resolve("src/renderer/src"),
 			},
 		},

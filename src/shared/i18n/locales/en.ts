@@ -1,0 +1,89 @@
+// Langue de référence : les autres langues doivent avoir exactement les mêmes clés.
+export const en = {
+	menu: {
+		file: "File",
+		openProject: "Open Project…",
+		closeProject: "Close Project",
+		settings: "Settings…",
+		language: "Language",
+	},
+	common: {
+		cancel: "Cancel",
+	},
+	dialog: {
+		projectFiles: "Passage projects",
+	},
+	directoryInput: {
+		choose: "Choose a folder",
+	},
+	settings: {
+		title: "Settings",
+	},
+	home: {
+		newProject: "Create a new project",
+		openProject: "Open a project",
+		recentProjects: "Recent projects",
+	},
+	newProject: {
+		title: "New project",
+		fields: {
+			title: {
+				label: "Title",
+				description: "The title is provisional, you can change it later.",
+				required: "Please enter a title for your project",
+			},
+			path: {
+				label: "Project location",
+				description: "Select where the project folder will be created.",
+				required: "Please enter the project location",
+				target: "The project will be created in: {{path}}",
+			},
+		},
+		submit: "Create project",
+		errors: {
+			pathNotFound: "This location does not exist",
+			pathUnreadable: "Unable to read this location",
+			invalidTitle: "This title cannot be turned into a valid folder name",
+			fileExists: "A file named “{{name}}” already exists at this location",
+			folderNotEmpty: "The folder “{{name}}” already exists and is not empty",
+			createFailed: "Unable to create the project: {{reason}}",
+		},
+	},
+	project: {
+		closeProject: "Close project",
+		categories: {
+			manuscript: "Manuscript",
+			characters: "Characters",
+			places: "Places",
+			events: "Events",
+		},
+		editor: {
+			metadata: "Metadata",
+			save: "Save",
+			reset: "Reset",
+			alignLeft: "Align left",
+			alignCenter: "Align center",
+			alignRight: "Align right",
+			bold: "Bold",
+			italic: "Italic",
+			underline: "Underline",
+			link: "Link",
+			unlink: "Unlink",
+		},
+		toolBar: "Toolbar",
+	},
+	// Contenu écrit dans les nouveaux projets (resources/project-template).
+	template: {
+		chapter1: "Chapter 1",
+		notes: {
+			characters: "Characters",
+			places: "Places",
+			keyItems: "Key items",
+			others: "Others",
+		},
+	},
+};
+
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+
+export type Translation = Widen<typeof en>;

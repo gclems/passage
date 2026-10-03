@@ -3,12 +3,15 @@ import {
 	mkdir,
 	readdir,
 	readFile,
+	rename,
 	stat,
 	writeFile,
 } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+import { PROJECT_EXTENSION } from "@shared/project";
 import { app, ipcMain } from "electron";
+import type { ParseKeys } from "i18next";
 
 import type {
 	NewProjectCheck,
@@ -16,6 +19,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "../preload/project";
+import { i18n } from "./locale";
 
 // Arborescence copiée telle quelle dans chaque nouveau projet. En production,
 // resources/ est dépaqueté hors de l'asar (cf. asarUnpack dans electron-builder.yml).
@@ -24,6 +28,9 @@ const TEMPLATE_DIR = join(
 	"resources",
 	"project-template",
 ).replace("app.asar", "app.asar.unpacked");
+
+// Fichier d'entrée du modèle, renommé d'après le titre du livre à la création.
+const TEMPLATE_ENTRY = `project.${PROJECT_EXTENSION}`;
 
 const WINDOWS_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
@@ -58,15 +65,12 @@ async function checkNewProject({
 
 	const parentExists = path !== "" && (await isDirectory(path));
 	if (!parentExists) {
-		errors.push({ field: "path", message: "Cet emplacement n'existe pas" });
+		errors.push({ field: "path", code: "pathNotFound" });
 	}
 
 	const name = toFolderName(title);
 	if (name === "") {
-		errors.push({
-			field: "title",
-			message: "Ce titre ne permet pas de former un nom de dossier valide",
-		});
+		errors.push({ field: "title", code: "invalidTitle" });
 	}
 
 	if (!parentExists || name === "") return { targetPath: null, errors };
@@ -75,42 +79,69 @@ async function checkNewProject({
 	try {
 		const target = await stat(targetPath);
 		if (!target.isDirectory()) {
-			errors.push({
-				field: "title",
-				message: `Un fichier « ${name} » existe déjà à cet emplacement`,
-			});
+			errors.push({ field: "title", code: "fileExists", params: { name } });
 		} else if ((await readdir(targetPath)).length > 0) {
-			errors.push({
-				field: "title",
-				message: `Le dossier « ${name} » existe déjà et n'est pas vide`,
-			});
+			errors.push({ field: "title", code: "folderNotEmpty", params: { name } });
 		}
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-			errors.push({
-				field: "path",
-				message: "Impossible de lire cet emplacement",
-			});
+			errors.push({ field: "path", code: "pathUnreadable" });
 		}
 	}
 
 	return { targetPath, errors };
 }
 
-/** Remplace les {{clé}} des fichiers YAML copiés depuis le modèle. */
+// ${clé} : valeur fournie à la création, ${t:clé} : traduction dans la langue
+// courante. Syntaxe choisie pour rester un scalaire YAML que les formateurs ne
+// réécrivent pas (contrairement à {{clé}}, lu comme un objet).
+const PLACEHOLDER = /\$\{(t:)?([\w.]+)\}/g;
+
+function fill(
+	content: string,
+	values: Record<string, string>,
+	format: (value: string) => string,
+): string {
+	return content.replace(
+		PLACEHOLDER,
+		(match, translate: string | undefined, key: string) => {
+			if (translate) return format(i18n.t(key as ParseKeys));
+			return key in values ? format(values[key]) : match;
+		},
+	);
+}
+
+// Une chaîne JSON est un scalaire YAML valide : les « : », « # »… restent sûrs.
+const yamlString = (value: string): string => JSON.stringify(value);
+const raw = (value: string): string => value;
+
+/** Remplace les placeholders des fichiers YAML et Markdown copiés depuis le modèle. */
 async function fillPlaceholders(
 	dir: string,
 	values: Record<string, string>,
 ): Promise<void> {
 	const entries = await readdir(dir, { recursive: true, withFileTypes: true });
 	for (const entry of entries) {
-		if (!entry.isFile() || !entry.name.endsWith(".yaml")) continue;
+		if (!entry.isFile()) continue;
 
 		const file = join(entry.parentPath, entry.name);
+		let filled: string;
 		const content = await readFile(file, "utf8");
-		const filled = content.replace(/\{\{(\w+)\}\}/g, (match, key: string) =>
-			key in values ? values[key] : match,
-		);
+		// Le fichier d'entrée du projet est lui aussi du YAML.
+		if (
+			entry.name.endsWith(".yaml") ||
+			entry.name.endsWith(`.${PROJECT_EXTENSION}`)
+		) {
+			filled = fill(content, values, yamlString);
+		} else if (entry.name.endsWith(".md")) {
+			// Le front matter est du YAML, le reste du texte brut.
+			const frontMatter = content.match(/^---\n[\s\S]*?\n---\n/)?.[0] ?? "";
+			filled =
+				fill(frontMatter, values, yamlString) +
+				fill(content.slice(frontMatter.length), values, raw);
+		} else {
+			continue;
+		}
 		if (filled !== content) await writeFile(file, filled);
 	}
 }
@@ -122,6 +153,10 @@ async function createProject(
 	const { targetPath, errors } = await checkNewProject(input);
 	if (!targetPath || errors.length > 0) return { ok: false, errors };
 
+	const projectFile = join(
+		targetPath,
+		`${basename(targetPath)}.${PROJECT_EXTENSION}`,
+	);
 	try {
 		await mkdir(targetPath, { recursive: true });
 		// force: false : n'écrase jamais un fichier existant (le dossier cible,
@@ -131,23 +166,23 @@ async function createProject(
 			force: false,
 			filter: (src) => basename(src) !== ".gitkeep",
 		});
-		// Une chaîne JSON est un scalaire YAML valide : les « : », « # »… du titre restent sûrs.
-		await fillPlaceholders(targetPath, {
-			title: JSON.stringify(input.title.trim()),
-		});
+		await rename(join(targetPath, TEMPLATE_ENTRY), projectFile);
+		await fillPlaceholders(targetPath, { title: input.title.trim() });
 	} catch (error) {
 		return {
 			ok: false,
 			errors: [
 				{
 					field: "path",
-					message: `Impossible de créer le projet : ${(error as Error).message}`,
+					code: "createFailed",
+					params: { reason: (error as Error).message },
 				},
 			],
 		};
 	}
 
-	return { ok: true, projectPath: targetPath };
+	app.addRecentDocument(projectFile);
+	return { ok: true, projectPath: projectFile };
 }
 
 export function setupProjectIpc(): void {

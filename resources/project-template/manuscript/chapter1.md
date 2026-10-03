@@ -1,6 +1,6 @@
 ---
 id: chapter1
 type: chapter
-title: Chapitre 1
+title: ${t:template.chapter1}
 ---
-# Chapitre 1
+# ${t:template.chapter1}

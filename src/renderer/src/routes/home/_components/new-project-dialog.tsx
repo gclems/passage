@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type SubmitHandler, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import { Button, Dialog } from "shanty-ui";
 import * as z from "zod";
 
@@ -22,6 +23,7 @@ function NewProjectDialog({
 }: React.ComponentProps<typeof Dialog> & {
 	onCreated: (projectPath: string) => void;
 }) {
+	const { t } = useTranslation();
 	const [targetPath, setTargetPath] = useState<string | null>(null);
 
 	// Les vérifications disque se font dans le main process : le schéma les
@@ -30,10 +32,8 @@ function NewProjectDialog({
 		() =>
 			z
 				.object({
-					title: z
-						.string()
-						.min(1, "Veuillez saisir un titre pour votre projet"),
-					path: z.string().min(1, "Veuillez saisir l'emplacement du projet"),
+					title: z.string().min(1, t("newProject.fields.title.required")),
+					path: z.string().min(1, t("newProject.fields.path.required")),
 				})
 				.superRefine(async (values, ctx) => {
 					const check = await window.api.checkNewProject(values);
@@ -42,11 +42,11 @@ function NewProjectDialog({
 						ctx.addIssue({
 							code: "custom",
 							path: [error.field],
-							message: error.message,
+							message: t(`newProject.errors.${error.code}`, error.params),
 						});
 					}
 				}),
-		[],
+		[t],
 	);
 
 	const hookForm = useForm<NewProjectForm>({
@@ -59,7 +59,9 @@ function NewProjectDialog({
 		const result = await window.api.createProject(values);
 		if (!result.ok) {
 			for (const error of result.errors) {
-				hookForm.setError(error.field, { message: error.message });
+				hookForm.setError(error.field, {
+					message: t(`newProject.errors.${error.code}`, error.params),
+				});
 			}
 			return;
 		}
@@ -76,7 +78,7 @@ function NewProjectDialog({
 	return (
 		<Dialog open={open} {...props}>
 			<Dialog.Popup size="lg">
-				<Dialog.Header title="Nouveau projet" />
+				<Dialog.Header title={t("newProject.title")} />
 				<Dialog.Body>
 					<HookForm
 						id="new-project-form"
@@ -85,32 +87,36 @@ function NewProjectDialog({
 						className="space-y-4"
 					>
 						<HookField name="title" required>
-							<HookField.Label>Titre</HookField.Label>
+							<HookField.Label>
+								{t("newProject.fields.title.label")}
+							</HookField.Label>
 							<HookField.Description>
-								Le titre est provisoire, il pourra être modifié plus tard.
+								{t("newProject.fields.title.description")}
 							</HookField.Description>
 							<HookInput autoFocus autoComplete="off" />
 							<HookField.ErrorMessage />
 						</HookField>
 
 						<HookField name="path" required>
-							<HookField.Label>Chemin du projet</HookField.Label>
+							<HookField.Label>
+								{t("newProject.fields.path.label")}
+							</HookField.Label>
 							<HookField.Description>
-								Sélectionner l'endroit où le répertoire du projet sera créé.
+								{t("newProject.fields.path.description")}
 							</HookField.Description>
 							{/* Le chemin final dépend aussi du titre : on revalide le titre pour afficher son erreur. */}
 							<HookDirectoryInput deps={["title"]} />
 							<HookField.ErrorMessage />
 							{targetPath && (
 								<HookField.Description className="truncate">
-									Le projet sera créé dans : {targetPath}
+									{t("newProject.fields.path.target", { path: targetPath })}
 								</HookField.Description>
 							)}
 						</HookField>
 					</HookForm>
 				</Dialog.Body>
 				<Dialog.Footer>
-					<Dialog.CloseButton>Annuler</Dialog.CloseButton>
+					<Dialog.CloseButton>{t("common.cancel")}</Dialog.CloseButton>
 					<Button
 						type="submit"
 						form="new-project-form"
@@ -121,7 +127,7 @@ function NewProjectDialog({
 							!hookForm.formState.isValid || hookForm.formState.isSubmitting
 						}
 					>
-						Créer le projet
+						{t("newProject.submit")}
 					</Button>
 				</Dialog.Footer>
 			</Dialog.Popup>

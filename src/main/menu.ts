@@ -1,3 +1,4 @@
+import { LOCALE_NAMES, LOCALES } from "@shared/i18n";
 import {
 	BrowserWindow,
 	dialog,
@@ -6,9 +7,11 @@ import {
 	type MenuItemConstructorOptions,
 } from "electron";
 
-async function pickProjectDirectory(
-	window: BrowserWindow,
-): Promise<string | null> {
+import { getLocale, i18n, onLocaleChange, setLocale } from "./locale";
+import { openProjectFile, pickProjectFile } from "./open-project";
+import { getPathname, onWindowStateChange } from "./window-state";
+
+async function pickDirectory(window: BrowserWindow): Promise<string | null> {
 	const result = await dialog.showOpenDialog(window, {
 		properties: ["openDirectory", "createDirectory"],
 	});
@@ -17,55 +20,92 @@ async function pickProjectDirectory(
 }
 
 async function openProject(window: BrowserWindow): Promise<void> {
-	const path = await pickProjectDirectory(window);
-	if (path) window.webContents.send("project:open", path);
+	const path = await pickProjectFile(window);
+	if (path) openProjectFile(path);
 }
 
-export function setupMenu(): void {
+// Reconstruit à chaque changement de page, de fenêtre active ou de langue.
+function buildMenu(): void {
 	const isMac = process.platform === "darwin";
+	const focused = BrowserWindow.getFocusedWindow();
+	const inProject = focused
+		? getPathname(focused).startsWith("/project")
+		: false;
 
-	// Le renderer peut aussi ouvrir le sélecteur (ex : bouton de l'écran d'accueil).
-	ipcMain.handle("project:pick", (event) => {
-		const window = BrowserWindow.fromWebContents(event.sender);
-		return window ? pickProjectDirectory(window) : null;
-	});
-
-	// Le renderer signale chaque navigation : on active/désactive les entrées
-	// du menu qui dépendent de la page courante.
-	ipcMain.on("route:changed", (_event, pathname: string) => {
-		const menu = Menu.getApplicationMenu();
-
-		const openProject = menu?.getMenuItemById("open-project");
-		if (openProject) openProject.enabled = !pathname.startsWith("/project");
-
-		const closeProject = menu?.getMenuItemById("close-project");
-		if (closeProject) closeProject.enabled = pathname.startsWith("/project");
-	});
+	const settingsItem: MenuItemConstructorOptions = {
+		label: i18n.t("menu.settings"),
+		accelerator: "CmdOrCtrl+,",
+		click: (_item, window) => {
+			if (window instanceof BrowserWindow)
+				window.webContents.send("settings:open");
+		},
+	};
 
 	// setApplicationMenu remplace tout le menu par défaut : on garde les rôles
 	// natifs (édition, affichage, fenêtre) pour conserver copier/coller, etc.
+	// Leurs libellés sont traduits par l'OS, selon la langue du système.
 	const template: MenuItemConstructorOptions[] = [
-		...(isMac ? [{ role: "appMenu" } as const] : []),
+		// Sur macOS, les paramètres vont dans le menu de l'app : on reconstruit
+		// l'équivalent du rôle "appMenu" pour pouvoir les y insérer.
+		...(isMac
+			? [
+					{
+						role: "appMenu",
+						submenu: [
+							{ role: "about" },
+							{ type: "separator" },
+							settingsItem,
+							{ type: "separator" },
+							{ role: "services" },
+							{ type: "separator" },
+							{ role: "hide" },
+							{ role: "hideOthers" },
+							{ role: "unhide" },
+							{ type: "separator" },
+							{ role: "quit" },
+						],
+					} satisfies MenuItemConstructorOptions,
+				]
+			: []),
 		{
-			label: "Fichier",
+			label: i18n.t("menu.file"),
 			submenu: [
 				{
-					id: "open-project",
-					label: "Ouvrir un projet…",
+					label: i18n.t("menu.openProject"),
 					accelerator: "CmdOrCtrl+O",
+					// Depuis un projet, l'ouverture se fait dans une nouvelle fenêtre.
 					click: (_item, window) => {
 						if (window instanceof BrowserWindow) openProject(window);
 					},
 				},
+				// Alimenté par app.addRecentDocument ; un clic déclenche open-file.
+				...(isMac
+					? [
+							{
+								role: "recentDocuments",
+								submenu: [{ role: "clearRecentDocuments" }],
+							} satisfies MenuItemConstructorOptions,
+						]
+					: []),
 				{
-					id: "close-project",
-					label: "Fermer le projet",
+					label: i18n.t("menu.closeProject"),
 					accelerator: "CmdOrCtrl+Shift+W",
-					enabled: false,
+					enabled: inProject,
 					click: (_item, window) => {
 						if (window instanceof BrowserWindow)
 							window.webContents.send("project:close");
 					},
+				},
+				{ type: "separator" },
+				...(isMac ? [] : [settingsItem]),
+				{
+					label: i18n.t("menu.language"),
+					submenu: LOCALES.map((locale) => ({
+						label: LOCALE_NAMES[locale],
+						type: "radio",
+						checked: locale === getLocale(),
+						click: () => setLocale(locale),
+					})),
 				},
 				{ type: "separator" },
 				isMac ? { role: "close" } : { role: "quit" },
@@ -77,4 +117,17 @@ export function setupMenu(): void {
 	];
 
 	Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+export function setupMenu(): void {
+	// Choix d'un dossier depuis le renderer (ex : emplacement d'un nouveau projet).
+	ipcMain.handle("dialog:pickDirectory", (event) => {
+		const window = BrowserWindow.fromWebContents(event.sender);
+		return window ? pickDirectory(window) : null;
+	});
+
+	onWindowStateChange(buildMenu);
+
+	onLocaleChange(buildMenu);
+	buildMenu();
 }

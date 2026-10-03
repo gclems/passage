@@ -16,9 +16,12 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { Button, cn, Menu, ScrollArea, Tooltip } from "shanty-ui";
 
 function Editor() {
+	const { t } = useTranslation();
+
 	return (
 		<div
 			className={cn(
@@ -43,29 +46,56 @@ function Editor() {
 						</Menu.Trigger>
 						<Menu.Popup>
 							<Menu.Item render={<Link to="/home" />}>
-								Fermer le projet
+								{t("project.closeProject")}
 							</Menu.Item>
 						</Menu.Popup>
 					</Menu>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={HierarchySquare02Icon} tooltip="Metadata" />
-					<ToolButton icon={FloppyDiskIcon} tooltip="Save" />
-					<ToolButton icon={CancelCircleHalfDotIcon} tooltip="Reset" />
+					<ToolButton
+						icon={HierarchySquare02Icon}
+						tooltip={t("project.editor.metadata")}
+					/>
+					<ToolButton
+						icon={FloppyDiskIcon}
+						tooltip={t("project.editor.save")}
+					/>
+					<ToolButton
+						icon={CancelCircleHalfDotIcon}
+						tooltip={t("project.editor.reset")}
+					/>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={TextAlignLeftIcon} tooltip="Align Left" />
-					<ToolButton icon={TextAlignCenterIcon} tooltip="Align Center" />
-					<ToolButton icon={TextAlignRightIcon} tooltip="Align Right" />
+					<ToolButton
+						icon={TextAlignLeftIcon}
+						tooltip={t("project.editor.alignLeft")}
+					/>
+					<ToolButton
+						icon={TextAlignCenterIcon}
+						tooltip={t("project.editor.alignCenter")}
+					/>
+					<ToolButton
+						icon={TextAlignRightIcon}
+						tooltip={t("project.editor.alignRight")}
+					/>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={TextBoldIcon} tooltip="Bold" />
-					<ToolButton icon={TextItalicIcon} tooltip="Italic" />
-					<ToolButton icon={UnderlineIcon} tooltip="Underline" />
+					<ToolButton icon={TextBoldIcon} tooltip={t("project.editor.bold")} />
+					<ToolButton
+						icon={TextItalicIcon}
+						tooltip={t("project.editor.italic")}
+					/>
+					<ToolButton
+						icon={UnderlineIcon}
+						tooltip={t("project.editor.underline")}
+					/>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={Link01Icon} tooltip="Link" />
-					<ToolButton icon={Unlink01Icon} tooltip="Unlink" />
+					<ToolButton icon={Link01Icon} tooltip={t("project.editor.link")} />
+					<ToolButton
+						icon={Unlink01Icon}
+						tooltip={t("project.editor.unlink")}
+					/>
 				</ToolsGroup>
 			</div>
 			<ScrollArea

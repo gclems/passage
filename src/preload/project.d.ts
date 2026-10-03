@@ -4,9 +4,18 @@ export type NewProjectInput = {
 	path: string;
 };
 
+/** Le main renvoie un code, le renderer le traduit (clé newProject.errors.<code>). */
 export type NewProjectError = {
 	field: keyof NewProjectInput;
-	message: string;
+	code:
+		| "pathNotFound"
+		| "pathUnreadable"
+		| "invalidTitle"
+		| "fileExists"
+		| "folderNotEmpty"
+		| "createFailed";
+	/** Valeurs à interpoler dans le message. */
+	params?: Record<string, string>;
 };
 
 export type NewProjectCheck = {
@@ -16,5 +25,5 @@ export type NewProjectCheck = {
 };
 
 export type NewProjectResult =
-	| { ok: true; projectPath: string }
-	| { ok: false; errors: NewProjectError[] };
+	/** projectPath : chemin du fichier d'entrée (.passage) du projet créé. */
+	{ ok: true; projectPath: string } | { ok: false; errors: NewProjectError[] };

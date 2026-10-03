@@ -1,5 +1,5 @@
 categories:
-  - Personnages
-  - Lieux
-  - Objets clé
-  - Autres
+  - ${t:template.notes.characters}
+  - ${t:template.notes.places}
+  - ${t:template.notes.keyItems}
+  - ${t:template.notes.others}

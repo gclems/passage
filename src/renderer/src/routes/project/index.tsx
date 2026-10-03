@@ -6,6 +6,7 @@ import { ToolBar } from "@/routes/project/_components/tool-bar/tool-bar";
 import { useWorkspaceShortcuts } from "@/routes/project/_hooks/use-workspace-shortcuts";
 
 export const Route = createFileRoute("/project/")({
+	// path : fichier d'entrée du projet (.passage), son dossier est la racine du projet.
 	validateSearch: (search: Record<string, unknown>): { path: string } => ({
 		path: typeof search.path === "string" ? search.path : "",
 	}),

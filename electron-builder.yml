@@ -11,6 +11,16 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+# Fichier d'entrée des projets (cf. PROJECT_EXTENSION dans src/shared/project.ts).
+# Une icône dédiée peut être ajoutée dans build/ (passage.icns, passage.ico) ;
+# à défaut, celle de l'app est utilisée.
+fileAssociations:
+  - ext: passage
+    name: Passage Project
+    description: Passage Project
+    mimeType: application/x-passage-project
+    role: Editor
+    rank: Owner
 win:
   executableName: passage
 nsis:
@@ -21,10 +31,22 @@ nsis:
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    NSCameraUsageDescription: Application requests access to the device's camera.
+    NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    # Déclare le type .passage auprès de macOS (nom et icône dans le Finder).
+    UTExportedTypeDeclarations:
+      - UTTypeIdentifier: com.passage.project
+        UTTypeDescription: Passage Project
+        UTTypeConformsTo:
+          - public.data
+          - public.content
+        UTTypeTagSpecification:
+          public.filename-extension:
+            - passage
+          public.mime-type:
+            - application/x-passage-project
   notarize: false
 dmg:
   artifactName: ${name}-${version}.${ext}
