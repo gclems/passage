@@ -10,3 +10,18 @@ export const PROJECT_FORMAT = 1;
 export function isProjectFile(path: string): boolean {
 	return path.toLowerCase().endsWith(`.${PROJECT_EXTENSION}`);
 }
+
+/** Dossier des tomes, relatif à la racine du projet. */
+export const BOOKS_DIRECTORY = "books";
+
+/** Fichier de structure d'un tome, à la racine de son dossier. */
+export const MANUSCRIPT_FILE = "manuscript.yaml";
+
+/**
+ * Chemin relatif à la racine du projet d'un tome (book : nom de son dossier
+ * dans books/) ou, avec file, d'un fichier de ce tome.
+ */
+export function bookPath(book: string, file?: string): string {
+	const dir = `${BOOKS_DIRECTORY}/${book}`;
+	return file ? `${dir}/${file}` : dir;
+}

@@ -77,6 +77,7 @@ export const fr = {
 	},
 	template: {
 		chapter1: "Chapitre 1",
+		scene1: "Scène 1",
 		notes: {
 			characters: "Personnages",
 			places: "Lieux",

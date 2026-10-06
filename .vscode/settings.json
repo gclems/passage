@@ -1,7 +1,6 @@
 {
 	"editor.defaultFormatter": "biomejs.biome",
 	"typescript.preferences.importModuleSpecifier": "non-relative",
-	"javascript.preferences.importModuleSpecifier": "non-relative",
 	"files.readonlyInclude": { "**/routeTree.gen.ts": true },
 	"files.watcherExclude": { "**/routeTree.gen.ts": true },
 	"search.exclude": { "**/routeTree.gen.ts": true },
@@ -41,6 +40,6 @@
 		"editor.formatOnSave": true
 	},
 	"[yaml]": {
-		"editor.defaultFormatter": "esbenp.prettier-vscode"
+		"editor.defaultFormatter": "redhat.vscode-yaml"
 	}
 }

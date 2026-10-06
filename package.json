@@ -41,6 +41,7 @@
 		"react-i18next": "^17.0.15",
 		"shanty-ui": "2.0.0-alpha.46",
 		"tailwind-merge": "^3.7.0",
+		"yaml": "^2.9.1",
 		"zod": "^4.6.5",
 		"zustand": "^5.0.15"
 	},

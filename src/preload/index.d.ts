@@ -6,6 +6,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
+import type { FsRoot } from "./project-fs";
 
 type Api = {
 	/** Ouvre le sélecteur de dossier, renvoie null si annulé. */
@@ -25,6 +26,33 @@ type Api = {
 	onProjectOpen: (callback: (path: string) => void) => () => void;
 	/** Appelé quand le projet est fermé depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onProjectClose: (callback: () => void) => () => void;
+	/**
+	 * Fichiers du projet ouvert dans la fenêtre. Les chemins sont relatifs au
+	 * dossier du fichier .passage (séparateur « / ») ; le main refuse tout
+	 * chemin qui en sort. Les erreurs rejettent la promesse.
+	 */
+	projectFs: {
+		/** Ouvre le projet (fichier .passage) pour cette fenêtre, surveille son dossier et renvoie l'arborescence. */
+		open: (projectFile: string) => Promise<FsRoot>;
+		/** Arrête la surveillance du projet ouvert. */
+		close: () => Promise<void>;
+		/** Relit l'arborescence complète. */
+		readTree: () => Promise<FsRoot>;
+		/** Contenu d'un fichier texte (UTF-8). */
+		readFile: (path: string) => Promise<string>;
+		/** Remplace le contenu d'un fichier (écriture atomique), le crée avec ses dossiers parents au besoin. */
+		writeFile: (path: string, content: string) => Promise<void>;
+		/** Crée un fichier, échoue s'il existe déjà. */
+		createFile: (path: string, content?: string) => Promise<void>;
+		/** Crée un dossier (et ses parents), échoue s'il existe déjà. */
+		createDirectory: (path: string) => Promise<void>;
+		/** Renomme ou déplace un fichier ou dossier, échoue si la cible existe. */
+		rename: (from: string, to: string) => Promise<void>;
+		/** Envoie un fichier ou dossier à la corbeille de l'OS. */
+		delete: (path: string) => Promise<void>;
+		/** Appelé avec l'arborescence à chaque changement sur le disque (Passage ou externe). Renvoie la fonction de désabonnement. */
+		onChange: (callback: (tree: FsRoot) => void) => () => void;
+	};
 	/** Appelé quand les paramètres sont demandés depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onSettingsOpen: (callback: () => void) => () => void;
 	/**

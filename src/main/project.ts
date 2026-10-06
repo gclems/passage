@@ -9,9 +9,11 @@ import {
 } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+import { parseMarkdown, stringifyMarkdown } from "@shared/markdown";
 import { PROJECT_EXTENSION } from "@shared/project";
 import { app, ipcMain } from "electron";
 import type { ParseKeys } from "i18next";
+import { type Document, parseDocument, visit } from "yaml";
 
 import type {
 	NewProjectCheck,
@@ -97,23 +99,30 @@ async function checkNewProject({
 // réécrivent pas (contrairement à {{clé}}, lu comme un objet).
 const PLACEHOLDER = /\$\{(t:)?([\w.]+)\}/g;
 
-function fill(
-	content: string,
-	values: Record<string, string>,
-	format: (value: string) => string,
-): string {
+function fill(content: string, values: Record<string, string>): string {
 	return content.replace(
 		PLACEHOLDER,
 		(match, translate: string | undefined, key: string) => {
-			if (translate) return format(i18n.t(key as ParseKeys));
-			return key in values ? format(values[key]) : match;
+			if (translate) return i18n.t(key as ParseKeys);
+			return key in values ? values[key] : match;
 		},
 	);
 }
 
-// Une chaîne JSON est un scalaire YAML valide : les « : », « # »… restent sûrs.
-const yamlString = (value: string): string => JSON.stringify(value);
-const raw = (value: string): string => value;
+/**
+ * Remplit les placeholders des chaînes d'un document YAML. On travaille sur
+ * les valeurs et non sur le texte : la lib ajoute les guillemets si une valeur
+ * remplie l'exige (« : », « # »…).
+ */
+function fillYaml(doc: Document, values: Record<string, string>): void {
+	visit(doc, {
+		Scalar(_, node) {
+			if (typeof node.value === "string") {
+				node.value = fill(node.value, values);
+			}
+		},
+	});
+}
 
 /** Remplace les placeholders des fichiers YAML et Markdown copiés depuis le modèle. */
 async function fillPlaceholders(
@@ -132,13 +141,14 @@ async function fillPlaceholders(
 			entry.name.endsWith(".yaml") ||
 			entry.name.endsWith(`.${PROJECT_EXTENSION}`)
 		) {
-			filled = fill(content, values, yamlString);
+			const doc = parseDocument(content);
+			fillYaml(doc, values);
+			filled = doc.toString();
 		} else if (entry.name.endsWith(".md")) {
-			// Le front matter est du YAML, le reste du texte brut.
-			const frontMatter = content.match(/^---\n[\s\S]*?\n---\n/)?.[0] ?? "";
-			filled =
-				fill(frontMatter, values, yamlString) +
-				fill(content.slice(frontMatter.length), values, raw);
+			const markdown = parseMarkdown(content);
+			fillYaml(markdown.meta, values);
+			markdown.body = fill(markdown.body, values);
+			filled = stringifyMarkdown(markdown);
 		} else {
 			continue;
 		}

@@ -75,6 +75,7 @@ export const en = {
 	// Contenu écrit dans les nouveaux projets (resources/project-template).
 	template: {
 		chapter1: "Chapter 1",
+		scene1: "Scene 1",
 		notes: {
 			characters: "Characters",
 			places: "Places",

@@ -1,0 +1,37 @@
+import { useEffect } from "react";
+
+import { useActiveBookStore } from "@/stores/active-book";
+import { useProjectTreeStore } from "@/stores/project-tree";
+
+/**
+ * Ouvre le projet (fichier .passage) côté main et garde son arborescence à
+ * jour dans useProjectTreeStore. Les mutations passent par window.api.projectFs :
+ * le main renvoie l'arbre après chaque changement sur le disque.
+ */
+export function useProjectFs(projectFile: string): void {
+	useEffect(() => {
+		const { setTree, setError, reset } = useProjectTreeStore.getState();
+		let cancelled = false;
+
+		// Abonné avant l'ouverture : aucun changement ne passe entre les deux.
+		const unsubscribe = window.api.projectFs.onChange((tree) => {
+			if (!cancelled) setTree(tree);
+		});
+		window.api.projectFs.open(projectFile).then(
+			(tree) => {
+				if (!cancelled) setTree(tree);
+			},
+			(error: Error) => {
+				if (!cancelled) setError(error.message);
+			},
+		);
+
+		return () => {
+			cancelled = true;
+			unsubscribe();
+			window.api.projectFs.close();
+			reset();
+			useActiveBookStore.getState().reset();
+		};
+	}, [projectFile]);
+}

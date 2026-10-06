@@ -7,6 +7,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
+import type { FsRoot } from "./project-fs";
 
 // Custom APIs for renderer
 const api = {
@@ -29,6 +30,32 @@ const api = {
 		const listener = (): void => callback();
 		ipcRenderer.on("project:close", listener);
 		return () => ipcRenderer.removeListener("project:close", listener);
+	},
+	projectFs: {
+		open: (projectFile: string): Promise<FsRoot> =>
+			ipcRenderer.invoke("projectFs:open", projectFile),
+		close: (): Promise<void> => ipcRenderer.invoke("projectFs:close"),
+		readTree: (): Promise<FsRoot> => ipcRenderer.invoke("projectFs:readTree"),
+		readFile: (path: string): Promise<string> =>
+			ipcRenderer.invoke("projectFs:readFile", path),
+		writeFile: (path: string, content: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:writeFile", path, content),
+		createFile: (path: string, content?: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:createFile", path, content),
+		createDirectory: (path: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:createDirectory", path),
+		rename: (from: string, to: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:rename", from, to),
+		delete: (path: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:delete", path),
+		onChange: (callback: (tree: FsRoot) => void): (() => void) => {
+			const listener = (
+				_event: Electron.IpcRendererEvent,
+				tree: FsRoot,
+			): void => callback(tree);
+			ipcRenderer.on("projectFs:changed", listener);
+			return () => ipcRenderer.removeListener("projectFs:changed", listener);
+		},
 	},
 	onSettingsOpen: (callback: () => void): (() => void) => {
 		const listener = (): void => callback();

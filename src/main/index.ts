@@ -8,6 +8,7 @@ import { setupLocale } from "./locale";
 import { setupMenu } from "./menu";
 import { setupProjectOpening, startProjectOpening } from "./open-project";
 import { setupProjectIpc } from "./project";
+import { setupProjectFsIpc } from "./project-fs";
 import { setupWindowState } from "./window-state";
 
 function createWindow(): BrowserWindow {
@@ -71,6 +72,7 @@ app.whenReady().then(async () => {
 	setupWindowState();
 	setupMenu();
 	setupProjectIpc();
+	setupProjectFsIpc();
 	startProjectOpening(createWindow);
 
 	app.on("activate", () => {
