@@ -24,6 +24,8 @@ export const fr = {
 		newProject: "Créer un nouveau projet",
 		openProject: "Ouvrir un projet",
 		recentProjects: "Projets récents",
+		missingProject: "Projet introuvable",
+		removeRecent: "Retirer de la liste",
 	},
 	newProject: {
 		title: "Nouveau projet",

@@ -36,8 +36,6 @@ function focus(window: BrowserWindow): void {
  * fenêtre active en priorité), sinon dans une nouvelle fenêtre.
  */
 export function openProjectFile(path: string): void {
-	app.addRecentDocument(path);
-
 	if (!createWindow) {
 		launchPaths.push(path);
 		return;
@@ -148,9 +146,7 @@ export function setupProjectOpening(): boolean {
 
 	ipcMain.handle("project:pick", async (event) => {
 		const window = BrowserWindow.fromWebContents(event.sender);
-		const path = window ? await pickProjectFile(window) : null;
-		if (path) app.addRecentDocument(path);
-		return path;
+		return window ? pickProjectFile(window) : null;
 	});
 
 	return true;

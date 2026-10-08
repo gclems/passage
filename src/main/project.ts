@@ -191,7 +191,6 @@ async function createProject(
 		};
 	}
 
-	app.addRecentDocument(projectFile);
 	return { ok: true, projectPath: projectFile };
 }
 

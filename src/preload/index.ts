@@ -8,6 +8,7 @@ import type {
 	NewProjectResult,
 } from "./project";
 import type { FsRoot } from "./project-fs";
+import type { RecentProject } from "./recent-projects";
 
 // Custom APIs for renderer
 const api = {
@@ -56,6 +57,12 @@ const api = {
 			ipcRenderer.on("projectFs:changed", listener);
 			return () => ipcRenderer.removeListener("projectFs:changed", listener);
 		},
+	},
+	recentProjects: {
+		list: (): Promise<RecentProject[]> =>
+			ipcRenderer.invoke("recentProjects:list"),
+		remove: (path: string): Promise<void> =>
+			ipcRenderer.invoke("recentProjects:remove", path),
 	},
 	onSettingsOpen: (callback: () => void): (() => void) => {
 		const listener = (): void => callback();

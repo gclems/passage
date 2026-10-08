@@ -7,6 +7,7 @@ import type {
 	NewProjectResult,
 } from "./project";
 import type { FsRoot } from "./project-fs";
+import type { RecentProject } from "./recent-projects";
 
 type Api = {
 	/** Ouvre le sélecteur de dossier, renvoie null si annulé. */
@@ -52,6 +53,13 @@ type Api = {
 		delete: (path: string) => Promise<void>;
 		/** Appelé avec l'arborescence à chaque changement sur le disque (Passage ou externe). Renvoie la fonction de désabonnement. */
 		onChange: (callback: (tree: FsRoot) => void) => () => void;
+	};
+	/** Historique des projets ouverts, alimenté par le main à chaque ouverture. */
+	recentProjects: {
+		/** Du plus récent au plus ancien. */
+		list: () => Promise<RecentProject[]>;
+		/** Retire un projet (chemin de son fichier .passage) de l'historique. */
+		remove: (path: string) => Promise<void>;
 	};
 	/** Appelé quand les paramètres sont demandés depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onSettingsOpen: (callback: () => void) => () => void;

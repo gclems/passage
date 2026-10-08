@@ -22,6 +22,7 @@ import { isProjectFile } from "@shared/project";
 import { ipcMain, shell, type WebContents } from "electron";
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
+import { addRecentProject } from "./recent-projects";
 
 // Délai de regroupement des événements du watcher : une écriture atomique ou
 // un checkout Git en produisent des dizaines d'affilée.
@@ -192,7 +193,10 @@ async function open(
 	}
 	projects.set(id, { root, watcher, timer: null });
 
-	return readTree(root);
+	const tree = await readTree(root);
+	// L'historique ne doit pas empêcher l'ouverture.
+	addRecentProject(resolve(projectFile)).catch((error) => console.error(error));
+	return tree;
 }
 
 export function setupProjectFsIpc(): void {
