@@ -1,6 +1,6 @@
 import { Select } from "shanty-ui";
 
-import type { Book } from "@/routes/project/_hooks/use-books";
+import type { Book } from "@/routes/project/-hooks/use-books";
 import { useActiveBookStore } from "@/stores/active-book";
 
 /** Choix du tome affiché, masqué quand le projet n'en a qu'un. */

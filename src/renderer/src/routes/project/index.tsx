@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Editor } from "@/routes/project/_components/editor/editor";
-import { ProjectBar } from "@/routes/project/_components/project-bar/project-bar";
-import { ToolBar } from "@/routes/project/_components/tool-bar/tool-bar";
-import { useProjectFs } from "@/routes/project/_hooks/use-project-fs";
-import { useWorkspaceShortcuts } from "@/routes/project/_hooks/use-workspace-shortcuts";
+import { Editor } from "@/routes/project/-components/editor/editor";
+import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar";
+import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
+import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
+import { useWorkspaceShortcuts } from "@/routes/project/-hooks/use-workspace-shortcuts";
 
 export const Route = createFileRoute("/project/")({
 	// path : fichier d'entrée du projet (.passage), son dossier est la racine du projet.

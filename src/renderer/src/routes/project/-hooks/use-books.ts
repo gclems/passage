@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
-import { parseMarkdown } from "@shared/markdown";
+import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
 import { parse } from "yaml";
 
-import { readString, useProject } from "@/routes/project/_hooks/use-project";
+import { readString, useProject } from "@/routes/project/-hooks/use-project";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
@@ -25,22 +25,19 @@ export type Book = {
 };
 
 async function readNode(filePath: string): Promise<ManuscriptNode> {
-	// Titre de repli : le nom du fichier, si le front matter n'en donne pas.
-	const fallbackTitle = filePath.replace(/^.*\//, "").replace(/\.md$/, "");
 	try {
 		const { meta } = parseMarkdown(
 			await window.api.projectFs.readFile(filePath),
 		);
-		const title = meta.get("title");
 		const type = meta.get("type");
 		return {
 			filePath,
-			title: typeof title === "string" && title !== "" ? title : fallbackTitle,
+			title: documentTitle(filePath, meta),
 			type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
 		};
 	} catch {
 		// Fichier listé mais absent ou illisible : on le montre quand même.
-		return { filePath, title: fallbackTitle, type: "chapter" };
+		return { filePath, title: documentTitle(filePath), type: "chapter" };
 	}
 }
 

@@ -24,3 +24,13 @@ export function stringifyMarkdown({ meta, body }: MarkdownFile): string {
 	if (meta.contents === null) return body;
 	return `---\n${meta.toString()}---\n${body}`;
 }
+
+/**
+ * Titre d'un document : la clé title du front matter, ou à défaut le nom du
+ * fichier sans extension.
+ */
+export function documentTitle(path: string, meta?: Document): string {
+	const title = meta?.get("title");
+	if (typeof title === "string" && title !== "") return title;
+	return path.replace(/^.*\//, "").replace(/\.md$/, "");
+}

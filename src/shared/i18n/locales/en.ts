@@ -55,9 +55,6 @@ export const en = {
 		closeProject: "Close project",
 		categories: {
 			manuscript: "Manuscript",
-			characters: "Characters",
-			places: "Places",
-			events: "Events",
 		},
 		editor: {
 			metadata: "Metadata",
@@ -71,6 +68,7 @@ export const en = {
 			underline: "Underline",
 			link: "Link",
 			unlink: "Unlink",
+			noDocument: "No document selected",
 		},
 		toolBar: "Toolbar",
 	},
@@ -83,6 +81,7 @@ export const en = {
 			places: "Places",
 			keyItems: "Key items",
 			others: "Others",
+			maincharacter: "Main character",
 		},
 	},
 };

@@ -1,5 +1,5 @@
 ---
-id: scene1
+id: ${uuid}
 type: scene
 title: ${t:template.scene1}
 ---

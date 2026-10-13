@@ -58,9 +58,6 @@ export const fr = {
 		closeProject: "Fermer le projet",
 		categories: {
 			manuscript: "Manuscrit",
-			characters: "Personnages",
-			places: "Lieux",
-			events: "Événements",
 		},
 		editor: {
 			metadata: "Métadonnées",
@@ -74,6 +71,7 @@ export const fr = {
 			underline: "Souligné",
 			link: "Lien",
 			unlink: "Supprimer le lien",
+			noDocument: "Aucun document sélectionné",
 		},
 		toolBar: "Barre d'outils",
 	},
@@ -85,6 +83,7 @@ export const fr = {
 			places: "Lieux",
 			keyItems: "Objets clé",
 			others: "Autres",
+			maincharacter: "Personnage principal",
 		},
 	},
 } satisfies Translation;

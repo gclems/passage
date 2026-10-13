@@ -17,8 +17,8 @@ import {
 	useShortcut,
 	useShortcutLabel,
 } from "@/hooks/use-shortcut";
-import { HomeButton } from "@/routes/home/_components/home-button";
-import { NewProjectDialog } from "@/routes/home/_components/new-project-dialog";
+import { HomeButton } from "@/routes/home/-components/home-button";
+import { NewProjectDialog } from "@/routes/home/-components/new-project-dialog";
 import { useSettingsDialogStore } from "@/stores/settings-dialog";
 
 type RecentProject = Awaited<

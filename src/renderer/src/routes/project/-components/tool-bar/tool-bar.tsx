@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Sidebar } from "@/routes/project/_components/sidebar";
+import { Sidebar } from "@/routes/project/-components/sidebar";
 import { useLayoutStore } from "@/stores/layout";
 
 function ToolBar() {

@@ -25,3 +25,9 @@ export function bookPath(book: string, file?: string): string {
 	const dir = `${BOOKS_DIRECTORY}/${book}`;
 	return file ? `${dir}/${file}` : dir;
 }
+
+/** Dossier des notes, relatif à la racine du projet : un sous-dossier par catégorie. */
+export const NOTES_DIRECTORY = "notes";
+
+/** Fichier de configuration d'une catégorie de notes, à la racine de son dossier. */
+export const NOTE_CATEGORY_FILE = "config.yaml";

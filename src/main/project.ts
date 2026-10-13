@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
 	cp,
 	mkdir,
@@ -95,8 +96,9 @@ async function checkNewProject({
 }
 
 // ${clé} : valeur fournie à la création, ${t:clé} : traduction dans la langue
-// courante. Syntaxe choisie pour rester un scalaire YAML que les formateurs ne
-// réécrivent pas (contrairement à {{clé}}, lu comme un objet).
+// courante, ${uuid} : nouvel UUID à chaque occurrence. Syntaxe choisie pour
+// rester un scalaire YAML que les formateurs ne réécrivent pas (contrairement
+// à {{clé}}, lu comme un objet).
 const PLACEHOLDER = /\$\{(t:)?([\w.]+)\}/g;
 
 function fill(content: string, values: Record<string, string>): string {
@@ -104,6 +106,7 @@ function fill(content: string, values: Record<string, string>): string {
 		PLACEHOLDER,
 		(match, translate: string | undefined, key: string) => {
 			if (translate) return i18n.t(key as ParseKeys);
+			if (key === "uuid") return randomUUID();
 			return key in values ? values[key] : match;
 		},
 	);
