@@ -10,7 +10,10 @@ import {
 } from "node:fs/promises";
 import { basename, join } from "node:path";
 
-import { parseMarkdown, stringifyMarkdown } from "@shared/markdown";
+import {
+	parseMarkdown,
+	stringifyMarkdown,
+} from "@shared/markdown/front-matter";
 import { PROJECT_EXTENSION } from "@shared/project";
 import { app, ipcMain } from "electron";
 import type { ParseKeys } from "i18next";

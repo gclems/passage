@@ -13,6 +13,12 @@ export const fr = {
 	},
 	dialog: {
 		projectFiles: "Projets Passage",
+		unsaved: {
+			message: "Enregistrer les modifications avant de fermer ?",
+			detail: "Si vous ne les enregistrez pas, elles seront perdues.",
+			save: "Enregistrer",
+			discard: "Ne pas enregistrer",
+		},
 	},
 	directoryInput: {
 		choose: "Choisir un dossier",
@@ -59,9 +65,11 @@ export const fr = {
 		categories: {
 			manuscript: "Manuscrit",
 		},
+		unsaved: "Modifications non enregistrées",
 		editor: {
 			metadata: "Métadonnées",
-			save: "Enregistrer",
+			save: "Tout enregistrer",
+			saveFailed: "Impossible d'enregistrer : {{files}}",
 			reset: "Réinitialiser",
 			alignLeft: "Aligner à gauche",
 			alignCenter: "Centrer",
@@ -72,6 +80,7 @@ export const fr = {
 			link: "Lien",
 			unlink: "Supprimer le lien",
 			noDocument: "Aucun document sélectionné",
+			placeholder: "Il était une fois…",
 		},
 		toolBar: "Barre d'outils",
 	},

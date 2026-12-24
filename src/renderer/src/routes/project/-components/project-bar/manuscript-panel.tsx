@@ -1,5 +1,6 @@
 import { cn } from "shanty-ui";
 
+import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import type { ManuscriptNode } from "@/routes/project/-hooks/use-books";
 import { useActiveDocumentStore } from "@/stores/active-document";
 
@@ -33,6 +34,7 @@ function Node({ node }: { node: ManuscriptNode }) {
 				onClick={() => setActiveDocument(node.filePath)}
 			>
 				{node.title}
+				<UnsavedMark path={node.filePath} />
 			</button>
 			{node.children && <NodeList nodes={node.children} />}
 		</li>

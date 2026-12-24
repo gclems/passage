@@ -1,5 +1,6 @@
 import { cn } from "shanty-ui";
 
+import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import type { Note } from "@/routes/project/-hooks/use-notes";
 import { useActiveDocumentStore } from "@/stores/active-document";
 
@@ -29,6 +30,7 @@ function NoteItem({ note }: { note: Note }) {
 				onClick={() => setActiveDocument(note.filePath)}
 			>
 				{note.title}
+				<UnsavedMark path={note.filePath} />
 			</button>
 		</li>
 	);

@@ -53,3 +53,49 @@
 [data-slot="scroll-bar-thumb"] {
 	@apply bg-transparent;
 }
+
+/* Contenu de l'éditeur (TipTap / ProseMirror). */
+.tiptap {
+	& p + p {
+		@apply mt-[1em];
+	}
+
+	& blockquote {
+		@apply my-[1em] border-l-2 border-border pl-6 italic;
+	}
+
+	/* Séparateur de scène, « * * * » dans le fichier. */
+	& hr {
+		@apply my-[1.5em] border-none text-center;
+
+		&::after {
+			content: "* * *";
+			@apply tracking-[0.5em];
+		}
+
+		&.ProseMirror-selectednode {
+			@apply bg-accent;
+		}
+	}
+
+	/* Phrase survolée (sentence-highlight.ts). */
+	& .sentence-highlight {
+		background-color: color-mix(in oklab, currentColor 7%, transparent);
+		animation: sentence-highlight 150ms ease-out;
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+
+	& p.is-editor-empty:first-child::before {
+		content: attr(data-placeholder);
+		@apply pointer-events-none float-left h-0 text-muted;
+	}
+}
+
+@keyframes sentence-highlight {
+	from {
+		background-color: transparent;
+	}
+}

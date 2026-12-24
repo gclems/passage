@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { MANUSCRIPT_FILE, NOTE_CATEGORY_FILE } from "@shared/project";
 import { parse } from "yaml";
 
+import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import {
 	type ActiveDocument,
 	useActiveDocument,
@@ -112,6 +113,7 @@ function Breadcrumbs() {
 			{crumbs.map((crumb, index) => (
 				<span key={crumb.path}>
 					{crumb.label}
+					<UnsavedMark path={crumb.path} />
 					{index < crumbs.length - 1 && " > "}
 				</span>
 			))}

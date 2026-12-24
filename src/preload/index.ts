@@ -9,6 +9,7 @@ import type {
 } from "./project";
 import type { FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
+import type { UnsavedChoice } from "./unsaved-changes";
 
 // Custom APIs for renderer
 const api = {
@@ -63,6 +64,15 @@ const api = {
 			ipcRenderer.invoke("recentProjects:list"),
 		remove: (path: string): Promise<void> =>
 			ipcRenderer.invoke("recentProjects:remove", path),
+	},
+	notifyUnsaved: (hasUnsaved: boolean): void =>
+		ipcRenderer.send("unsaved:changed", hasUnsaved),
+	askUnsaved: (): Promise<UnsavedChoice> => ipcRenderer.invoke("unsaved:ask"),
+	onWindowCloseRequested: (callback: () => Promise<boolean>): (() => void) => {
+		const listener = async (): Promise<void> =>
+			ipcRenderer.send("window:closeAnswered", await callback());
+		ipcRenderer.on("window:closeRequested", listener);
+		return () => ipcRenderer.removeListener("window:closeRequested", listener);
 	},
 	onSettingsOpen: (callback: () => void): (() => void) => {
 		const listener = (): void => callback();

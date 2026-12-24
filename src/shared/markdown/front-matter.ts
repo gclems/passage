@@ -22,7 +22,9 @@ export function parseMarkdown(content: string): MarkdownFile {
 export function stringifyMarkdown({ meta, body }: MarkdownFile): string {
 	// Sans métadonnées, on n'écrit pas de bloc vide.
 	if (meta.contents === null) return body;
-	return `---\n${meta.toString()}---\n${body}`;
+	// Une ligne vide sépare toujours le front matter du texte (SPEC §5.1).
+	const text = body.replace(/^(?:[ \t]*\r?\n)+/, "");
+	return `---\n${meta.toString()}---\n${text === "" ? "" : `\n${text}`}`;
 }
 
 /**

@@ -12,6 +12,12 @@ export const en = {
 	},
 	dialog: {
 		projectFiles: "Passage projects",
+		unsaved: {
+			message: "Save changes before closing?",
+			detail: "Your changes will be lost if you don't save them.",
+			save: "Save",
+			discard: "Don't Save",
+		},
 	},
 	directoryInput: {
 		choose: "Choose a folder",
@@ -56,9 +62,11 @@ export const en = {
 		categories: {
 			manuscript: "Manuscript",
 		},
+		unsaved: "Unsaved changes",
 		editor: {
 			metadata: "Metadata",
-			save: "Save",
+			save: "Save all",
+			saveFailed: "Unable to save: {{files}}",
 			reset: "Reset",
 			alignLeft: "Align left",
 			alignCenter: "Align center",
@@ -69,6 +77,7 @@ export const en = {
 			link: "Link",
 			unlink: "Unlink",
 			noDocument: "No document selected",
+			placeholder: "Once upon a time…",
 		},
 		toolBar: "Toolbar",
 	},

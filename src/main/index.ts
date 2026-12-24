@@ -10,6 +10,7 @@ import { setupProjectOpening, startProjectOpening } from "./open-project";
 import { setupProjectIpc } from "./project";
 import { setupProjectFsIpc } from "./project-fs";
 import { setupRecentProjectsIpc } from "./recent-projects";
+import { setupUnsavedChanges } from "./unsaved-changes";
 import { setupWindowState } from "./window-state";
 
 function createWindow(): BrowserWindow {
@@ -71,6 +72,7 @@ app.whenReady().then(async () => {
 	// Avant le menu et la fenêtre : tous deux ont besoin de la langue.
 	await setupLocale();
 	setupWindowState();
+	setupUnsavedChanges();
 	setupMenu();
 	setupProjectIpc();
 	setupProjectFsIpc();

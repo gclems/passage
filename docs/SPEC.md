@@ -186,8 +186,11 @@ Une même saisie produit **toujours** le même fichier, octet pour octet.
 
 - **Une phrase par ligne** (_semantic line breaks_) : à l'intérieur d'un paragraphe, chaque phrase commence une nouvelle ligne. Le rendu Markdown est inchangé (retour à la ligne simple = espace).
   - Découpe par un algorithme **maison, déterministe et versionné** (fin de phrase `.`, `!`, `?`, `…` suivis d'une espace, avec liste d'abréviations : `M.`, `Mme`, `Dr`, etc.). Pas `Intl.Segmenter`, dont le comportement peut changer d'une version de Chromium à l'autre et créer des diffs parasites.
+  - Pas de coupure si la suite commence par une minuscule (`« Viens ! » dit-il.`), ni après une lettre seule suivie d'un point (`J. R. R. Tolkien`), ni devant ce qui serait lu comme un bloc Markdown en début de ligne (`- `, `1. `, `#`, `>`…).
+  - Règles et liste d'abréviations : `src/shared/markdown/sentences.ts` (version 1).
   - Pas de coupure à l'intérieur d'une référence ou d'un span.
 - Paragraphes séparés par exactement une ligne vide.
+- Espaces et sauts de ligne en bordure de paragraphe retirés.
 - Échappements Markdown minimaux (seulement si nécessaire à l'aller-retour).
 - Frontmatter : ordre des clés fixe (celui du tableau §5.1), champs vides omis.
 - YAML : style bloc, chaînes non quotées quand c'est possible, indentation 2 espaces.

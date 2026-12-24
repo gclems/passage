@@ -8,6 +8,7 @@ import type {
 } from "./project";
 import type { FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
+import type { UnsavedChoice } from "./unsaved-changes";
 
 type Api = {
 	/** Ouvre le sélecteur de dossier, renvoie null si annulé. */
@@ -61,6 +62,15 @@ type Api = {
 		/** Retire un projet (chemin de son fichier .passage) de l'historique. */
 		remove: (path: string) => Promise<void>;
 	};
+	/** Signale au main si la fenêtre a des modifications non enregistrées : il retient alors sa fermeture. */
+	notifyUnsaved: (hasUnsaved: boolean) => void;
+	/** Demande quoi faire des modifications non enregistrées. */
+	askUnsaved: () => Promise<UnsavedChoice>;
+	/**
+	 * Appelé quand la fermeture de la fenêtre est retenue. Le callback renvoie
+	 * true pour la laisser se fermer. Renvoie la fonction de désabonnement.
+	 */
+	onWindowCloseRequested: (callback: () => Promise<boolean>) => () => void;
 	/** Appelé quand les paramètres sont demandés depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onSettingsOpen: (callback: () => void) => () => void;
 	/**

@@ -1,0 +1,37 @@
+import type { Extensions } from "@tiptap/core";
+import Blockquote from "@tiptap/extension-blockquote";
+import Bold from "@tiptap/extension-bold";
+import Document from "@tiptap/extension-document";
+import HardBreak from "@tiptap/extension-hard-break";
+import HorizontalRule from "@tiptap/extension-horizontal-rule";
+import Italic from "@tiptap/extension-italic";
+import Paragraph from "@tiptap/extension-paragraph";
+import Text from "@tiptap/extension-text";
+import { Placeholder, UndoRedo } from "@tiptap/extensions";
+
+import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-highlight";
+
+/**
+ * Schéma de l'éditeur : strictement ce que le Markdown de Passage représente
+ * (SPEC §6.1), chaque nœud ou mark ayant son équivalent dans
+ * @shared/markdown. Pas de StarterKit, qui ajoute titres, listes, liens…
+ */
+export function editorExtensions({
+	placeholder,
+}: {
+	placeholder: string;
+}): Extensions {
+	return [
+		Document,
+		Paragraph,
+		Text,
+		Bold,
+		Italic,
+		HardBreak,
+		HorizontalRule,
+		Blockquote,
+		UndoRedo,
+		SentenceHighlight,
+		Placeholder.configure({ placeholder }),
+	];
+}

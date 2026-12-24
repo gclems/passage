@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useActiveBookStore } from "@/stores/active-book";
 import { useActiveDocumentStore } from "@/stores/active-document";
+import { useOpenDocumentsStore } from "@/stores/open-documents";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 /**
@@ -34,6 +35,7 @@ export function useProjectFs(projectFile: string): void {
 			reset();
 			useActiveBookStore.getState().reset();
 			useActiveDocumentStore.getState().reset();
+			useOpenDocumentsStore.getState().reset();
 		};
 	}, [projectFile]);
 }

@@ -20,6 +20,8 @@ function useShortcut(
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
+			// Déjà traité plus bas, ex. ⌘B (gras) dans l'éditeur.
+			if (event.defaultPrevented) return;
 			const modPressed = isMac ? event.metaKey : event.ctrlKey;
 			if (
 				event.code !== code ||

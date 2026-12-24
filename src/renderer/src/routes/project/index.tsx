@@ -4,6 +4,7 @@ import { Editor } from "@/routes/project/-components/editor/editor";
 import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar";
 import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
+import { useUnsavedGuard } from "@/routes/project/-hooks/use-unsaved-guard";
 import { useWorkspaceShortcuts } from "@/routes/project/-hooks/use-workspace-shortcuts";
 
 export const Route = createFileRoute("/project/")({
@@ -18,6 +19,7 @@ function ProjectWorkspace(): React.JSX.Element {
 	const { path } = Route.useSearch();
 	useWorkspaceShortcuts();
 	useProjectFs(path);
+	useUnsavedGuard();
 
 	return (
 		<div className="flex h-screen w-full overflow-hidden">

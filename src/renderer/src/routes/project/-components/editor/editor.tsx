@@ -16,16 +16,35 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
+import { EditorContent, useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { Button, cn, Menu, ScrollArea, Tooltip } from "shanty-ui";
 
+import { useShortcut } from "@/hooks/use-shortcut";
 import { Breadcrumbs } from "@/routes/project/-components/editor/breadcrumbs";
 import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
+import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
+import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
+import { useHasUnsaved } from "@/stores/open-documents";
 
 function Editor() {
 	const { t } = useTranslation();
 
 	const activeDocument = useActiveDocument();
+	const { editor, isDirty, reset } = useDocumentEditor(activeDocument);
+
+	const save = useSaveDocuments();
+	const hasUnsaved = useHasUnsaved();
+
+	const marks = useEditorState({
+		editor,
+		selector: ({ editor }) => ({
+			bold: editor.isActive("bold"),
+			italic: editor.isActive("italic"),
+		}),
+	});
+
+	useShortcut({ code: "KeyS", mod: true }, save);
 
 	return (
 		<div
@@ -64,10 +83,14 @@ function Editor() {
 					<ToolButton
 						icon={FloppyDiskIcon}
 						tooltip={t("project.editor.save")}
+						onClick={save}
+						isDisabled={!hasUnsaved}
 					/>
 					<ToolButton
 						icon={CancelCircleHalfDotIcon}
 						tooltip={t("project.editor.reset")}
+						onClick={reset}
+						isDisabled={!isDirty}
 					/>
 				</ToolsGroup>
 				<ToolsGroup>
@@ -85,10 +108,17 @@ function Editor() {
 					/>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={TextBoldIcon} tooltip={t("project.editor.bold")} />
+					<ToolButton
+						icon={TextBoldIcon}
+						tooltip={t("project.editor.bold")}
+						onClick={() => editor.chain().focus().toggleBold().run()}
+						isActive={marks.bold}
+					/>
 					<ToolButton
 						icon={TextItalicIcon}
 						tooltip={t("project.editor.italic")}
+						onClick={() => editor.chain().focus().toggleItalic().run()}
+						isActive={marks.italic}
 					/>
 					<ToolButton
 						icon={UnderlineIcon}
@@ -125,20 +155,16 @@ function Editor() {
 					{activeDocument && (
 						<>
 							<Breadcrumbs />
-							<div
+							<EditorContent
+								editor={editor}
 								className={cn(
-									"flex-1",
+									"flex flex-1 flex-col",
 									"border border-border",
 									"bg-paper text-paper-foreground",
-									"hyphens-auto font-editor text-lg leading-[1.7]",
-									"[font-variant-numeric:oldstyle-nums]",
 									"p-12",
-									"whitespace-pre-wrap",
 									"shadow-md",
 								)}
-							>
-								{activeDocument?.body}
-							</div>
+							/>
 						</>
 					)}
 					{!activeDocument && (
@@ -160,18 +186,28 @@ function ToolButton({
 	icon,
 	onClick,
 	isDisabled,
+	isActive,
 	tooltip,
 }: {
 	icon: ComponentProps<typeof HugeiconsIcon>["icon"];
 	onClick?: () => void;
 	isDisabled?: boolean;
+	isActive?: boolean;
 	tooltip?: string;
 }) {
 	return (
-		<Tooltip content={tooltip}>
-			<Button square variant="outlined" onClick={onClick} disabled={isDisabled}>
-				<HugeiconsIcon icon={icon} />
-			</Button>
+		<Tooltip
+			content={tooltip}
+			render={
+				<Button
+					square
+					variant={isActive ? "contained" : "outlined"}
+					onClick={onClick}
+					disabled={isDisabled}
+				/>
+			}
+		>
+			<HugeiconsIcon icon={icon} />
 		</Tooltip>
 	);
 }
