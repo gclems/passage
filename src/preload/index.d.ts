@@ -30,7 +30,8 @@ type Api = {
 	/**
 	 * Fichiers du projet ouvert dans la fenêtre. Les chemins sont relatifs au
 	 * dossier du fichier .passage (séparateur « / ») ; le main refuse tout
-	 * chemin qui en sort. Les erreurs rejettent la promesse.
+	 * chemin qui en sort. Les erreurs rejettent la promesse ;
+	 * projectFsErrorCode (@shared/project-fs-error) en donne le code à traduire.
 	 */
 	projectFs: {
 		/** Ouvre le projet (fichier .passage) pour cette fenêtre, surveille son dossier et renvoie l'arborescence. */

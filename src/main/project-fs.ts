@@ -1,11 +1,9 @@
-import { randomBytes } from "node:crypto";
 import { type FSWatcher, watch } from "node:fs";
 import {
 	mkdir,
 	readdir,
 	readFile,
 	rename,
-	rm,
 	stat,
 	writeFile,
 } from "node:fs/promises";
@@ -19,17 +17,24 @@ import {
 } from "node:path";
 
 import { isProjectFile } from "@shared/project";
-import { ipcMain, shell, type WebContents } from "electron";
+import {
+	ProjectFsError,
+	type ProjectFsErrorCode,
+} from "@shared/project-fs-error";
+import {
+	type IpcMainInvokeEvent,
+	ipcMain,
+	shell,
+	type WebContents,
+} from "electron";
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
 import { addRecentProject } from "./recent-projects";
+import { TEMP_SUFFIX, writeAtomic } from "./write-atomic";
 
 // Délai de regroupement des événements du watcher : une écriture atomique ou
 // un checkout Git en produisent des dizaines d'affilée.
 const WATCH_DEBOUNCE_MS = 100;
-
-// Suffixe des fichiers temporaires de l'écriture atomique, ignorés partout.
-const TEMP_SUFFIX = ".passage-tmp";
 
 // Jamais montrés au renderer : Git, état local de l'application, bruit de l'OS.
 const IGNORED_NAMES = new Set([".git", ".passage", ".DS_Store", "Thumbs.db"]);
@@ -98,7 +103,7 @@ function close(id: number): void {
 
 function rootOf(sender: WebContents): string {
 	const project = projects.get(sender.id);
-	if (!project) throw new Error("Aucun projet ouvert dans cette fenêtre.");
+	if (!project) throw new ProjectFsError("noProject");
 	return project.root;
 }
 
@@ -111,15 +116,15 @@ function resolveInRoot(
 	path: unknown,
 	allowRoot = false,
 ): string {
-	if (typeof path !== "string") throw new Error("Chemin invalide.");
+	if (typeof path !== "string") throw new ProjectFsError("invalidPath");
 	const root = rootOf(sender);
 	const absolute = resolve(root, ...path.split("/"));
 	const fromRoot = relative(root, absolute);
 	if (fromRoot.startsWith("..") || isAbsolute(fromRoot)) {
-		throw new Error(`Chemin hors du projet : ${path}`);
+		throw new ProjectFsError("invalidPath", path);
 	}
 	if (fromRoot === "" && !allowRoot) {
-		throw new Error("Opération impossible sur la racine du projet.");
+		throw new ProjectFsError("invalidPath", "racine du projet");
 	}
 	return absolute;
 }
@@ -133,31 +138,15 @@ async function exists(path: string): Promise<boolean> {
 	}
 }
 
-/**
- * Écrit dans un fichier temporaire puis le renomme : un plantage en cours
- * d'écriture ne laisse jamais un fichier tronqué.
- */
-async function writeAtomic(file: string, content: string): Promise<void> {
-	await mkdir(dirname(file), { recursive: true });
-	const temp = `${file}.${randomBytes(4).toString("hex")}${TEMP_SUFFIX}`;
-	try {
-		await writeFile(temp, content, "utf8");
-		await rename(temp, file);
-	} catch (error) {
-		await rm(temp, { force: true });
-		throw error;
-	}
-}
-
 async function open(
 	sender: WebContents,
 	projectFile: unknown,
 ): Promise<FsRoot> {
 	if (typeof projectFile !== "string" || !isProjectFile(projectFile)) {
-		throw new Error("Fichier de projet invalide.");
+		throw new ProjectFsError("invalidProjectFile");
 	}
 	if (!(await stat(projectFile)).isFile()) {
-		throw new Error(`Fichier de projet introuvable : ${projectFile}`);
+		throw new ProjectFsError("invalidProjectFile", projectFile);
 	}
 
 	const root = dirname(resolve(projectFile));
@@ -199,52 +188,80 @@ async function open(
 	return tree;
 }
 
+// Codes système traduisibles pour l'utilisateur ; les autres donnent « unknown ».
+const SYSTEM_ERRORS: Record<string, ProjectFsErrorCode> = {
+	ENOENT: "notFound",
+	EEXIST: "alreadyExists",
+	EACCES: "permissionDenied",
+	EPERM: "permissionDenied",
+	EROFS: "permissionDenied",
+	ENOSPC: "diskFull",
+	EDQUOT: "diskFull",
+};
+
+function toProjectFsError(error: unknown): ProjectFsError {
+	if (error instanceof ProjectFsError) return error;
+	const { code = "", message = String(error) } = error as NodeJS.ErrnoException;
+	return new ProjectFsError(SYSTEM_ERRORS[code] ?? "unknown", message, {
+		cause: error,
+	});
+}
+
+/** ipcMain.handle dont toutes les erreurs portent un ProjectFsErrorCode. */
+function handle<Args extends unknown[]>(
+	channel: string,
+	listener: (event: IpcMainInvokeEvent, ...args: Args) => unknown,
+): void {
+	ipcMain.handle(channel, async (event, ...args) => {
+		try {
+			return await listener(event, ...(args as Args));
+		} catch (error) {
+			throw toProjectFsError(error);
+		}
+	});
+}
+
 export function setupProjectFsIpc(): void {
-	ipcMain.handle("projectFs:open", (event, projectFile: unknown) =>
+	handle("projectFs:open", (event, projectFile: unknown) =>
 		open(event.sender, projectFile),
 	);
-	ipcMain.handle("projectFs:close", (event) => close(event.sender.id));
-	ipcMain.handle("projectFs:readTree", (event) =>
-		readTree(rootOf(event.sender)),
-	);
-	ipcMain.handle("projectFs:readFile", (event, path: unknown) =>
+	handle("projectFs:close", (event) => close(event.sender.id));
+	handle("projectFs:readTree", (event) => readTree(rootOf(event.sender)));
+	handle("projectFs:readFile", (event, path: unknown) =>
 		readFile(resolveInRoot(event.sender, path), "utf8"),
 	);
-	ipcMain.handle(
-		"projectFs:writeFile",
-		(event, path: unknown, content: unknown) => {
-			if (typeof content !== "string") throw new Error("Contenu invalide.");
-			return writeAtomic(resolveInRoot(event.sender, path), content);
-		},
-	);
-	ipcMain.handle(
+	handle("projectFs:writeFile", (event, path: unknown, content: unknown) => {
+		if (typeof content !== "string") throw new ProjectFsError("invalidContent");
+		return writeAtomic(resolveInRoot(event.sender, path), content);
+	});
+	handle(
 		"projectFs:createFile",
 		async (event, path: unknown, content: unknown = "") => {
-			if (typeof content !== "string") throw new Error("Contenu invalide.");
+			if (typeof content !== "string")
+				throw new ProjectFsError("invalidContent");
 			const file = resolveInRoot(event.sender, path);
 			await mkdir(dirname(file), { recursive: true });
 			// wx : échoue si le fichier existe déjà.
 			await writeFile(file, content, { encoding: "utf8", flag: "wx" });
 		},
 	);
-	ipcMain.handle("projectFs:createDirectory", async (event, path: unknown) => {
+	handle("projectFs:createDirectory", async (event, path: unknown) => {
 		const dir = resolveInRoot(event.sender, path);
-		if (await exists(dir)) throw new Error(`Existe déjà : ${path}`);
+		if (await exists(dir))
+			throw new ProjectFsError("alreadyExists", String(path));
 		await mkdir(dir, { recursive: true });
 	});
-	ipcMain.handle(
-		"projectFs:rename",
-		async (event, from: unknown, to: unknown) => {
-			const source = resolveInRoot(event.sender, from);
-			const target = resolveInRoot(event.sender, to);
-			// rename écraserait la cible sans prévenir.
-			if (await exists(target)) throw new Error(`Existe déjà : ${to}`);
-			await mkdir(dirname(target), { recursive: true });
-			await rename(source, target);
-		},
-	);
+	handle("projectFs:rename", async (event, from: unknown, to: unknown) => {
+		const source = resolveInRoot(event.sender, from);
+		const target = resolveInRoot(event.sender, to);
+		// rename écraserait la cible sans prévenir.
+		if (await exists(target))
+			throw new ProjectFsError("alreadyExists", String(to));
+		await mkdir(dirname(target), { recursive: true });
+		await rename(source, target);
+	});
 	// Corbeille de l'OS plutôt que suppression définitive : rien n'est perdu.
-	ipcMain.handle("projectFs:delete", (event, path: unknown) =>
+	handle("projectFs:delete", (event, path: unknown) =>
 		shell.trashItem(resolveInRoot(event.sender, path)),
 	);
 }

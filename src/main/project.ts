@@ -5,10 +5,12 @@ import {
 	readdir,
 	readFile,
 	rename,
+	rm,
+	rmdir,
 	stat,
 	writeFile,
 } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import { parseMarkdown, stringifyMarkdown } from "@shared/markdown";
 import { PROJECT_EXTENSION } from "@shared/project";
@@ -23,6 +25,7 @@ import type {
 	NewProjectResult,
 } from "../preload/project";
 import { i18n } from "./locale";
+import { tempPath } from "./write-atomic";
 
 // Arborescence copiée telle quelle dans chaque nouveau projet. En production,
 // resources/ est dépaqueté hors de l'asar (cf. asarUnpack dans electron-builder.yml).
@@ -159,6 +162,18 @@ async function fillPlaceholders(
 	}
 }
 
+/**
+ * Supprime un dossier vide, s'il existe : Windows refuse de renommer vers un
+ * dossier existant. Échoue s'il contient quelque chose, rien n'est perdu.
+ */
+async function removeEmptyDirectory(path: string): Promise<void> {
+	try {
+		await rmdir(path);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
+}
+
 async function createProject(
 	input: NewProjectInput,
 ): Promise<NewProjectResult> {
@@ -166,22 +181,25 @@ async function createProject(
 	const { targetPath, errors } = await checkNewProject(input);
 	if (!targetPath || errors.length > 0) return { ok: false, errors };
 
-	const projectFile = join(
-		targetPath,
-		`${basename(targetPath)}.${PROJECT_EXTENSION}`,
-	);
+	const projectFileName = `${basename(targetPath)}.${PROJECT_EXTENSION}`;
+	// Préparé dans un dossier temporaire voisin, mis en place une fois complet :
+	// un échec ne laisse pas de projet partiel, qui bloquerait un nouvel essai.
+	const staging = tempPath(dirname(targetPath));
 	try {
-		await mkdir(targetPath, { recursive: true });
-		// force: false : n'écrase jamais un fichier existant (le dossier cible,
-		// lui, peut exister s'il est vide).
-		await cp(TEMPLATE_DIR, targetPath, {
+		await mkdir(staging);
+		await cp(TEMPLATE_DIR, staging, {
 			recursive: true,
-			force: false,
 			filter: (src) => basename(src) !== ".gitkeep",
 		});
-		await rename(join(targetPath, TEMPLATE_ENTRY), projectFile);
-		await fillPlaceholders(targetPath, { title: input.title.trim() });
+		await rename(join(staging, TEMPLATE_ENTRY), join(staging, projectFileName));
+		await fillPlaceholders(staging, { title: input.title.trim() });
+		await removeEmptyDirectory(targetPath);
+		await rename(staging, targetPath);
 	} catch (error) {
+		// Un nettoyage raté ne doit pas masquer l'erreur d'origine.
+		await rm(staging, { recursive: true, force: true }).catch((cleanupError) =>
+			console.error(cleanupError),
+		);
 		return {
 			ok: false,
 			errors: [
@@ -194,7 +212,7 @@ async function createProject(
 		};
 	}
 
-	return { ok: true, projectPath: projectFile };
+	return { ok: true, projectPath: join(targetPath, projectFileName) };
 }
 
 export function setupProjectIpc(): void {

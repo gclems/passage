@@ -53,6 +53,18 @@ export const en = {
 	},
 	project: {
 		closeProject: "Close project",
+		openFailed: "Unable to open the project",
+		fsErrors: {
+			noProject: "No project is open in this window",
+			invalidProjectFile: "This file is not a Passage project",
+			invalidPath: "This location is not valid",
+			invalidContent: "This content is not valid",
+			alreadyExists: "An item with the same name already exists",
+			notFound: "File or folder not found",
+			permissionDenied: "Passage is not allowed to access this location",
+			diskFull: "There is not enough disk space",
+			unknown: "An unexpected error occurred",
+		},
 		categories: {
 			manuscript: "Manuscript",
 		},

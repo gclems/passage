@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -10,6 +10,8 @@ import {
 } from "@shared/i18n";
 import { app, BrowserWindow, ipcMain } from "electron";
 import i18next from "i18next";
+
+import { writeAtomic } from "./write-atomic";
 
 // Le main process est la seule source de vérité pour la langue : le renderer
 // la lit au démarrage et est prévenu de chaque changement.
@@ -32,7 +34,7 @@ async function readSettings(): Promise<Record<string, unknown>> {
 
 async function saveLocale(locale: Locale): Promise<void> {
 	const settings = await readSettings();
-	await writeFile(
+	await writeAtomic(
 		settingsFile(),
 		JSON.stringify({ ...settings, locale }, null, "\t"),
 	);
