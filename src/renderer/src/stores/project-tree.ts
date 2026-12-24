@@ -1,3 +1,4 @@
+import type { ProjectFsErrorCode } from "@shared/project-fs-error";
 import { create } from "zustand";
 
 type FsRoot = Awaited<ReturnType<Window["api"]["projectFs"]["readTree"]>>;
@@ -6,9 +7,9 @@ type ProjectTreeState = {
 	/** Arborescence du projet ouvert, null tant qu'elle n'est pas chargée. */
 	tree: FsRoot | null;
 	/** Échec de l'ouverture du projet. */
-	error: string | null;
+	error: ProjectFsErrorCode | null;
 	setTree: (tree: FsRoot) => void;
-	setError: (error: string) => void;
+	setError: (error: ProjectFsErrorCode) => void;
 	reset: () => void;
 };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import {
 	documentTitle,
@@ -6,6 +6,7 @@ import {
 	parseMarkdown,
 } from "@shared/markdown";
 
+import { useAsyncValue } from "@/hooks/use-async-value";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
@@ -30,36 +31,19 @@ export function useActiveDocument(): ActiveDocument | null {
 	const activeDocument = useActiveDocumentStore(
 		(state) => state.activeDocument,
 	);
-	const [document, setDocument] = useState<ActiveDocument | null>(null);
 
-	useEffect(() => {
-		if (!tree || activeDocument === null) {
-			setDocument(null);
-			return;
-		}
-		// Une lecture lente ne doit pas écraser le résultat d'une plus récente.
-		let cancelled = false;
-
-		window.api.projectFs.readFile(activeDocument).then(
-			(content) => {
-				if (cancelled) return;
-				const { meta, body } = parseMarkdown(content);
-				setDocument({
-					path: activeDocument,
-					title: documentTitle(activeDocument, meta),
-					meta,
-					body,
-				});
-			},
-			() => {
-				if (!cancelled) setDocument(null);
-			},
-		);
-
-		return () => {
-			cancelled = true;
-		};
+	const load = useCallback(() => {
+		if (!tree || activeDocument === null) return null;
+		return window.api.projectFs.readFile(activeDocument).then((content) => {
+			const { meta, body } = parseMarkdown(content);
+			return {
+				path: activeDocument,
+				title: documentTitle(activeDocument, meta),
+				meta,
+				body,
+			};
+		});
 	}, [tree, activeDocument]);
 
-	return document;
+	return useAsyncValue<ActiveDocument | null>(load, null);
 }

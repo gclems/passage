@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
-import { parse } from "yaml";
+import {
+	type ManuscriptEntry,
+	parseManuscriptConfig,
+} from "@shared/project-config";
 
-import { readString, useProject } from "@/routes/project/-hooks/use-project";
+import { useAsyncValue } from "@/hooks/use-async-value";
+import { useProject } from "@/routes/project/-hooks/use-project";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
@@ -41,46 +45,29 @@ async function readNode(filePath: string): Promise<ManuscriptNode> {
 	}
 }
 
-/**
- * Nœuds d'une liste de structuration. Chaque élément est un fichier
- * (« chapter1.md ») ou un fichier et ses enfants (« chapter1.md: [...] »),
- * relatif au dossier du tome. Les éléments mal formés sont ignorés.
- */
-async function readEntries(
+/** Nœuds d'une liste de structuration, avec leurs enfants. */
+function readEntries(
 	book: string,
-	list: unknown,
+	entries: ManuscriptEntry[],
 ): Promise<ManuscriptNode[]> {
-	if (!Array.isArray(list)) return [];
-	const nodes = await Promise.all(
-		list.map(async (entry: unknown) => {
-			if (typeof entry === "string") return readNode(bookPath(book, entry));
-			if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-				return null;
-			}
-			const [file, children] = Object.entries(entry)[0] ?? [];
-			if (typeof file !== "string") return null;
+	return Promise.all(
+		entries.map(async ({ file, children }) => {
 			const node = await readNode(bookPath(book, file));
-			const childNodes = await readEntries(book, children);
-			return childNodes.length > 0 ? { ...node, children: childNodes } : node;
+			if (children.length === 0) return node;
+			return { ...node, children: await readEntries(book, children) };
 		}),
 	);
-	return nodes.filter((node): node is ManuscriptNode => node !== null);
 }
 
 async function readBook(name: string): Promise<Book> {
 	try {
-		// Le fichier peut être édité à la main : on vérifie la forme.
-		const config: unknown = parse(
+		const { title, structuration } = parseManuscriptConfig(
 			await window.api.projectFs.readFile(bookPath(name, MANUSCRIPT_FILE)),
 		);
-		const structuration =
-			config && typeof config === "object" && "structuration" in config
-				? config.structuration
-				: null;
 		return {
 			name,
 			// Titre de repli : le nom du dossier, si manuscript.yaml n'en donne pas.
-			title: readString(config, "title") || name,
+			title: title || name,
 			nodes: await readEntries(name, structuration),
 		};
 	} catch {
@@ -100,24 +87,16 @@ export function useBooks(): Book[] {
 	// useProject renvoie une nouvelle liste à chaque relecture : on compare le
 	// contenu pour ne pas relire les tomes deux fois par arbre.
 	const namesKey = names?.join("/") ?? null;
-	const [books, setBooks] = useState<Book[]>([]);
 
-	useEffect(() => {
-		if (!tree || namesKey === null) return;
-		// Une lecture lente ne doit pas écraser le résultat d'une plus récente.
-		let cancelled = false;
-
+	const load = useCallback(() => {
+		if (!tree) return [];
+		// Fichier .passage illisible, peut-être en cours d'édition : on garde les tomes.
+		if (namesKey === null) return undefined;
 		const names = namesKey === "" ? [] : namesKey.split("/");
-		Promise.all(names.map(readBook)).then((books) => {
-			if (!cancelled) setBooks(books);
-		});
-
-		return () => {
-			cancelled = true;
-		};
+		return Promise.all(names.map(readBook));
 	}, [tree, namesKey]);
 
-	return books;
+	return useAsyncValue<Book[]>(load, []);
 }
 
 /**

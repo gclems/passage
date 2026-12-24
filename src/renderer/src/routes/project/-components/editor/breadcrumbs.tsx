@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { MANUSCRIPT_FILE, NOTE_CATEGORY_FILE } from "@shared/project";
-import { parse } from "yaml";
+import { parseConfigTitle } from "@shared/project-config";
 
+import { useAsyncValue } from "@/hooks/use-async-value";
 import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import {
 	type ActiveDocument,
 	useActiveDocument,
 } from "@/routes/project/-hooks/use-active-document";
-import { readString } from "@/routes/project/-hooks/use-project";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 type FsRoot = Awaited<ReturnType<Window["api"]["projectFs"]["readTree"]>>;
@@ -31,11 +31,9 @@ async function readDirectoryTitle(dir: FsRoot): Promise<string> {
 		);
 		if (!exists) continue;
 		try {
-			// Le fichier peut être édité à la main : on vérifie la forme.
-			const config: unknown = parse(
+			const title = parseConfigTitle(
 				await window.api.projectFs.readFile(`${dir.path}/${name}`),
 			);
-			const title = readString(config, "title");
 			if (title) return title;
 		} catch {
 			// Fichier illisible : on passe au suivant.
@@ -89,24 +87,12 @@ async function readCrumbs(
 function Breadcrumbs() {
 	const tree = useProjectTreeStore((state) => state.tree);
 	const activeDocument = useActiveDocument();
-	const [crumbs, setCrumbs] = useState<Crumb[]>([]);
 
-	useEffect(() => {
-		if (!tree || !activeDocument) {
-			setCrumbs([]);
-			return;
-		}
-		// Une lecture lente ne doit pas écraser le résultat d'une plus récente.
-		let cancelled = false;
-
-		readCrumbs(tree, activeDocument).then((crumbs) => {
-			if (!cancelled) setCrumbs(crumbs);
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [tree, activeDocument]);
+	const load = useCallback(
+		() => (tree && activeDocument ? readCrumbs(tree, activeDocument) : []),
+		[tree, activeDocument],
+	);
+	const crumbs = useAsyncValue<Crumb[]>(load, []);
 
 	return (
 		<div className="text-xs">

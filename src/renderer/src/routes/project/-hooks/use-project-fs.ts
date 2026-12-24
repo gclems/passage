@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { projectFsErrorCode } from "@shared/project-fs-error";
+
 import { useActiveBookStore } from "@/stores/active-book";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useOpenDocumentsStore } from "@/stores/open-documents";
@@ -23,8 +25,9 @@ export function useProjectFs(projectFile: string): void {
 			(tree) => {
 				if (!cancelled) setTree(tree);
 			},
-			(error: Error) => {
-				if (!cancelled) setError(error.message);
+			(error: unknown) => {
+				console.error(error);
+				if (!cancelled) setError(projectFsErrorCode(error));
 			},
 		);
 

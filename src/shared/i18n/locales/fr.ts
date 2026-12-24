@@ -62,6 +62,19 @@ export const fr = {
 	},
 	project: {
 		closeProject: "Fermer le projet",
+		openFailed: "Impossible d'ouvrir le projet",
+		fsErrors: {
+			noProject: "Aucun projet n'est ouvert dans cette fenêtre",
+			invalidProjectFile: "Ce fichier n'est pas un projet Passage",
+			invalidPath: "Cet emplacement n'est pas valide",
+			invalidContent: "Ce contenu n'est pas valide",
+			alreadyExists: "Un élément du même nom existe déjà",
+			notFound: "Fichier ou dossier introuvable",
+			permissionDenied:
+				"Passage n'a pas l'autorisation d'accéder à cet emplacement",
+			diskFull: "L'espace disque est insuffisant",
+			unknown: "Une erreur inattendue s'est produite",
+		},
 		categories: {
 			manuscript: "Manuscrit",
 		},

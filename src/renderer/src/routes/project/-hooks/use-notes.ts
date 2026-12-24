@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { NOTE_CATEGORY_FILE, NOTES_DIRECTORY } from "@shared/project";
-import { parse } from "yaml";
+import { parseNoteCategoryConfig } from "@shared/project-config";
 
-import { readString } from "@/routes/project/-hooks/use-project";
+import { useAsyncValue } from "@/hooks/use-async-value";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 // Le type de la racine est celui de n'importe quel dossier de l'arbre.
@@ -36,11 +36,9 @@ async function readNote(filePath: string): Promise<Note> {
 async function readCategory(dir: FsDirectory): Promise<NoteCategory> {
 	let title = "";
 	try {
-		// Le fichier peut être édité à la main : on vérifie la forme.
-		const config: unknown = parse(
+		title = parseNoteCategoryConfig(
 			await window.api.projectFs.readFile(`${dir.path}/${NOTE_CATEGORY_FILE}`),
-		);
-		title = readString(config, "name");
+		).name;
 	} catch {
 		// config.yaml absent ou illisible : on garde le nom du dossier.
 	}
@@ -61,12 +59,9 @@ async function readCategory(dir: FsDirectory): Promise<NoteCategory> {
  */
 export function useNotes(): NoteCategory[] {
 	const tree = useProjectTreeStore((state) => state.tree);
-	const [categories, setCategories] = useState<NoteCategory[]>([]);
 
-	useEffect(() => {
-		if (!tree) return;
-		// Une lecture lente ne doit pas écraser le résultat d'une plus récente.
-		let cancelled = false;
+	const load = useCallback(() => {
+		if (!tree) return [];
 
 		const notesDir = tree.children.find(
 			(node) => node.kind === "directory" && node.name === NOTES_DIRECTORY,
@@ -77,14 +72,8 @@ export function useNotes(): NoteCategory[] {
 						(node): node is FsDirectory => node.kind === "directory",
 					)
 				: [];
-		Promise.all(dirs.map(readCategory)).then((categories) => {
-			if (!cancelled) setCategories(categories);
-		});
-
-		return () => {
-			cancelled = true;
-		};
+		return Promise.all(dirs.map(readCategory));
 	}, [tree]);
 
-	return categories;
+	return useAsyncValue<NoteCategory[]>(load, []);
 }

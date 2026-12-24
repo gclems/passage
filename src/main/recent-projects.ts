@@ -1,10 +1,11 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
+import { parseConfigTitle } from "@shared/project-config";
 import { app, ipcMain } from "electron";
-import { parse } from "yaml";
 
 import type { RecentProject } from "../preload/recent-projects";
+import { writeAtomic } from "./write-atomic";
 
 // L'historique natif (app.addRecentDocument) est en écriture seule et absent
 // sous Linux : on tient le nôtre, et on continue d'alimenter celui de l'OS.
@@ -43,7 +44,7 @@ function update(
 ): Promise<void> {
 	const next = queue.then(async () => {
 		const list = change(await readRecentProjects());
-		await writeFile(recentProjectsFile(), JSON.stringify(list, null, "\t"));
+		await writeAtomic(recentProjectsFile(), JSON.stringify(list, null, "\t"));
 	});
 	queue = next.catch((error) => console.error(error));
 	return next;
@@ -51,16 +52,8 @@ function update(
 
 async function readTitle(projectFile: string): Promise<string> {
 	try {
-		const config: unknown = parse(await readFile(projectFile, "utf8"));
-		if (
-			config &&
-			typeof config === "object" &&
-			"title" in config &&
-			typeof config.title === "string" &&
-			config.title !== ""
-		) {
-			return config.title;
-		}
+		const title = parseConfigTitle(await readFile(projectFile, "utf8"));
+		if (title) return title;
 	} catch {
 		// Titre de repli ci-dessous.
 	}
