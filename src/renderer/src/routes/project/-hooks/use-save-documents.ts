@@ -14,8 +14,9 @@ export function useSaveDocuments(): () => Promise<boolean> {
 	const { add } = Toast.useToastManager();
 
 	return useCallback(async () => {
-		const failed = await saveDocuments();
-		if (failed.length === 0) return true;
+		const { failed, conflicts } = await saveDocuments();
+		// Les conflits ouvrent leur propre dialogue (ConflictDialog).
+		if (failed.length === 0) return conflicts.length === 0;
 		add({
 			type: "error",
 			title: t("project.editor.saveFailed", { files: failed.join(", ") }),

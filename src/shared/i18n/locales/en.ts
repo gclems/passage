@@ -75,6 +75,16 @@ export const en = {
 			manuscript: "Manuscript",
 		},
 		unsaved: "Unsaved changes",
+		conflict: {
+			title: "“{{title}}” was changed outside Passage",
+			description:
+				"This file changed on disk while you have unsaved changes. Which version do you want to keep?",
+			take: "Load the outside changes",
+			takeHint: "Your unsaved changes will be replaced.",
+			keep: "Keep my version",
+			keepHint: "The file will be overwritten with your text.",
+			later: "Decide later",
+		},
 		editor: {
 			metadata: "Metadata",
 			save: "Save all",
