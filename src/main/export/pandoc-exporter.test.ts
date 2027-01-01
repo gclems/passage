@@ -64,6 +64,32 @@ it("signale un échec, un délai dépassé ou une annulation", async () => {
 	);
 });
 
+it("reconnaît un exécutable refusé dès le lancement", async () => {
+	// Node lève alors l'erreur au lieu de la passer au rappel, comme pour EPERM
+	// et EFTYPE sous Windows.
+	const file = join(dir, "fichier");
+	await writeFile(file, "");
+	await expect(
+		runPandoc(join(file, "pandoc"), {
+			args: [],
+			input: "",
+			directory: dir,
+			signal: new AbortController().signal,
+			timeoutMs: 1000,
+		}),
+	).rejects.toMatchObject({ code: "pandocUnusable" });
+});
+
+it("reconnaît un exécutable qui n'écrit rien ou qui plante", async () => {
+	await expect(run("")).rejects.toMatchObject({ code: "pandocUnusable" });
+	// Signal, ou code 0xC0000005 sous Windows.
+	const crash =
+		"process.kill(process.pid, 'SIGKILL'); setTimeout(() => {}, 5000)";
+	if (process.platform !== "win32") {
+		await expect(run(crash)).rejects.toMatchObject({ code: "pandocUnusable" });
+	}
+});
+
 it("supprime une installation qui ne démarre pas", async () => {
 	const release = findPandocRelease("linux", "x64");
 	if (!release) throw new Error("absent");

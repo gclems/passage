@@ -60,8 +60,8 @@ export function bookToPandoc(
 	const blocks: Block[] = [];
 	let depth = 0;
 	let headings = 0;
-	// Texte d'une scène qui précède sans titre entre les deux.
-	let previousScene: PmNode | null = null;
+	// Blocs d'une scène qui précède sans titre entre les deux.
+	let previousScene: Block[] | null = null;
 
 	const visit = (node: ExportNode, level: number): void => {
 		const body = convertDocument(node.body, format);
@@ -78,13 +78,13 @@ export function bookToPandoc(
 			// L'auteur a pu écrire lui-même le séparateur au bord d'une scène.
 			if (
 				previousScene &&
-				!isSceneBreak(previousScene.content?.at(-1)) &&
-				!isSceneBreak(node.body.content?.[0])
+				!isSceneBreak(previousScene.at(-1)) &&
+				!isSceneBreak(body[0])
 			) {
 				blocks.push(sceneBreak(format));
 			}
 			blocks.push(...body);
-			previousScene = node.body;
+			previousScene = body;
 		}
 		const childLevel = node.hasHeading ? Math.min(level + 1, MAX_LEVEL) : level;
 		for (const child of node.children) visit(child, childLevel);
@@ -110,8 +110,9 @@ export function bookToPandoc(
 	};
 }
 
-function isSceneBreak(node: PmNode | undefined): boolean {
-	return node?.type === "horizontalRule";
+/** Forme que sceneBreak donne au séparateur, selon le format. */
+function isSceneBreak(block: Block | undefined): boolean {
+	return block?.t === "HorizontalRule" || block?.t === "Div";
 }
 
 function sceneBreak(format: ExportFormat): Block {

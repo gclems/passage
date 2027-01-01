@@ -14,12 +14,15 @@ export type ExportOutcome =
 
 /**
  * Enregistre les textes modifiés, puis exporte un tome. Le main lit le disque :
- * si un texte du tome n'y est pas à jour, rien n'est exporté.
+ * si un texte du tome n'y est pas à jour, rien n'est exporté. signal : arrêt
+ * demandé. Une fois l'export lancé, c'est exporter.cancel qui l'arrête.
  */
 export async function exportBook(
 	request: ExportRequest,
+	signal: AbortSignal,
 ): Promise<ExportOutcome> {
 	const { failed, conflicts } = await saveDocuments();
+	if (signal.aborted) return { status: "cancelled" };
 	const isInBook = (path: string) =>
 		path.startsWith(`${bookPath(request.book)}/`);
 	if (conflicts.some(isInBook)) return { status: "conflict" };

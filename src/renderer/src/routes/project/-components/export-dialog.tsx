@@ -74,8 +74,8 @@ function ExportSteps({ book, onClose }: { book: Book; onClose: () => void }) {
 	const [step, setStep] = useState<Step>({ status: "options" });
 	/** Ce que l'auteur a accepté, gardé d'un essai à l'autre. */
 	const [acceptedMissing, setAcceptedMissing] = useState<string[]>([]);
-	/** Change à chaque essai : le résultat d'un essai arrêté est ignoré. */
-	const attempt = useRef(0);
+	/** Essai en cours : le résultat d'un essai arrêté est ignoré. */
+	const attempt = useRef<AbortController>(null);
 
 	useEffect(() => {
 		const unsubscribe = window.api.exporter.onProgress((progress) =>
@@ -85,7 +85,7 @@ function ExportSteps({ book, onClose }: { book: Book; onClose: () => void }) {
 		);
 		return () => {
 			unsubscribe();
-			attempt.current++;
+			attempt.current?.abort();
 			window.api.exporter.cancel();
 		};
 	}, []);
@@ -94,22 +94,26 @@ function ExportSteps({ book, onClose }: { book: Book; onClose: () => void }) {
 		accepted = acceptedMissing,
 		allowDownload = false,
 	} = {}): Promise<void> {
-		const current = ++attempt.current;
+		const controller = new AbortController();
+		attempt.current = controller;
 		setAcceptedMissing(accepted);
 		setStep({ status: "running", progress: null });
 		let outcome: ExportOutcome;
 		try {
-			outcome = await exportBook({
-				book: book.name,
-				format,
-				acceptedMissing: accepted,
-				allowDownload,
-			});
+			outcome = await exportBook(
+				{
+					book: book.name,
+					format,
+					acceptedMissing: accepted,
+					allowDownload,
+				},
+				controller.signal,
+			);
 		} catch (error) {
 			console.error(error);
 			outcome = { status: "error", code: "unknown" };
 		}
-		if (attempt.current !== current) return;
+		if (controller.signal.aborted) return;
 		if (outcome.status === "conflict") {
 			add({ type: "warning", title: t("project.export.conflict") });
 			onClose();
@@ -121,7 +125,7 @@ function ExportSteps({ book, onClose }: { book: Book; onClose: () => void }) {
 	}
 
 	function stop(): void {
-		attempt.current++;
+		attempt.current?.abort();
 		window.api.exporter.cancel();
 		setStep({ status: "options" });
 	}

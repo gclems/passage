@@ -13,7 +13,7 @@ export type ExportErrorCode =
 	| "checksum"
 	| "diskFull"
 	| "permissionDenied"
-	/** Pandoc est installé mais ne démarre pas : il sera téléchargé à nouveau. */
+	/** Pandoc est installé mais ne démarre pas ou plante : il sera téléchargé à nouveau. */
 	| "pandocUnusable"
 	| "conversionFailed"
 	| "timeout"

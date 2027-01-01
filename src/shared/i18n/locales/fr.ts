@@ -268,7 +268,7 @@ export const fr = {
 				permissionDenied:
 					"Passage n'a pas l'autorisation d'écrire à cet emplacement.",
 				pandocUnusable:
-					"Pandoc n'a pas pu démarrer. Un antivirus peut l'avoir bloqué. Réessayez : Passage proposera de le télécharger à nouveau.",
+					"Pandoc ne fonctionne pas : il est abîmé, ou bloqué par un antivirus. Réessayez : Passage proposera de le télécharger à nouveau.",
 				conversionFailed: "Pandoc n'a pas pu créer le fichier.",
 				timeout: "La création du fichier a pris trop de temps.",
 				fileInUse:

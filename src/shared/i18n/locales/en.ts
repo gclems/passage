@@ -262,7 +262,7 @@ export const en = {
 				permissionDenied:
 					"Passage does not have permission to write to this location.",
 				pandocUnusable:
-					"Pandoc could not start. An antivirus may have blocked it. Try again: Passage will offer to download it again.",
+					"Pandoc does not work: it is damaged, or blocked by an antivirus. Try again: Passage will offer to download it again.",
 				conversionFailed: "Pandoc could not create the file.",
 				timeout: "Creating the file took too long.",
 				fileInUse:

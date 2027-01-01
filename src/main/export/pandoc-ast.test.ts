@@ -108,6 +108,25 @@ describe("structure", () => {
 		).toEqual(["p a", "***", "p b", "***", "p c"]);
 	});
 
+	it.each<[ExportFormat, string]>([
+		["docx", "***"],
+		["epub", "---"],
+	])(
+		"ne le double pas non plus quand la scène a des notes : %s",
+		(format, separator) => {
+			expect(
+				convert(
+					[
+						node(null, "a[^1]\n\n* * *\n\n[^1]: n"),
+						node(null, "b"),
+						node(null, "[^1]: m\n\n* * *\n\nc[^1]"),
+					],
+					format,
+				).blocks,
+			).toEqual(["p aNote(p n)", separator, "p b", separator, "p cNote(p m)"]);
+		},
+	);
+
 	it("écrit titre, langue et auteurs, et un identifiant par titre", () => {
 		const { document } = bookToPandoc(
 			{

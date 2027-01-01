@@ -1,7 +1,12 @@
-import { execFile } from "node:child_process";
+import {
+	type ChildProcess,
+	type ExecFileException,
+	execFile,
+} from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 
+import type { ExportErrorCode } from "../../preload/exporter";
 import { ExportError } from "./export-error";
 import type { Exporter } from "./exporter";
 import {
@@ -85,9 +90,11 @@ export function createPandocExporter({
 			} catch (error) {
 				if (error instanceof ExportError && error.code === "pandocUnusable") {
 					// Abîmé ou incomplet : le prochain essai le téléchargera à nouveau.
-					await rm(directory, { recursive: true, force: true }).catch(
-						(cleanupError) => console.error(cleanupError),
-					);
+					await rm(directory, {
+						recursive: true,
+						force: true,
+						maxRetries: 3,
+					}).catch((cleanupError) => console.error(cleanupError));
 				}
 				throw error;
 			}
@@ -116,7 +123,14 @@ function epubArguments(depth: number, css: string): string[] {
 	];
 }
 
-/** Lance l'exécutable sans shell. Renvoie ce qu'il écrit sur sa sortie. */
+// Pandoc sort avec un code inférieur à 100. Un plantage donne un signal ou, sous
+// Windows, une grande valeur (0xC0000005…).
+const MAX_EXIT_CODE = 255;
+
+/**
+ * Lance l'exécutable sans shell. Renvoie ce qu'il écrit sur sa sortie.
+ * pandocUnusable : il ne démarre pas, plante, ou n'écrit rien.
+ */
 export function runPandoc(
 	executable: string,
 	{
@@ -135,38 +149,57 @@ export function runPandoc(
 	},
 ): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
-		const child = execFile(
-			executable,
-			args,
-			{
-				cwd: directory,
-				encoding: "buffer",
-				maxBuffer: MAX_OUTPUT,
-				shell: false,
-				signal,
-				timeout: timeoutMs,
-				windowsHide: true,
-			},
-			(error, stdout, stderr) => {
-				if (signal.aborted) {
-					reject(signal.reason);
-				} else if (!error) {
-					resolve(stdout);
-				} else if (child.pid === undefined) {
-					reject(
-						new ExportError("pandocUnusable", error.message, { cause: error }),
-					);
-				} else if (error.killed && typeof error.code !== "string") {
-					reject(new ExportError("timeout"));
-				} else {
-					reject(
-						new ExportError("conversionFailed", stderr.toString("utf8"), {
-							cause: error,
-						}),
-					);
-				}
-			},
-		);
+		let child: ChildProcess;
+		const onExit = (
+			error: ExecFileException | null,
+			stdout: Buffer,
+			stderr: Buffer,
+		): void => {
+			const fail = (code: ExportErrorCode) =>
+				reject(
+					new ExportError(code, stderr.toString("utf8") || error?.message, {
+						cause: error,
+					}),
+				);
+			if (signal.aborted) {
+				reject(signal.reason);
+			} else if (!error) {
+				if (stdout.length > 0) resolve(stdout);
+				else fail("pandocUnusable");
+			} else if (child.pid === undefined) {
+				fail("pandocUnusable");
+			} else if (error.killed) {
+				// Arrêté par Node : délai dépassé, ou sortie démesurée.
+				fail(typeof error.code === "string" ? "conversionFailed" : "timeout");
+			} else if (error.signal || Number(error.code) > MAX_EXIT_CODE) {
+				fail("pandocUnusable");
+			} else {
+				fail("conversionFailed");
+			}
+		};
+		try {
+			child = execFile(
+				executable,
+				args,
+				{
+					cwd: directory,
+					encoding: "buffer",
+					maxBuffer: MAX_OUTPUT,
+					shell: false,
+					signal,
+					timeout: timeoutMs,
+					windowsHide: true,
+				},
+				onExit,
+			);
+		} catch (error) {
+			// Certains refus du système arrivent ici, surtout sous Windows : accès
+			// refusé par un antivirus, exécutable invalide.
+			reject(
+				new ExportError("pandocUnusable", String(error), { cause: error }),
+			);
+			return;
+		}
 		// Pandoc arrêté avant d'avoir tout lu : l'erreur utile est ci-dessus.
 		child.stdin?.on("error", () => undefined);
 		child.stdin?.end(input);

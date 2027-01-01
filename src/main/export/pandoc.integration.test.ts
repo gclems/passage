@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, truncate } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
@@ -146,4 +146,25 @@ describe.skipIf(!archive)(`avec Pandoc ${PANDOC_VERSION}`, () => {
 		expect(pages[1][1]).toContain("text-indent: 1.5em");
 		expect(decode(pages[1][1])).toMatch(/Note une\..*Note deux\./s);
 	}, 30_000);
+
+	// En dernier : l'installation est supprimée.
+	it.each([0, 1000, 5_000_000, 100_000_000])(
+		"remplace un exécutable tronqué à %i octets",
+		async (size) => {
+			const executable = join(
+				root,
+				"pandoc",
+				PANDOC_VERSION,
+				process.platform === "win32" ? "pandoc.exe" : "pandoc",
+			);
+			await truncate(executable, size);
+			await expect(
+				exporter.convert(book, "docx", signal),
+			).rejects.toMatchObject({ code: "pandocUnusable" });
+			expect(await exporter.isInstalled()).toBe(false);
+			await exporter.install(signal, () => undefined);
+			expect((await convert("docx")).has("word/document.xml")).toBe(true);
+		},
+		30_000,
+	);
 });
