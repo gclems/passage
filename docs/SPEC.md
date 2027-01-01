@@ -216,6 +216,15 @@ Une même saisie produit **toujours** le même fichier, octet pour octet.
 - `parse(serialize(doc)) == doc`
 - `serialize(parse(md)) == md` pour tout `md` canonique
 
+### 6.4 Comptage
+
+Mots et signes sont comptés sur le texte visible, de la même façon dans l'éditeur et dans les fichiers.
+
+- Ne comptent pas : l'en-tête, le balisage Markdown, les séparateurs de scène, les crochets et attributs d'un span ou d'une référence (`[Alice]{ref=…}` compte pour `Alice`), les appels de note et les définitions de note entières.
+- **Mot** : suite de caractères sans espace (insécable comprise) ni tiret cadratin, contenant au moins une lettre ou un chiffre. `l'ami`, `aujourd'hui`, `peut-être` et `10 000` (espace insécable) sont un seul mot ; `«`, `!` et `—` seuls n'en sont pas.
+- **Signe** : tout caractère visible ou espace. Un saut de paragraphe ou de ligne, et les espaces en bordure, que l'enregistrement retire, n'en sont pas. Une lettre et son accent combinant en font un.
+- Le total d'un tome est celui de `story` : ni la corbeille, ni les non classés, ni les notes. Un texte non enregistré remplace celui du disque.
+
 ## 7. Notes et entités
 
 Une note est un fichier Markdown : `notes/<catégorie>/<nom>.md`. Une entité (personnage, lieu…) n'est pas un autre type de fichier : c'est une note dont l'en-tête porte un `id` et, à terme, des alias.

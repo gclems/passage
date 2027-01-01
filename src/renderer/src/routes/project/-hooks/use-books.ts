@@ -29,6 +29,8 @@ export type ManuscriptNode = {
 	type: NodeType;
 	/** true si le fichier du document n'existe pas. */
 	missing: boolean;
+	/** Texte du fichier, sans son en-tête. null s'il est absent ou illisible. */
+	body: string | null;
 	children: ManuscriptNode[];
 };
 
@@ -72,7 +74,7 @@ function readEntries(
 				children: await readEntries(book, children, comments),
 			};
 			try {
-				const { meta } = parseMarkdown(
+				const { meta, body } = parseMarkdown(
 					await window.api.projectFs.readFile(filePath),
 				);
 				const type = meta.get("type");
@@ -84,6 +86,7 @@ function readEntries(
 							: documentTitle(filePath, meta),
 					type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
 					missing: false,
+					body,
 				};
 			} catch (error) {
 				// Fichier listé mais absent ou illisible : on le montre quand même.
@@ -92,6 +95,7 @@ function readEntries(
 					title: comments.get(id) ?? documentTitle(filePath),
 					type: "chapter",
 					missing: projectFsErrorCode(error) === "notFound",
+					body: null,
 				};
 			}
 		}),

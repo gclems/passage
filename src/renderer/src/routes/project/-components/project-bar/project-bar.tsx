@@ -7,20 +7,19 @@ import { NotesSection } from "@/routes/project/-components/project-bar/notes-sec
 import { TrashPanel } from "@/routes/project/-components/project-bar/trash-panel";
 import { UnclassifiedPanel } from "@/routes/project/-components/project-bar/unclassified-panel";
 import { Sidebar } from "@/routes/project/-components/sidebar";
-import {
-	flattenNodes,
-	useActiveBook,
-	useBooks,
-} from "@/routes/project/-hooks/use-books";
+import { type Book, flattenNodes } from "@/routes/project/-hooks/use-books";
 import { useLayoutStore } from "@/stores/layout";
 
-function ProjectBar() {
+function ProjectBar({
+	books,
+	activeBook,
+}: {
+	books: Book[];
+	activeBook: Book | null;
+}) {
 	const { t } = useTranslation();
 	const opened = useLayoutStore((state) => state.projectBarOpened);
 	const toggle = useLayoutStore((state) => state.toggleProjectBar);
-
-	const books = useBooks();
-	const activeBook = useActiveBook(books);
 
 	return (
 		<Sidebar side="left" opened={opened} toggle={toggle}>
