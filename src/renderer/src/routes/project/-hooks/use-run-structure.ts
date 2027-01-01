@@ -7,6 +7,7 @@ import { Toast } from "shanty-ui";
 
 import {
 	DocumentHeaderError,
+	ManuscriptChangedError,
 	ManuscriptFormatError,
 } from "@/routes/project/-hooks/manuscript-files";
 
@@ -31,7 +32,10 @@ export function useRunStructure(): <T>(
 					reason = t("project.structure.errors.invalidManuscript");
 				} else if (error instanceof DocumentHeaderError) {
 					reason = t("project.structure.errors.invalidHeader");
-				} else if (error instanceof MissingEntryError) {
+				} else if (
+					error instanceof MissingEntryError ||
+					error instanceof ManuscriptChangedError
+				) {
 					reason = t("project.structure.errors.outdated");
 				}
 				add({

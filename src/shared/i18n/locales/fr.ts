@@ -128,6 +128,8 @@ export const fr = {
 				confirm: "Vider la corbeille",
 				failed:
 					"Ces documents n'ont pas pu être supprimés et restent dans la corbeille : {{titles}}",
+				shared:
+					"Ces documents restent dans la corbeille, car un document du manuscrit a le même nom de fichier, à la casse ou aux accents près : {{titles}}",
 			},
 			errors: {
 				failed: "Impossible de modifier le manuscrit : {{reason}}",

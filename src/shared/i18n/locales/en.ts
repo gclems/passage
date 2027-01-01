@@ -124,6 +124,8 @@ export const en = {
 				confirm: "Empty trash",
 				failed:
 					"These documents could not be deleted and are still in the trash: {{titles}}",
+				shared:
+					"These documents stay in the trash, because a manuscript document has the same file name except for case or accents: {{titles}}",
 			},
 			errors: {
 				failed: "Unable to change the manuscript: {{reason}}",

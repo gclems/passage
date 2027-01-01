@@ -13,6 +13,7 @@ import { editorExtensions } from "@/routes/project/-components/editor/extensions
 import {
 	createDocument,
 	emptyTrash,
+	ManuscriptChangedError,
 	ManuscriptFormatError,
 	removeMissingDocument,
 	renameManuscriptDocument,
@@ -115,6 +116,43 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+type Fs = Record<
+	"readFile" | "delete" | "createFile" | "removeDraft",
+	(path: string, content?: string) => Promise<unknown>
+>;
+
+/** Exécute action autour d'un appel de l'API, comme le ferait un autre programme. */
+function intercept(
+	method: keyof Fs,
+	action: (path: string) => void,
+	when: "before" | "after" = "before",
+): void {
+	const fs = window.api.projectFs as unknown as Fs;
+	const original = fs[method];
+	fs[method] = async (path, content) => {
+		if (when === "before") action(path);
+		const result = await original(path, content);
+		if (when === "after") action(path);
+		return result;
+	};
+}
+
+/** Remplace une fois le contenu de manuscript.yaml. */
+function changeOnce(content: string): () => void {
+	let isDone = false;
+	return () => {
+		if (isDone) return;
+		isDone = true;
+		disk[YAML] = content;
+	};
+}
+
+function switchProject(): void {
+	useProjectTreeStore.getState().reset();
+	useActiveDocumentStore.getState().reset();
+	closeDocuments();
+}
+
 /** Ouvre un document et y tape un texte. */
 function edit(id: string, body: string): void {
 	const saved = node("Texte.\n");
@@ -195,6 +233,77 @@ trash:
 		expect(disk[YAML]).toBe("title: T\nstory: []\ntrash: []\n");
 	});
 
+	const EXTERNAL = MANUSCRIPT.replace("trash:", "  - id: z # Externe\ntrash:");
+
+	it.each<[string, () => Promise<unknown>, string]>([
+		[
+			"déplacer",
+			() => updateManuscript("b", (m) => shiftEntry(m, "a", "down")),
+			"  - id: a # Un\n  - id: z",
+		],
+		[
+			"créer",
+			() =>
+				createDocument("b", { title: "N", type: "scene" }, { place: "end" }),
+			"# N\ntrash:",
+		],
+		[
+			"renommer",
+			() => renameManuscriptDocument("b", "a", "Neuf"),
+			"  - id: a # Neuf\n",
+		],
+		["retirer", () => removeMissingDocument("b", "m"), "story:\n  - id: a"],
+	])(
+		"garde un changement extérieur survenu pendant l'opération : %s",
+		async (name, operation, expected) => {
+			disk[YAML] = MANUSCRIPT.replace("story:\n", "story:\n  - id: m\n");
+			if (name !== "retirer") disk[YAML] = MANUSCRIPT;
+			const external = disk[YAML].replace(
+				"trash:",
+				"  - id: z # Externe\ntrash:",
+			);
+			const change = changeOnce(external);
+			intercept("readFile", (path) => {
+				if (path.endsWith("/c.md")) change();
+			});
+			await operation();
+			expect(disk[YAML]).toContain("  - id: z # Externe\n");
+			expect(disk[YAML]).toContain(expected);
+			expect(disk[YAML]).not.toContain("id: m");
+		},
+	);
+
+	it("ne crée le fichier qu'une fois si le manuscrit change ensuite", async () => {
+		const count = Object.keys(disk).length;
+		intercept("createFile", changeOnce(EXTERNAL), "after");
+		const path = await createDocument(
+			"b",
+			{ title: "N", type: "scene" },
+			{ place: "end" },
+		);
+		expect(Object.keys(disk)).toHaveLength(count + 1);
+		expect(disk[path]).toBeDefined();
+		expect(disk[YAML]).toContain("  - id: z # Externe\n");
+		expect(disk[YAML]).toContain("# N\n");
+	});
+
+	it("abandonne si le manuscrit change sans arrêt", async () => {
+		let count = 0;
+		intercept("readFile", (path) => {
+			if (path.endsWith("/c.md")) disk[YAML] = `${MANUSCRIPT}n: ${++count}\n`;
+		});
+		await expect(
+			updateManuscript("b", (m) => trashEntry(m, "a")),
+		).rejects.toThrow(ManuscriptChangedError);
+		expect(disk[YAML]).toBe(`${MANUSCRIPT}n: ${count}\n`);
+	});
+
+	it("garde le commentaire d'un document à l'en-tête invalide", async () => {
+		disk[`${DIR}/a.md`] = "---\ntitle: [\n---\n\nx\n";
+		await updateManuscript("b", (m) => shiftEntry(m, "a", "down"));
+		expect(disk[YAML]).toContain("id: a # Un\n");
+	});
+
 	it("n'écrit pas dans le projet suivant", async () => {
 		const operation = updateManuscript("b", (m) => trashEntry(m, "a"));
 		useProjectTreeStore.getState().reset();
@@ -251,7 +360,10 @@ describe("vider la corbeille", () => {
 	it("supprime les fichiers et ferme leurs documents", async () => {
 		edit("d", "Tapé.\n");
 		useActiveDocumentStore.getState().setActiveDocument(`${DIR}/d.md`);
-		expect(await emptyTrash("b", ["d", "e", "a"])).toEqual({ failed: [] });
+		expect(await emptyTrash("b", ["d", "e", "a"])).toEqual({
+			failed: [],
+			shared: [],
+		});
 		expect(Object.keys(disk)).toEqual([
 			YAML,
 			`${DIR}/a.md`,
@@ -265,16 +377,22 @@ describe("vider la corbeille", () => {
 
 	it("garde ce qui n'a pas pu être supprimé, ou n'a pas été montré", async () => {
 		locked.add(`${DIR}/e.md`);
-		expect(await emptyTrash("b", ["d", "e"])).toEqual({ failed: ["e"] });
+		expect(await emptyTrash("b", ["d", "e"])).toEqual({
+			failed: ["e"],
+			shared: [],
+		});
 		expect(disk[YAML]).toContain("trash:\n  - id: e # Cinq\n");
-		expect(await emptyTrash("b", ["d"])).toEqual({ failed: [] });
+		expect(await emptyTrash("b", ["d"])).toEqual({ failed: [], shared: [] });
 		expect(disk[`${DIR}/e.md`]).toBeDefined();
 	});
 
 	it("garde un document dont le texte est en conflit", async () => {
 		edit("d", "Ma version.\n");
 		disk[`${DIR}/d.md`] = file("Quatre", "Ailleurs.\n");
-		expect(await emptyTrash("b", ["d", "e"])).toEqual({ failed: ["d"] });
+		expect(await emptyTrash("b", ["d", "e"])).toEqual({
+			failed: ["d"],
+			shared: [],
+		});
 		expect(disk[`${DIR}/d.md`]).toBe(file("Quatre", "Ailleurs.\n"));
 		expect(disk[YAML]).toContain("trash:\n  - id: d # Quatre\n");
 		expect(store().conflicts[`${DIR}/d.md`]).toBeDefined();
@@ -284,13 +402,65 @@ describe("vider la corbeille", () => {
 	it("garde un texte non enregistré dont le fichier a disparu", async () => {
 		edit("d", "Ma version.\n");
 		delete disk[`${DIR}/d.md`];
-		expect(await emptyTrash("b", ["d"])).toEqual({ failed: ["d"] });
+		expect(await emptyTrash("b", ["d"])).toEqual({ failed: ["d"], shared: [] });
 		expect(Object.values(drafts).join()).toContain("Ma version.");
 	});
 
+	it("ne supprime pas un document restauré ailleurs entre-temps", async () => {
+		intercept(
+			"delete",
+			changeOnce("title: T\nstory:\n  - id: e\ntrash:\n  - id: d\n"),
+			"after",
+		);
+		expect(await emptyTrash("b", ["d", "e"])).toEqual({
+			failed: [],
+			shared: [],
+		});
+		expect(disk[`${DIR}/d.md`]).toBeUndefined();
+		expect(disk[`${DIR}/e.md`]).toBeDefined();
+		expect(disk[YAML]).toBe("title: T\nstory:\n  - id: e # Cinq\ntrash: []\n");
+	});
+
+	it("ne supprime rien dans le projet suivant", async () => {
+		// Un enregistrement échoué a laissé un brouillon, retiré au suivant.
+		edit("d", "Tapé.\n");
+		locked.add(`${DIR}/d.md`);
+		await autoSaveDocuments();
+		expect(Object.keys(drafts)).toHaveLength(1);
+		locked.clear();
+		const deleted = vi.fn();
+		intercept("delete", deleted);
+		intercept("removeDraft", switchProject);
+		await expect(emptyTrash("b", ["d", "e"])).rejects.toThrow();
+		expect(deleted).not.toHaveBeenCalled();
+	});
+
+	it.each([false, true])(
+		"ne touche pas au projet ouvert pendant une suppression (échec : %s)",
+		async (isLocked) => {
+			const path = `${DIR}/d.md`;
+			if (isLocked) locked.add(path);
+			useActiveDocumentStore.getState().setActiveDocument(path);
+			const deleted = vi.fn();
+			intercept("delete", () => {
+				deleted();
+				switchProject();
+				edit("d", "Autre projet.\n");
+			});
+			await expect(emptyTrash("b", ["d", "e"])).rejects.toThrow();
+			expect(deleted).toHaveBeenCalledTimes(1);
+			expect(store().documents[path]).toBeDefined();
+			expect(useActiveDocumentStore.getState().activeDocument).toBeNull();
+			expect(disk[YAML]).toBe(MANUSCRIPT);
+		},
+	);
+
 	it("retire une entrée dont le fichier n'existe déjà plus", async () => {
 		delete disk[`${DIR}/d.md`];
-		expect(await emptyTrash("b", ["d", "e"])).toEqual({ failed: [] });
+		expect(await emptyTrash("b", ["d", "e"])).toEqual({
+			failed: [],
+			shared: [],
+		});
 		expect(disk[YAML]).toContain("trash: []\n");
 	});
 
@@ -302,7 +472,7 @@ describe("vider la corbeille", () => {
 
 	it("ne supprime pas un fichier encore utilisé sous une autre casse", async () => {
 		disk[YAML] = "story:\n  - id: D\ntrash:\n  - id: d\n";
-		expect(await emptyTrash("b", ["d"])).toEqual({ failed: ["d"] });
+		expect(await emptyTrash("b", ["d"])).toEqual({ failed: [], shared: ["d"] });
 		expect(disk[`${DIR}/d.md`]).toBeDefined();
 	});
 });

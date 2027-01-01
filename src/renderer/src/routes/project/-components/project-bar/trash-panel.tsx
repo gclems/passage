@@ -93,15 +93,18 @@ function EmptyTrashButton({ book }: { book: Book }) {
 				documents.map(({ id }) => id),
 			),
 		);
-		if (!result || result.failed.length === 0) return;
-		const titles = documents
-			.filter(({ id }) => result.failed.includes(id))
-			.map(({ title }) => title)
-			.join(", ");
-		add({
-			type: "error",
-			title: t("project.structure.emptyTrash.failed", { titles }),
-		});
+		if (!result) return;
+		for (const reason of ["failed", "shared"] as const) {
+			const titles = documents
+				.filter(({ id }) => result[reason].includes(id))
+				.map(({ title }) => title)
+				.join(", ");
+			if (titles === "") continue;
+			add({
+				type: "error",
+				title: t(`project.structure.emptyTrash.${reason}`, { titles }),
+			});
+		}
 	}
 
 	return (

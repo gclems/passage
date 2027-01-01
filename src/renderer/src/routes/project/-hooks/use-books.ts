@@ -78,7 +78,10 @@ function readEntries(
 				const type = meta.get("type");
 				return {
 					...node,
-					title: documentTitle(filePath, meta),
+					title:
+						meta.errors.length > 0
+							? (comments.get(id) ?? documentTitle(filePath))
+							: documentTitle(filePath, meta),
 					type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
 					missing: false,
 				};

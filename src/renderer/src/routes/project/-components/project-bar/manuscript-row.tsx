@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Button, cn, Menu } from "shanty-ui";
 
 import { MissingMark } from "@/routes/project/-components/project-bar/document-button";
+import { rowCommand } from "@/routes/project/-components/project-bar/row-command";
 import { TitleInput } from "@/routes/project/-components/project-bar/title-input";
 import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import {
@@ -37,13 +38,6 @@ export type RowActions = {
 	shift: (node: ManuscriptNode, direction: Direction) => void;
 	trash: (node: ManuscriptNode) => void;
 	removeMissing: (node: ManuscriptNode) => void;
-};
-
-const ARROWS: Record<string, Direction | undefined> = {
-	ArrowUp: "up",
-	ArrowDown: "down",
-	ArrowRight: "indent",
-	ArrowLeft: "outdent",
 };
 
 /** false pour un événement d'un bouton, du champ, ou du menu (dans un portail). */
@@ -75,21 +69,14 @@ function ManuscriptRow({
 	const isFocused = item.isFocused();
 
 	function onKeyDown(event: React.KeyboardEvent): void {
-		if (!isOwnEvent(event) || event.ctrlKey || event.metaKey) return;
-		const direction = ARROWS[event.key];
-		if (event.altKey) {
-			if (!direction) return;
-			actions.shift(node, direction);
-		} else if (event.key === "F2") {
-			actions.startRenaming(node);
-		} else if (event.key === "Enter" || event.key === " ") {
-			actions.open(node);
-		} else if (event.key === "Delete") {
-			actions.trash(node);
-		} else {
-			return;
-		}
+		const command = isOwnEvent(event) ? rowCommand(event) : null;
+		if (command === null) return;
 		event.preventDefault();
+		if (command === "none") return;
+		if (command === "rename") actions.startRenaming(node);
+		else if (command === "open") actions.open(node);
+		else if (command === "trash") actions.trash(node);
+		else actions.shift(node, command);
 	}
 
 	return (
