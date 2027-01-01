@@ -6,6 +6,7 @@ import { closeDocuments } from "@/routes/project/-hooks/save-documents";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useProjectTreeStore } from "@/stores/project-tree";
+import { useSearchStore } from "@/stores/search";
 
 /**
  * Ouvre le projet (fichier .passage) côté main et garde son arborescence à
@@ -38,6 +39,7 @@ export function useProjectFs(projectFile: string): void {
 			reset();
 			useActiveBookStore.getState().reset();
 			useActiveDocumentStore.getState().reset();
+			useSearchStore.getState().reset();
 			closeDocuments();
 		};
 	}, [projectFile]);

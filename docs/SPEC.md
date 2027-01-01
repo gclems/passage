@@ -275,6 +275,17 @@ Le tome affiché s'exporte en DOCX ou en EPUB, depuis Fichier > Exporter ou le m
 - Ordinateurs pris en charge : Windows x64, macOS x64 et arm64, Linux x64 et arm64.
 - Il est lancé sans shell et avec `--sandbox`. Il ne reçoit ni le chemin du projet ni celui du fichier exporté, que l'application écrit elle-même, d'un coup.
 
+### 6.7 Recherche
+
+Dans tout le projet (Ctrl+Maj+F, ⌘⇧F sous macOS) ou dans le document affiché (Ctrl+F, ⌘F), dans la barre de droite à la place du compteur.
+
+- **Portée** : titres et texte visible (§6.4) des tomes, de leurs non classés et des notes, dans cet ordre ; la corbeille seulement sur demande. Le texte d'une note de bas de page est cherché, pas son étiquette. Un texte non enregistré remplace celui du disque. Un fichier absent ou illisible, ou un tome dont le `manuscript.yaml` est invalide, est signalé sans arrêter la recherche.
+- La saisie est toujours du texte littéral. Sont équivalents : apostrophes droites et courbes ; espaces de toute sorte, même répétées, et saut de ligne ; guillemets droits, courbes et français, espace intérieure comprise ; `…` et `...`. Un trait d'union conditionnel est ignoré. Une expression est trouvée à travers une mise en forme ou un appel de note, jamais à cheval sur deux paragraphes.
+- Par défaut, ni la casse ni les accents ne comptent : `eleve` trouve `Élève`, `coeur` trouve `cœur`. Options : les respecter, ou ne trouver que des mots entiers (`ami` est un mot entier dans `l'ami`).
+- Un résultat ouvre son document et y sélectionne le passage. Si le texte a changé entre-temps et que le passage n'est plus identifiable sans ambiguïté, le document s'ouvre au début.
+- Les résultats sont comptés en entier, mais 300 extraits au plus sont affichés, dont 50 par document, et 2 000 passages surlignés dans l'éditeur. F3 et Maj+F3 les parcourent tous, sauf ceux des titres.
+- Correspondance : `src/shared/text-search.ts`.
+
 ## 7. Notes et entités
 
 Une note est un fichier Markdown : `notes/<catégorie>/<nom>.md`. Une entité (personnage, lieu…) n'est pas un autre type de fichier : c'est une note dont l'en-tête porte un `id` et, à terme, des alias.

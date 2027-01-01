@@ -8,14 +8,17 @@ import { TrashPanel } from "@/routes/project/-components/project-bar/trash-panel
 import { UnclassifiedPanel } from "@/routes/project/-components/project-bar/unclassified-panel";
 import { Sidebar } from "@/routes/project/-components/sidebar";
 import { type Book, flattenNodes } from "@/routes/project/-hooks/use-books";
+import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useLayoutStore } from "@/stores/layout";
 
 function ProjectBar({
 	books,
 	activeBook,
+	noteCategories,
 }: {
 	books: Book[];
 	activeBook: Book | null;
+	noteCategories: NoteCategory[];
 }) {
 	const { t } = useTranslation();
 	const opened = useLayoutStore((state) => state.projectBarOpened);
@@ -48,7 +51,7 @@ function ProjectBar({
 						<TrashPanel key={activeBook.name} book={activeBook} />
 					</Category>
 				)}
-				<NotesSection />
+				<NotesSection categories={noteCategories} />
 			</div>
 		</Sidebar>
 	);

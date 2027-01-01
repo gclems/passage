@@ -70,15 +70,25 @@ export function countDoc(node: PmNode): TextCount {
 		: content.map(countDoc).reduce(addCounts, EMPTY_COUNT);
 }
 
+/**
+ * Appels de note, crochets et attributs des spans et des références, dans un
+ * paragraphe : ils ne font pas partie du texte visible.
+ */
+export function syntaxRanges(text: string): { start: number; end: number }[] {
+	const { spans, literals } = findPandocSyntax(text);
+	return [
+		...spans.map(({ start }) => ({ start, end: start + 1 })),
+		// Un crochet seul, à l'intérieur d'un span, est du texte de l'auteur.
+		...literals.filter(({ start, end }) => end - start > 1),
+	].sort((a, b) => a.start - b.start);
+}
+
 /** Texte entre from et to, sans la syntaxe Pandoc ni les espaces de bordure. */
 function visibleText(text: string, from: number, to: number): string {
 	if (NOTE_DEFINITION.test(text)) return "";
 
-	const { spans, literals } = findPandocSyntax(text);
 	const hidden = [
-		...spans.map(({ start }) => ({ start, end: start + 1 })),
-		// Un crochet seul, à l'intérieur d'un span, est du texte de l'auteur.
-		...literals.filter(({ start, end }) => end - start > 1),
+		...syntaxRanges(text),
 		...Array.from(text.matchAll(EDGE_SPACES), ({ 0: spaces, index }) => ({
 			start: index,
 			end: index + spaces.length,

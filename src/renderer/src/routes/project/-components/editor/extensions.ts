@@ -9,6 +9,7 @@ import Text from "@tiptap/extension-text";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 
 import { SceneBreak } from "@/routes/project/-components/editor/scene-break";
+import { SearchHighlight } from "@/routes/project/-components/editor/search-highlight";
 import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-highlight";
 import { Typography } from "@/routes/project/-components/editor/typography";
 
@@ -36,6 +37,7 @@ export function editorExtensions({
 		Blockquote,
 		UndoRedo,
 		SentenceHighlight,
+		SearchHighlight,
 		Typography.configure({ isEnabled: isTypographyEnabled }),
 		Placeholder.configure({ placeholder }),
 	];

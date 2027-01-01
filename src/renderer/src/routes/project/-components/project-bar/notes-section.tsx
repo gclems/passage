@@ -17,11 +17,7 @@ import {
 	renameCategory,
 	renameNote,
 } from "@/routes/project/-hooks/note-files";
-import {
-	type Note,
-	type NoteCategory,
-	useNotes,
-} from "@/routes/project/-hooks/use-notes";
+import type { Note, NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useRunStructure } from "@/routes/project/-hooks/use-run-structure";
 import { useActiveDocumentStore } from "@/stores/active-document";
 
@@ -34,10 +30,9 @@ type Deletion =
 	  };
 
 /** Catégories de notes, où créer, renommer et supprimer. */
-function NotesSection() {
+function NotesSection({ categories }: { categories: NoteCategory[] }) {
 	const { t } = useTranslation();
 	const run = useRunStructure();
-	const categories = useNotes();
 	const setActiveDocument = useActiveDocumentStore(
 		(state) => state.setActiveDocument,
 	);
