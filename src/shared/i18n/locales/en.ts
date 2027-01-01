@@ -99,6 +99,7 @@ export const en = {
 				part: "Part",
 				chapter: "Chapter",
 				scene: "Scene",
+				text: "Free text",
 			},
 			newTitles: {
 				part: "New part",
@@ -318,6 +319,47 @@ export const en = {
 			inTitle: "Title:",
 			unreadable:
 				"These items could not be searched, their file is missing or unreadable:",
+		},
+		metadata: {
+			title: "Details of “{{title}}”",
+			type: "Type",
+			noType: "Not set, treated as a chapter",
+			unknownType: "{{type}} (unknown, treated as a chapter)",
+			status: "Status",
+			statuses: {
+				draft: "Draft",
+				revised: "Revised",
+				final: "Final",
+			},
+			none: "None",
+			pov: "Point of view",
+			noteWithoutId: "{{title}} (missing, invalid or duplicate identifier)",
+			povNotFound:
+				"No note has this identifier. The value is kept as is in the file.",
+			summary: "Summary",
+			labels: "Labels",
+			addLabel: "Add a label",
+			labelHint: "Enter to add",
+			removeLabel: "Remove label “{{label}}”",
+			invalidHeader:
+				"This document's header is invalid. Fix its file in a text editor to change its details.",
+			unreadable:
+				"Passage cannot edit this field in its current form. It is kept as is in the file.",
+			changed:
+				"This field was changed outside Passage. Its new value is displayed",
+			labelFailed: "Could not add the label being typed",
+			summaryProblems: {
+				conflict:
+					"The summary of “{{title}}” was also changed outside Passage. Choose which version to keep in the document's details.",
+				failed:
+					"Could not save the summary of “{{title}}”. Your text is kept in the document's details.",
+			},
+			conflict: {
+				description: "The summary was also changed outside Passage:",
+				empty: "(empty)",
+				take: "Use this one",
+				keep: "Keep mine",
+			},
 		},
 		counter: {
 			document: "Current document",

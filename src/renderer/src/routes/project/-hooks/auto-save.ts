@@ -8,7 +8,7 @@ export const MAX_DELAY_MS = 10_000;
 export const RETRY_DELAY_MS = 30_000;
 
 /**
- * Appelle save peu après chaque modification d'un document, et dès que la
+ * Appelle save peu après chaque modification d'un document ou de son résumé, et dès que la
  * fenêtre perd le focus. save renvoie false s'il reste des documents à
  * enregistrer. Renvoie la fonction d'arrêt.
  */
@@ -37,7 +37,12 @@ export function startAutoSave(save: () => Promise<boolean>): () => void {
 	}
 
 	const unsubscribe = useOpenDocumentsStore.subscribe((state, previous) => {
-		if (state.documents === previous.documents) return;
+		if (
+			state.documents === previous.documents &&
+			state.summaries === previous.summaries
+		) {
+			return;
+		}
 		clearTimeout(idle);
 		idle = setTimeout(run, IDLE_DELAY_MS);
 		max ??= setTimeout(run, MAX_DELAY_MS);

@@ -58,6 +58,7 @@ describe("liste des documents", () => {
 		filePath: id,
 		title: id,
 		type: "chapter",
+		labels: [],
 		missing: false,
 		body: "",
 		children,
@@ -68,7 +69,7 @@ describe("liste des documents", () => {
 		title: name,
 		nodes: invalid ? [] : [node(`${prefix}1`, [node(`${prefix}2`)])],
 		trash: invalid ? [] : [node(`${prefix}4`)],
-		unclassified: invalid ? [] : [note(`${prefix}3`)],
+		unclassified: invalid ? [] : [{ ...note(`${prefix}3`), labels: [] }],
 		invalid,
 	});
 	const { documents, trash } = listDocuments(

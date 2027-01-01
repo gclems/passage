@@ -5,7 +5,8 @@ import { projectFsErrorCode } from "@shared/project-fs-error";
 import { useTranslation } from "react-i18next";
 import { Toast } from "shanty-ui";
 
-import { DocumentHeaderError } from "@/routes/project/-hooks/document-files";
+import { DocumentHeaderError } from "@/routes/project/-hooks/document-header";
+import { FieldChangedError } from "@/routes/project/-hooks/document-metadata";
 import {
 	ManuscriptChangedError,
 	ManuscriptFormatError,
@@ -42,6 +43,8 @@ export function useRunStructure(): <T>(
 					error instanceof ManuscriptChangedError
 				) {
 					reason = t("project.structure.errors.outdated");
+				} else if (error instanceof FieldChangedError) {
+					reason = t("project.metadata.changed");
 				} else if (error instanceof CategoryConfigError) {
 					reason = t("project.notes.errors.invalidConfig");
 				} else if (error instanceof CategoryChangedError) {

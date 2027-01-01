@@ -1,18 +1,12 @@
 import { parseMarkdown, setDocumentTitle } from "@shared/markdown";
 import { projectFsErrorCode } from "@shared/project-fs-error";
 
+import { DocumentHeaderError } from "@/routes/project/-hooks/document-header";
 import { enqueue } from "@/routes/project/-hooks/save-documents";
+import { useDocumentFieldsStore } from "@/stores/document-fields";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 // Communs aux opérations sur le manuscrit et sur les notes.
-
-/** En-tête d'un document invalide : son titre ne peut pas être changé. */
-export class DocumentHeaderError extends Error {
-	constructor(path: string, cause: unknown) {
-		super(`En-tête invalide : ${path}`, { cause });
-		this.name = "DocumentHeaderError";
-	}
-}
 
 /** Titre sur une seule ligne, vide s'il n'y a rien à garder. */
 export function cleanTitle(title: string): string {
@@ -32,12 +26,15 @@ export async function runOperation<T>(
 	const checkOpen = () => {
 		if (!isOpen()) throw new Error("Le projet a été fermé");
 	};
+	const { addPending } = useDocumentFieldsStore.getState();
+	addPending(1);
 	try {
 		return await enqueue(() => {
 			checkOpen();
 			return operation(checkOpen);
 		});
 	} finally {
+		addPending(-1);
 		if (isOpen()) {
 			try {
 				const tree = await window.api.projectFs.readTree();

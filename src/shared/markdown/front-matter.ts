@@ -1,4 +1,4 @@
-import { type Document, parseDocument, stringify } from "yaml";
+import { type Document, parseDocument } from "yaml";
 
 import { setYamlText } from "../yaml-text";
 
@@ -24,9 +24,10 @@ export function parseMarkdown(content: string): MarkdownFile {
 export function stringifyMarkdown({ meta, body }: MarkdownFile): string {
 	// Sans métadonnées, on n'écrit pas de bloc vide.
 	if (meta.contents === null) return body;
+	// Sans limite de largeur : un long résumé reste tel qu'il a été écrit.
 	// Une ligne vide sépare toujours le front matter du texte (SPEC §5.1).
 	const text = body.replace(/^(?:[ \t]*\r?\n)+/, "");
-	return `---\n${meta.toString()}---\n${text === "" ? "" : `\n${text}`}`;
+	return `---\n${meta.toString({ lineWidth: 0 })}---\n${text === "" ? "" : `\n${text}`}`;
 }
 
 /**
@@ -40,26 +41,42 @@ export function documentTitle(path: string, meta?: Document): string {
 }
 
 /**
+ * Modifie l'en-tête d'un fichier Markdown, créé si besoin. edit reçoit son YAML
+ * et la fin de ligne du fichier. Le corps est gardé au caractère près.
+ */
+export function editFrontMatter(
+	content: string,
+	edit: (source: string, eol: string) => string,
+): string {
+	const eol = /\r?\n/.exec(content)?.[0] ?? "\n";
+	const match = content.match(FRONT_MATTER);
+	const source = match?.[1] ?? "";
+	const edited = edit(source, eol);
+	if (edited === source) return content;
+
+	const ended = edited === "" || edited.endsWith("\n") ? edited : edited + eol;
+	if (!match) return `---${eol}${ended}---${eol}${eol}${content}`;
+	const header = match[0];
+	const start = header.indexOf("\n") + 1;
+	// Sans la fin de ligne qui suit l'ancien YAML, déjà dans ended.
+	const end =
+		match[1] === undefined
+			? start
+			: header.indexOf("\n", start + source.length) + 1;
+	return (
+		header.slice(0, start) +
+		ended +
+		header.slice(end) +
+		content.slice(header.length)
+	);
+}
+
+/**
  * Change le titre d'un fichier Markdown. Le reste, en-tête et corps, est gardé
  * au caractère près. Lève une erreur si l'en-tête est un YAML invalide.
  */
 export function setDocumentTitle(content: string, title: string): string {
-	const line = stringify({ title }, { lineWidth: 0 }).trimEnd();
-	const eol = /\r?\n/.exec(content)?.[0] ?? "\n";
-	const match = content.match(FRONT_MATTER);
-	if (!match) return `---${eol}${line}${eol}---${eol}${eol}${content}`;
-
-	const body = content.slice(match[0].length);
-	const header = match[0];
-	const source = match[1];
-	if (source === undefined) {
-		return header.replace("\n", () => `\n${line}${eol}`) + body;
-	}
-	const start = header.indexOf("\n") + 1;
-	return (
-		header.slice(0, start) +
-		setYamlText(source, "title", title, eol) +
-		header.slice(start + source.length) +
-		body
+	return editFrontMatter(content, (source, eol) =>
+		setYamlText(source, "title", title, { eol }),
 	);
 }

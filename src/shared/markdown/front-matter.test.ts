@@ -52,10 +52,10 @@ describe("changement de titre", () => {
 		},
 	);
 
-	it("garde une ancre YAML sur le titre", () => {
+	it("ne change pas une valeur qui reprend le titre", () => {
 		expect(
 			setDocumentTitle("---\ntitle: &a Ancien\ny: *a\n---\n", "Neuf"),
-		).toBe("---\ntitle: &a Neuf\ny: *a\n---\n");
+		).toBe('---\ntitle: Neuf\ny: &a "Ancien"\n---\n');
 	});
 
 	it("refuse un en-tête invalide", () => {
