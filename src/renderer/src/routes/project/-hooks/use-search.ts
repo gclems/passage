@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 
-import { documentTitle } from "@shared/markdown";
 import { createFinder } from "@shared/text-search";
 import { useTranslation } from "react-i18next";
 
@@ -8,7 +7,8 @@ import { useAsyncValue } from "@/hooks/use-async-value";
 import {
 	createSearcher,
 	listDocuments,
-	type SearchedDocument,
+	resultsState,
+	type SearchRequest,
 	type SearchResults,
 } from "@/routes/project/-hooks/search-files";
 import type { Book } from "@/routes/project/-hooks/use-books";
@@ -18,11 +18,12 @@ import { useOpenDocumentsStore } from "@/stores/open-documents";
 import { useSearchStore } from "@/stores/search";
 
 export type Search = {
-	/** Documents où l'on cherche, dans l'ordre des résultats. */
-	documents: SearchedDocument[];
-	/** Derniers résultats connus, null s'il n'y a rien à chercher. */
+	/**
+	 * Résultats à montrer, null s'il n'y en a pas encore ou rien à chercher.
+	 * Pendant la saisie, les précédents restent affichés.
+	 */
 	results: SearchResults | null;
-	/** true si results est celui d'une saisie ou d'options précédentes. */
+	/** true si results n'est pas celui de la demande actuelle. */
 	isPending: boolean;
 };
 
@@ -48,38 +49,23 @@ export function useSearch(books: Book[], categories: NoteCategory[]): Search {
 			}),
 		[books, categories, t],
 	);
-	const documents = useMemo(() => {
-		if (scope === "document") {
-			if (path === null) return [];
-			const document = [...all.documents, ...all.trash].find(
-				({ filePath }) => filePath === path,
-			);
-			// Absent des listes, comme dans un tome dont la structure est illisible :
-			// son texte est alors celui de l'éditeur.
-			return [
-				document ?? {
-					filePath: path,
-					title: documentTitle(path),
-					location: [],
-					book: null,
-					body: null,
-				},
-			];
-		}
-		return includeTrash ? [...all.documents, ...all.trash] : all.documents;
-	}, [all, scope, path, includeTrash]);
+	const request = useMemo<SearchRequest>(
+		() => ({ query, scope, includeTrash, path }),
+		[query, scope, includeTrash, path],
+	);
 
 	const [search] = useState(createSearcher);
 	const load = useCallback(
-		() => search(documents, openDocs, query),
-		[search, documents, openDocs, query],
+		() => search(all, openDocs, request),
+		[search, all, openDocs, request],
 	);
 	const results = useAsyncValue<SearchResults | null>(load, null);
 
 	const isBlank = useMemo(() => createFinder(query) === null, [query]);
+	if (isBlank) return { results: null, isPending: false };
+	const state = results ? resultsState(results, request) : "outdated";
 	return {
-		documents,
-		results: isBlank ? null : results,
-		isPending: !isBlank && results?.query !== query,
+		results: state === "outdated" ? null : results,
+		isPending: state !== "current",
 	};
 }

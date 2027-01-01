@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import {
 	ArrowDown01Icon,
@@ -15,13 +15,10 @@ import {
 	focusFirstResult,
 	SearchResultList,
 } from "@/routes/project/-components/tool-bar/search-result-list";
-import { adjacentMatch } from "@/routes/project/-hooks/search-files";
+import { showAdjacentResult } from "@/routes/project/-hooks/show-result";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useSearch } from "@/routes/project/-hooks/use-search";
-import { useActiveBookStore } from "@/stores/active-book";
-import { useActiveDocumentStore } from "@/stores/active-document";
-import { useEditorSelectionStore } from "@/stores/editor-selection";
 import { type SearchScope, useSearchStore } from "@/stores/search";
 
 const SCOPES: SearchScope[] = ["project", "document"];
@@ -39,6 +36,8 @@ function SearchPanel({
 	const field = useRef<HTMLInputElement>(null);
 	const { scope, includeTrash, query, request, close, setOptions } =
 		useSearchStore();
+	/** Résultat demandé avant la fin de la recherche, montré dès qu'elle finit. */
+	const awaitedStep = useRef<1 | -1 | null>(null);
 	const search = useSearch(books, noteCategories);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: à chaque demande
@@ -61,31 +60,29 @@ function SearchPanel({
 	}, [close]);
 
 	function setQuery(change: Partial<SearchQuery>): void {
+		awaitedStep.current = null;
 		setOptions({ query: { ...query, ...change } });
 	}
 
 	function goTo(step: 1 | -1): void {
-		// Les résultats affichés sont encore ceux de la saisie précédente.
-		if (!search.results || search.isPending) return;
-		const found = adjacentMatch(
-			search.results.found,
-			search.documents,
-			{
-				path: useActiveDocumentStore.getState().activeDocument,
-				...useEditorSelectionStore.getState(),
-			},
-			step,
-		);
-		if (!found) return;
-		const { book, filePath } = found.document;
-		if (book !== null) useActiveBookStore.getState().setActiveBook(book);
-		useActiveDocumentStore.getState().openAt(filePath, {
-			query,
-			match: found.match,
-			// Changer de document recrée l'éditeur, qui perdrait le focus.
-			shouldFocus: !panel.current?.contains(document.activeElement),
-		});
+		if (search.isPending) {
+			// Seulement depuis le panneau : plus tard, l'auteur pourrait être en
+			// train d'écrire dans l'éditeur.
+			if (hasFocus(panel.current)) awaitedStep.current = step;
+		} else if (search.results) {
+			showAdjacentResult(search.results, step);
+		}
 	}
+
+	const onResults = useEffectEvent(() => {
+		const step = awaitedStep.current;
+		awaitedStep.current = null;
+		if (step !== null && hasFocus(panel.current)) goTo(step);
+	});
+	useEffect(() => {
+		if (!search.isPending) onResults();
+	}, [search.isPending]);
+
 	const goToNext = () => goTo(1);
 	const goToPrevious = () => goTo(-1);
 	useShortcut({ code: "F3" }, goToNext);
@@ -174,6 +171,10 @@ function SearchPanel({
 			/>
 		</search>
 	);
+}
+
+function hasFocus(element: HTMLElement | null): boolean {
+	return element?.contains(document.activeElement) ?? false;
 }
 
 function PanelButton({

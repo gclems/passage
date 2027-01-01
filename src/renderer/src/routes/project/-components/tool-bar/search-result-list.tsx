@@ -14,8 +14,8 @@ import type {
 	SearchedDocument,
 	SearchResults,
 } from "@/routes/project/-hooks/search-files";
+import { showResult } from "@/routes/project/-hooks/show-result";
 import type { Search } from "@/routes/project/-hooks/use-search";
-import { useActiveBookStore } from "@/stores/active-book";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useEditorSelectionStore } from "@/stores/editor-selection";
 import { useSearchStore } from "@/stores/search";
@@ -36,7 +36,7 @@ type Row = {
 type Group = { document: SearchedDocument; count: number; rows: Row[] };
 
 function groupRows(
-	{ query, found }: SearchResults,
+	{ request: { query }, found }: SearchResults,
 	maxDocumentRows: number,
 ): Group[] {
 	let left = MAX_ROWS;
@@ -74,7 +74,7 @@ function focusFirstResult(panel: HTMLElement | null): void {
 
 /** Résultats par document. onLeave : flèche haut depuis le premier. */
 function SearchResultList({
-	search: { documents, results, isPending },
+	search: { results, isPending },
 	onLeave,
 }: {
 	search: Search;
@@ -82,6 +82,9 @@ function SearchResultList({
 }) {
 	const { t, i18n } = useTranslation();
 	const scope = useSearchStore((state) => state.scope);
+	const hasDocument = useActiveDocumentStore(
+		(state) => state.activeDocument !== null,
+	);
 	const list = useRef<HTMLDivElement>(null);
 	/** Seul résultat atteint par Tab ; les flèches mènent aux autres. */
 	const [tabStop, setTabStop] = useState<string | null>(null);
@@ -115,7 +118,7 @@ function SearchResultList({
 	}
 
 	function status(): string {
-		if (scope === "document" && documents.length === 0) {
+		if (scope === "document" && !hasDocument) {
 			return t("project.search.noDocument");
 		}
 		if (isPending) return t("project.search.pending");
@@ -214,17 +217,6 @@ function Result({
 		if (isCurrent) button.current?.scrollIntoView({ block: "nearest" });
 	}, [isCurrent]);
 
-	function open(): void {
-		if (document.book !== null) {
-			useActiveBookStore.getState().setActiveBook(document.book);
-		}
-		useActiveDocumentStore.getState().openAt(document.filePath, {
-			query,
-			match,
-			shouldFocus: true,
-		});
-	}
-
 	return (
 		<button
 			ref={button}
@@ -238,7 +230,7 @@ function Result({
 				isCurrent && "bg-background outline outline-border",
 			)}
 			onFocus={onFocus}
-			onClick={open}
+			onClick={() => showResult(document, match, query, true)}
 		>
 			{match === null && `${t("project.search.inTitle")} `}
 			{excerpt.before}

@@ -1,4 +1,4 @@
-import { markdownToDoc } from "@shared/markdown";
+import { documentTitle, markdownToDoc } from "@shared/markdown";
 import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
 import {
 	createFinder,
@@ -17,6 +17,7 @@ import {
 import { createLatestRun } from "@/routes/project/-hooks/latest-run";
 import type { Book, ManuscriptNode } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
+import type { SearchScope } from "@/stores/search";
 
 export type SearchedDocument = {
 	filePath: string;
@@ -32,6 +33,11 @@ export type SearchedDocument = {
 /** Noms des parties du projet qui n'ont pas de titre. */
 type SectionLabels = { unclassified: string; trash: string; notes: string };
 
+type ProjectDocuments = {
+	documents: SearchedDocument[];
+	trash: SearchedDocument[];
+};
+
 /**
  * Documents du projet dans l'ordre des résultats : chaque tome, suivi de ses
  * non classés, puis les notes et enfin la corbeille.
@@ -40,7 +46,7 @@ export function listDocuments(
 	books: Book[],
 	categories: NoteCategory[],
 	labels: SectionLabels,
-): { documents: SearchedDocument[]; trash: SearchedDocument[] } {
+): ProjectDocuments {
 	const fromNodes = (
 		book: string,
 		nodes: ManuscriptNode[],
@@ -89,6 +95,40 @@ export function listDocuments(
 	};
 }
 
+/** Ce que l'auteur cherche, et où. */
+export type SearchRequest = {
+	query: SearchQuery;
+	scope: SearchScope;
+	includeTrash: boolean;
+	/** Document affiché, null s'il n'y en a pas ou si on cherche partout. */
+	path: string | null;
+};
+
+/** Documents où chercher, dans l'ordre des résultats. */
+export function selectDocuments(
+	{ documents, trash }: ProjectDocuments,
+	{ scope, includeTrash, path }: SearchRequest,
+): SearchedDocument[] {
+	if (scope === "project") {
+		return includeTrash ? [...documents, ...trash] : documents;
+	}
+	if (path === null) return [];
+	const document = [...documents, ...trash].find(
+		({ filePath }) => filePath === path,
+	);
+	// Absent des listes, comme dans un tome dont la structure est illisible :
+	// son texte est alors celui de l'éditeur.
+	return [
+		document ?? {
+			filePath: path,
+			title: documentTitle(path),
+			location: [],
+			book: null,
+			body: null,
+		},
+	];
+}
+
 export type DocumentResult = {
 	document: SearchedDocument;
 	titleRanges: TextRange[];
@@ -96,12 +136,33 @@ export type DocumentResult = {
 };
 
 export type SearchResults = {
-	query: SearchQuery;
+	request: SearchRequest;
+	/** Documents où l'on a cherché, dans l'ordre. */
+	documents: SearchedDocument[];
 	/** Documents qui ont au moins un résultat. */
 	found: DocumentResult[];
 	/** Documents dont le texte n'a pas pu être cherché. */
 	unreadable: SearchedDocument[];
 };
+
+/**
+ * État de résultats par rapport à la demande actuelle : « current », « typing »
+ * si seule la saisie ou sa comparaison a changé, « outdated » s'ils portent sur
+ * d'autres documents.
+ */
+export function resultsState(
+	{ request }: SearchResults,
+	{ query, scope, includeTrash, path }: SearchRequest,
+): "current" | "typing" | "outdated" {
+	if (
+		request.scope !== scope ||
+		request.includeTrash !== includeTrash ||
+		request.path !== path
+	) {
+		return "outdated";
+	}
+	return request.query === query ? "current" : "typing";
+}
 
 type Found = { query: SearchQuery; matches: TextMatch[] };
 
@@ -112,9 +173,9 @@ type Found = { query: SearchQuery; matches: TextMatch[] };
  * le précédent, dont le résultat est alors incomplet et à ignorer.
  */
 export function createSearcher(): (
-	documents: SearchedDocument[],
+	project: ProjectDocuments,
 	openDocs: Record<string, { doc: Node }>,
-	query: SearchQuery,
+	request: SearchRequest,
 ) => Promise<SearchResults> {
 	const startRun = createLatestRun();
 	const parsed = new Map<string, { body: string; doc: Node }>();
@@ -132,9 +193,16 @@ export function createSearcher(): (
 		return doc;
 	}
 
-	return async (documents, openDocs, query) => {
+	return async (project, openDocs, request) => {
 		const isOutdated = startRun();
-		const results: SearchResults = { query, found: [], unreadable: [] };
+		const { query } = request;
+		const documents = selectDocuments(project, request);
+		const results: SearchResults = {
+			request,
+			documents,
+			found: [],
+			unreadable: [],
+		};
 		const find = createFinder(query);
 		for (const document of documents) {
 			if (await isOutdated()) return results;
@@ -167,10 +235,13 @@ export function createSearcher(): (
 				results.found.push({ document, titleRanges, matches: found.matches });
 			}
 		}
-		// Oublie les fichiers qui ne sont plus cherchés.
-		const searched = new Set(documents.map(({ filePath }) => filePath));
+		// Oublie les fichiers disparus du projet. Ceux hors de la portée actuelle
+		// sont gardés, pour quand elle changera.
+		const existing = new Set(
+			[...project.documents, ...project.trash].map(({ filePath }) => filePath),
+		);
 		for (const filePath of parsed.keys()) {
-			if (!searched.has(filePath)) parsed.delete(filePath);
+			if (!existing.has(filePath)) parsed.delete(filePath);
 		}
 		return results;
 	};

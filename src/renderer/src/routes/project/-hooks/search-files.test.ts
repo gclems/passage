@@ -8,7 +8,9 @@ import {
 	adjacentMatch,
 	createSearcher,
 	listDocuments,
+	resultsState,
 	type SearchedDocument,
+	type SearchRequest,
 	type SearchResults,
 } from "@/routes/project/-hooks/search-files";
 import type { ManuscriptNode } from "@/routes/project/-hooks/use-books";
@@ -17,6 +19,16 @@ const query = (text: string): SearchQuery => ({
 	text,
 	exact: false,
 	wholeWord: false,
+});
+const request = (
+	text: string | SearchQuery,
+	options: Partial<SearchRequest> = {},
+): SearchRequest => ({
+	query: typeof text === "string" ? query(text) : text,
+	scope: "project",
+	includeTrash: false,
+	path: null,
+	...options,
 });
 const file = (filePath: string, body: string | null): SearchedDocument => ({
 	filePath,
@@ -84,11 +96,69 @@ describe("liste des documents", () => {
 	});
 });
 
+/** Cherche dans tout un projet sans corbeille. */
+const searcher = () => {
+	const search = createSearcher();
+	return (
+		documents: SearchedDocument[],
+		openDocs: Parameters<typeof search>[1],
+		text: SearchQuery,
+	) => search({ documents, trash: [] }, openDocs, request(text));
+};
+
+describe("portée", () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	const mot = query("mot");
+	const project = {
+		documents: [file("a", "Un mot.\n"), file("b", "Mot, mot.\n")],
+		trash: [file("t", "Un mot.\n")],
+	};
+
+	it("choisit les documents, sans relire ceux du projet au retour", async () => {
+		const parse = vi.spyOn(markdown, "markdownToDoc");
+		const search = createSearcher();
+		const found = async (options: Partial<SearchRequest>) =>
+			counts(await search(project, {}, request(mot, options)));
+
+		expect(await found({})).toEqual({ a: [0, 1], b: [0, 2] });
+		const document = { scope: "document", path: "b" } as const;
+		expect(await found(document)).toEqual({ b: [0, 2] });
+		expect(await found({ ...document, path: "t" })).toEqual({ t: [0, 1] });
+		expect(await found({ ...document, path: null })).toEqual({});
+		expect(await found({ includeTrash: true })).toEqual({
+			a: [0, 1],
+			b: [0, 2],
+			t: [0, 1],
+		});
+		expect(parse).toHaveBeenCalledTimes(3);
+
+		// Un fichier disparu du projet est oublié.
+		await search({ documents: [], trash: [] }, {}, request(mot));
+		await found({});
+		expect(parse).toHaveBeenCalledTimes(5);
+	});
+
+	it("reconnaît des résultats qui ne sont plus ceux de la demande", async () => {
+		const before = request(mot, { scope: "document", path: "a" });
+		const results = await createSearcher()(project, {}, before);
+		const state = (options: Partial<SearchRequest>) =>
+			resultsState(results, { ...before, ...options });
+
+		expect(state({})).toBe("current");
+		expect(state({ query: query("mots") })).toBe("typing");
+		expect(state({ scope: "project", path: null })).toBe("outdated");
+		expect(state({ includeTrash: true })).toBe("outdated");
+		expect(state({ path: "b" })).toBe("outdated");
+		expect(state({ query: query("mots"), path: "b" })).toBe("outdated");
+	});
+});
+
 describe("recherche dans les fichiers", () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it("cherche dans les titres et les textes, l'éditeur d'abord", async () => {
-		const search = createSearcher();
+		const search = searcher();
 		const results = await search(
 			[
 				file("a", "Un mot, un mot.\n"),
@@ -118,7 +188,7 @@ describe("recherche dans les fichiers", () => {
 			if (body === "!") throw new Error("illisible");
 			return markdownToDoc(body);
 		});
-		const results = await createSearcher()(
+		const results = await searcher()(
 			[file("a", "!"), file("b", "Un mot.\n")],
 			{},
 			query("mot"),
@@ -129,7 +199,7 @@ describe("recherche dans les fichiers", () => {
 
 	it("ne relit que les fichiers changés", async () => {
 		const parse = vi.spyOn(markdown, "markdownToDoc");
-		const search = createSearcher();
+		const search = searcher();
 		// Saisie vide : lus d'avance.
 		expect(
 			counts(await search([file("a", "Un."), file("b", "Un.")], {}, query(""))),
@@ -152,7 +222,7 @@ describe("recherche dans les fichiers", () => {
 			return now;
 		});
 		const parse = vi.spyOn(markdown, "markdownToDoc");
-		const search = createSearcher();
+		const search = searcher();
 		const first = search(
 			[file("a", "Un."), file("b", "Un."), file("c", "Un.")],
 			{},
@@ -166,7 +236,7 @@ describe("recherche dans les fichiers", () => {
 		expect(counts(await first)).toEqual({});
 		const results = await second;
 		expect(counts(results)).toEqual({ a: [0, 1], b: [0, 2] });
-		expect(results.query.text).toBe("deux");
+		expect(results.request.query.text).toBe("deux");
 		expect(parse).toHaveBeenCalledTimes(3);
 	});
 });
@@ -177,7 +247,7 @@ describe("résultat suivant et précédent", async () => {
 		file("b", "rien\n"),
 		file("c", "mot\n"),
 	];
-	const { found } = await createSearcher()(documents, {}, query("mot"));
+	const { found } = await searcher()(documents, {}, query("mot"));
 	const go = (path: string | null, from: number, to: number, step: 1 | -1) => {
 		const next = adjacentMatch(found, documents, { path, from, to }, step);
 		return next && [next.document.filePath, next.match.from];

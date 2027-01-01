@@ -1,3 +1,4 @@
+import { isDialogOpen } from "@/hooks/is-dialog-open";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useLayoutStore } from "@/stores/layout";
@@ -14,8 +15,7 @@ function useWorkspaceShortcuts() {
 	useShortcut({ code: "KeyB", mod: true, shift: true }, toggleToolBar);
 
 	function search(scope: "project" | "document"): void {
-		// Le champ serait derrière la fenêtre de dialogue.
-		if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+		if (isDialogOpen()) return;
 		useSearchStore.getState().open(scope);
 	}
 	useShortcut(SEARCH_SHORTCUT, () => search("project"));
