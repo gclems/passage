@@ -12,6 +12,7 @@ import {
 	takeDiskVersion,
 } from "@/routes/project/-hooks/save-documents";
 import type { ActiveDocument } from "@/routes/project/-hooks/use-active-document";
+import { useEditorSelectionStore } from "@/stores/editor-selection";
 import {
 	adoptNode,
 	attachDocument,
@@ -47,6 +48,8 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 				useSelectionCountStore
 					.getState()
 					.setSelectionCount(countSelection(editor.state.selection));
+				const { from, to } = editor.state.selection;
+				useEditorSelectionStore.setState({ from, to });
 			},
 			editorProps: {
 				attributes: {
@@ -84,7 +87,10 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 	// Un autre document s'ouvre sans sélection.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: à chaque document
 	useEffect(
-		() => () => useSelectionCountStore.getState().setSelectionCount(null),
+		() => () => {
+			useSelectionCountStore.getState().setSelectionCount(null);
+			useEditorSelectionStore.setState({ from: 0, to: 0 });
+		},
 		[path],
 	);
 

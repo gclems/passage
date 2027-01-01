@@ -39,6 +39,8 @@ export type UnclassifiedDocument = {
 	id: string;
 	filePath: string;
 	title: string;
+	/** Texte du fichier, sans son en-tête. null s'il est illisible. */
+	body: string | null;
 };
 
 export type Book = {
@@ -150,12 +152,12 @@ async function readUnclassified(
 			.map(async (id) => {
 				const filePath = bookPath(book, documentFile(id));
 				try {
-					const { meta } = parseMarkdown(
+					const { meta, body } = parseMarkdown(
 						await window.api.projectFs.readFile(filePath),
 					);
-					return { id, filePath, title: documentTitle(filePath, meta) };
+					return { id, filePath, title: documentTitle(filePath, meta), body };
 				} catch {
-					return { id, filePath, title: documentTitle(filePath) };
+					return { id, filePath, title: documentTitle(filePath), body: null };
 				}
 			}),
 	);

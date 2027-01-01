@@ -89,6 +89,18 @@
 		}
 	}
 
+	/* Résultats de la recherche (search-highlight.ts). */
+	& .search-match {
+		background-color: color-mix(in oklab, var(--warning) 45%, transparent);
+	}
+
+	& .search-match-current {
+		background-color: var(--warning);
+		/* Lisible sans distinguer les couleurs, même quand l'éditeur n'a pas le
+		   focus et ne montre donc pas la sélection. */
+		@apply outline-2 outline-foreground;
+	}
+
 	& p.is-editor-empty:first-child::before {
 		content: attr(data-placeholder);
 		@apply pointer-events-none float-left h-0 text-muted;

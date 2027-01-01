@@ -5,6 +5,7 @@ import {
 	FloppyDiskIcon,
 	LeftToRightBlockQuoteIcon,
 	MenuSquareIcon,
+	Search01Icon,
 	SeparatorHorizontalIcon,
 	TextBoldIcon,
 	TextItalicIcon,
@@ -15,13 +16,16 @@ import { EditorContent, useEditorState } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { Button, cn, Menu, ScrollArea, Tooltip } from "shanty-ui";
 
-import { useShortcut } from "@/hooks/use-shortcut";
+import { useShortcut, useShortcutLabel } from "@/hooks/use-shortcut";
 import { Breadcrumbs } from "@/routes/project/-components/editor/breadcrumbs";
 import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
+import { useSearchInEditor } from "@/routes/project/-hooks/use-search-in-editor";
+import { SEARCH_SHORTCUT } from "@/routes/project/-hooks/use-workspace-shortcuts";
 import { useExportDialogStore } from "@/stores/export-dialog";
 import { useHasUnsaved } from "@/stores/open-documents";
+import { useSearchStore } from "@/stores/search";
 import { useTextSettingsStore } from "@/stores/text-settings";
 
 function Editor() {
@@ -29,6 +33,8 @@ function Editor() {
 
 	const activeDocument = useActiveDocument();
 	const { editor, canReset, reset } = useDocumentEditor(activeDocument);
+	useSearchInEditor(editor, activeDocument?.path);
+	const searchShortcut = useShortcutLabel(SEARCH_SHORTCUT);
 
 	const language = useTextSettingsStore((state) => state.language);
 
@@ -124,6 +130,13 @@ function Editor() {
 						tooltip={t("project.editor.sceneBreak")}
 						onClick={() => editor.chain().focus().setHorizontalRule().run()}
 						isDisabled={!activeDocument}
+					/>
+				</ToolsGroup>
+				<ToolsGroup>
+					<ToolButton
+						icon={Search01Icon}
+						tooltip={t("project.search.action", { shortcut: searchShortcut })}
+						onClick={() => useSearchStore.getState().open("project")}
 					/>
 				</ToolsGroup>
 			</div>

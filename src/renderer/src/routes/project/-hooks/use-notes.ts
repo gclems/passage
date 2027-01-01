@@ -13,6 +13,8 @@ type FsDirectory = Awaited<ReturnType<Window["api"]["projectFs"]["readTree"]>>;
 export type Note = {
 	filePath: string;
 	title: string;
+	/** Texte du fichier, sans son en-tête. null s'il est illisible. */
+	body: string | null;
 };
 
 export type NoteCategory = {
@@ -24,12 +26,12 @@ export type NoteCategory = {
 
 async function readNote(filePath: string): Promise<Note> {
 	try {
-		const { meta } = parseMarkdown(
+		const { meta, body } = parseMarkdown(
 			await window.api.projectFs.readFile(filePath),
 		);
-		return { filePath, title: documentTitle(filePath, meta) };
+		return { filePath, title: documentTitle(filePath, meta), body };
 	} catch {
-		return { filePath, title: documentTitle(filePath) };
+		return { filePath, title: documentTitle(filePath), body: null };
 	}
 }
 
