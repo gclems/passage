@@ -20,6 +20,7 @@ import { Breadcrumbs } from "@/routes/project/-components/editor/breadcrumbs";
 import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
+import { useExportDialogStore } from "@/stores/export-dialog";
 import { useHasUnsaved } from "@/stores/open-documents";
 import { useTextSettingsStore } from "@/stores/text-settings";
 
@@ -71,6 +72,9 @@ function Editor() {
 							<HugeiconsIcon icon={MenuSquareIcon} />
 						</Menu.Trigger>
 						<Menu.Popup>
+							<Menu.Item onClick={() => useExportDialogStore.getState().open()}>
+								{t("project.export.action")}
+							</Menu.Item>
 							<Menu.Item render={<Link to="/home" />}>
 								{t("project.closeProject")}
 							</Menu.Item>

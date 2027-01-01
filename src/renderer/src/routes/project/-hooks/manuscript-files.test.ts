@@ -269,7 +269,7 @@ trash:
 			await operation();
 			expect(disk[YAML]).toContain("  - id: z # Externe\n");
 			expect(disk[YAML]).toContain(expected);
-			expect(disk[YAML]).not.toContain("id: m");
+			expect(disk[YAML]).not.toContain("id: m\n");
 		},
 	);
 

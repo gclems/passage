@@ -24,7 +24,7 @@ Principes directeurs :
 | Schéma éditeur    | Strictement limité à ce que le Markdown de §6 représente                         | Garantit l'aller-retour sans perte.                                                                                                                                              |
 | (Dé)sérialisation | `unified` / `remark` (mdast) + extensions maison                                 | Contrôle total de la sortie canonique (§6.3).                                                                                                                                    |
 | YAML              | Bibliothèque `yaml` (eemeli) avec options de sortie fixées                       | Sortie déterministe, préservation possible des commentaires.                                                                                                                     |
-| Export            | **Pandoc** en processus externe                                                  | EPUB, DOCX, PDF (via Typst ou LaTeX). La syntaxe de référence (§8) est native Pandoc.                                                                                            |
+| Export            | **Pandoc** en processus externe                                                  | DOCX et EPUB (§6.6) ; PDF plus tard (via Typst ou LaTeX). La syntaxe de référence (§8) est native Pandoc. |
 | Index             | Index entités/références en TS (processus principal)                             | Références inverses, liens cassés, renommage global, caches périmés.                                                                                                             |
 | Architecture      | Accès système derrière des interfaces TS : `ProjectFs`, `GitService`, `Exporter` | Permet une future version web (relecteurs) ou un changement de plateforme.                                                                                                       |
 | Collaboration     | Asynchrone, via Git (branches, propositions, fusion)                             | Assumé : pas de temps réel type Google Docs.                                                                                                                                     |
@@ -69,6 +69,8 @@ Un fichier YAML à la racine du projet. C'est lui qu'on ouvre ; son dossier est 
 format: 1 # version du format
 title: A tale of melted ice and cold fire
 language: fr # langue du texte (BCP 47)
+authors: # facultatif
+  - Clément Grihon
 books: # tomes dans l'ordre, par nom de dossier dans books/
   - book1
 ```
@@ -76,12 +78,11 @@ books: # tomes dans l'ordre, par nom de dossier dans books/
 - `format` permet de migrer le format plus tard. L'application refuse d'ouvrir une version supérieure à celle qu'elle connaît, avant toute écriture. Absente ou invalide, la version n'empêche pas l'ouverture.
 - `title` est le titre du projet ; chaque tome a le sien dans son `manuscript.yaml`.
 - `language` est la langue du texte, à ne pas confondre avec celle de l'interface : césure, typographie (§6.2), correcteur (§6.5). Écrite à la création avec la langue de l'interface. Absente ou invalide, celle de l'interface est utilisée, sans que le fichier soit réécrit. L'auteur la change dans Fichier > Langue du texte ; une langue que le menu ne propose pas y est ajoutée tant que le projet l'utilise. Le fichier est relu juste avant l'écriture, son reste est conservé, et rien n'est écrit s'il est invalide.
+- `authors` : auteurs, dans l'ordre, repris dans les exports (§6.6). Un seul nom, sans liste, est accepté. L'application ne permet pas encore de les saisir.
 - **Proposition** (aucune de ces clés n'est lue aujourd'hui) :
 
 ```yaml
 subtitle: null
-authors:
-  - Clément Grihon
 summary: >
   A story about the paradoxical nature of ice and fire,
   where opposites coexist and influence each other.
@@ -251,6 +252,28 @@ Mots et signes sont comptés sur le texte visible, de la même façon dans l'éd
 - Sa langue est commune à toute l'application : elle suit la **fenêtre active** si plusieurs projets ouverts ont des langues différentes. Une session par fenêtre séparerait aussi leurs réglages d'affichage enregistrés.
 - Sans dictionnaire pour cette langue, rien n'est souligné.
 - Sous Windows et Linux, Electron télécharge les dictionnaires depuis un serveur de Google à la première utilisation d'une langue. En cas d'échec, le texte n'est pas vérifié et aucune erreur n'est affichée.
+
+### 6.6 Export
+
+Le tome affiché s'exporte en DOCX ou en EPUB, depuis Fichier > Exporter ou le menu de l'éditeur. Les textes modifiés sont enregistrés d'abord ; si l'un de ceux du tome ne peut pas l'être (conflit, échec), rien n'est exporté.
+
+**Contenu** : `story`, dans l'ordre. Ni la corbeille, ni les non classés. Les documents dont le fichier est absent ou illisible sont listés ; l'auteur annule, ou exporte sans eux, et leurs enfants prennent alors leur place.
+
+- Une `scene` n'a pas de titre. Tout autre document (`part`, `chapter`, type absent ou inconnu) a le sien, suivi de son texte.
+- Le niveau d'un titre est sa profondeur dans l'arborescence, sans compter les scènes au-dessus de lui : une partie à la racine est de niveau 1 et ses chapitres de niveau 2 ; un chapitre à la racine est de niveau 1. Six niveaux au plus : au-delà, le sixième.
+- Un séparateur est ajouté entre deux scènes qui se suivent sans titre entre elles, sauf si l'auteur en a déjà écrit un au bord de l'une d'elles. Il n'y en a pas entre le texte d'un chapitre et sa première scène. Une scène sans texte est ignorée.
+- Une référence ou un span est réduit à son texte, sauf `.smallcaps`. Les notes sont numérotées à la suite dans tout le fichier exporté (par chapitre à l'affichage d'un EPUB) : une étiquette ne vaut que dans son document. Un appel sans définition, une définition sans appel ou en double, et un appel dans une note restent visibles en texte brut.
+- Le reste du texte est exporté au caractère près : aucune autre syntaxe n'est interprétée, ni guillemets, tirets ou espaces remplacés.
+- Métadonnées : titre du tome, `authors` et `language` (§4), à défaut la langue de l'interface.
+
+**Mise en forme** : sobre et fixe. DOCX : vrais styles Word (Titre 1, Corps de texte…), Times New Roman 12, interligne 1,5, alinéa, page A4 numérotée, nouvelle page pour les titres de niveau 1 et 2 ; modèle `resources/export/reference.docx`, produit par `scripts/build-reference-docx.mjs`. EPUB 3 : table des matières, une page par titre ; styles `resources/export/epub.css`.
+
+**Pandoc** :
+
+- Le tome est donné à Pandoc déjà analysé, dans sa représentation JSON, pas en Markdown : rien dans le texte ne peut être pris pour une syntaxe.
+- Il n'est pas dans l'installateur. Au premier export, avec l'accord de l'auteur, l'application télécharge la version officielle depuis GitHub, une fois, dans son dossier de données. La version est figée dans `src/main/export/pandoc-release.ts`, avec l'empreinte SHA-256 de chaque archive, vérifiée avant l'extraction. Un Pandoc déjà présent sur l'ordinateur n'est jamais utilisé : une autre version donnerait un autre résultat.
+- Ordinateurs pris en charge : Windows x64, macOS x64 et arm64, Linux x64 et arm64.
+- Il est lancé sans shell et avec `--sandbox`. Il ne reçoit ni le chemin du projet ni celui du fichier exporté, que l'application écrit elle-même, d'un coup.
 
 ## 7. Notes et entités
 

@@ -1,0 +1,51 @@
+/* Mise en forme des EPUB, ajoutée à la feuille de style par défaut de Pandoc.
+   Sobre : la police, la taille et les couleurs restent au choix du lecteur. */
+body {
+	line-height: 1.4;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	margin: 2em 0 1.5em;
+	text-align: center;
+	line-height: 1.2;
+}
+
+p {
+	margin: 0;
+	text-indent: 1.5em;
+	text-align: justify;
+}
+
+blockquote {
+	margin: 1em 0 1em 2em;
+}
+
+/* Séparateur de scène. */
+hr {
+	width: 20%;
+	margin: 1.5em auto;
+}
+
+a.footnote-ref {
+	font-size: 0.75em;
+	line-height: 0;
+	text-decoration: none;
+}
+
+.footnotes hr {
+	margin-left: 0;
+}
+
+.footnotes p {
+	text-indent: 0;
+}
+
+.titlepage p {
+	text-indent: 0;
+	text-align: center;
+}

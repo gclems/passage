@@ -16,7 +16,7 @@ export function tempPath(dir: string): string {
  */
 export async function writeAtomic(
 	file: string,
-	content: string,
+	content: string | Uint8Array,
 ): Promise<void> {
 	await mkdir(dirname(file), { recursive: true });
 	const temp = tempPath(dirname(file));

@@ -44,3 +44,21 @@ export function toFileName(
 	for (let i = 2; !isFree(name); i++) name = `${base}-${i}`;
 	return name;
 }
+
+const RESERVED_WITH_EXTENSION = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+
+/**
+ * Nom de fichier ou de dossier valide partout, au plus près du titre (« L'été :
+ * suite » : « L'été suite »). "" s'il n'en reste rien.
+ */
+export function toReadableFileName(title: string): string {
+	const name = title
+		.normalize("NFC")
+		// biome-ignore lint/suspicious/noControlCharactersInRegex: caractères interdits dans un nom de fichier
+		.replace(/[/\\:*?"<>|\x00-\x1F]/g, "")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 200)
+		.replace(/[\s.]+$/, "");
+	return RESERVED_WITH_EXTENSION.test(name) ? `${name}_` : name;
+}

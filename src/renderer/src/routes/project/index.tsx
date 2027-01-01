@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ConflictDialog } from "@/routes/project/-components/conflict-dialog";
 import { Editor } from "@/routes/project/-components/editor/editor";
+import { ExportDialog } from "@/routes/project/-components/export-dialog";
 import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar";
 import { ProjectError } from "@/routes/project/-components/project-error";
 import { RecoveryDialog } from "@/routes/project/-components/recovery-dialog";
@@ -42,6 +43,7 @@ function ProjectWorkspace(): React.JSX.Element {
 				{error ? <ProjectError code={error} /> : <Editor />}
 			</main>
 			<ToolBar books={books} activeBook={activeBook} />
+			<ExportDialog activeBook={activeBook} />
 			<ConflictDialog />
 			<RecoveryDialog />
 		</div>

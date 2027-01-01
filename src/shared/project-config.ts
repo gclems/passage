@@ -38,6 +38,13 @@ const projectConfig = tolerantObject({
 	books: tolerantList(z.string()),
 	/** Langue du texte (BCP 47), null si absente ou invalide. */
 	language: z.unknown().optional().transform(normalizeLanguage),
+	/** Auteurs, dans l'ordre : une liste, ou un seul nom. */
+	authors: z
+		.preprocess(
+			(value) => (typeof value === "string" ? [value] : value),
+			tolerantList(z.string()),
+		)
+		.transform((names) => names.map((name) => name.trim()).filter(Boolean)),
 });
 
 // name : ancien nom de title.

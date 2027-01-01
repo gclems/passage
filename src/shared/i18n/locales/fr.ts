@@ -4,6 +4,7 @@ export const fr = {
 	menu: {
 		file: "Fichier",
 		openProject: "Ouvrir un projet…",
+		export: "Exporter…",
 		closeProject: "Fermer le projet",
 		settings: "Paramètres…",
 		language: "Langue de l'interface",
@@ -208,6 +209,72 @@ export const fr = {
 			restoreFailed: "Impossible de restaurer : {{files}}",
 			restoreSkipped:
 				"Un autre texte non enregistré est gardé pour la prochaine ouverture du projet : {{files}}",
+		},
+		export: {
+			action: "Exporter…",
+			title: "Exporter « {{title}} »",
+			titleNoBook: "Exporter",
+			noBook: "Ce projet n'a aucun tome à exporter.",
+			format: "Format",
+			formats: {
+				docx: "Word (.docx)",
+				epub: "Livre numérique (.epub)",
+			},
+			formatHints: {
+				docx: "Pour relire, corriger ou envoyer à un éditeur.",
+				epub: "Pour lire sur une liseuse, une tablette ou un téléphone.",
+			},
+			scope:
+				"Tous les textes du manuscrit de ce tome, dans l'ordre. Ni la corbeille, ni les documents non classés.",
+			submit: "Exporter…",
+			retry: "Réessayer",
+			close: "Fermer",
+			stop: "Arrêter",
+			missing: {
+				description:
+					"Le fichier de ces documents est introuvable ou illisible. Ils ne seront pas dans l'export :",
+				confirm: "Exporter sans eux",
+			},
+			pandoc: {
+				description:
+					"Pour exporter, Passage utilise Pandoc, un logiciel libre et gratuit qui n'est pas encore sur cet ordinateur.",
+				source:
+					"Passage va télécharger sa version officielle {{version}} ({{size}} Mo) depuis la page de Pandoc sur github.com. Vos textes ne sont pas envoyés. Ce n'est à faire qu'une fois.",
+				confirm: "Télécharger et exporter",
+			},
+			progress: {
+				download: "Téléchargement de Pandoc : {{received}} sur {{total}} Mo",
+				install: "Vérification réussie, installation de Pandoc…",
+				convert: "Création du fichier…",
+				waiting: "Préparation de l'export…",
+			},
+			done: "« {{name}} » a été créé.",
+			showInFolder: "Afficher dans le dossier",
+			conflict:
+				"Rien n'a été exporté : choisissez d'abord quelle version garder des textes modifiés hors de Passage.",
+			saveFailed:
+				"Rien n'a été exporté : ces textes n'ont pas pu être enregistrés.",
+			errors: {
+				invalidProject:
+					"Le fichier manuscript.yaml de ce tome, ou le fichier .passage du projet, est illisible.",
+				emptyBook: "Ce tome n'a aucun document à exporter.",
+				unsupportedPlatform:
+					"Pandoc n'existe pas pour ce type d'ordinateur : l'export n'y est pas possible.",
+				network:
+					"Le téléchargement de Pandoc a échoué. Vérifiez votre connexion à Internet, ou votre proxy, puis réessayez.",
+				checksum:
+					"Le fichier téléchargé n'est pas la version officielle attendue de Pandoc. Il a été supprimé sans être utilisé.",
+				diskFull: "L'espace disque est insuffisant.",
+				permissionDenied:
+					"Passage n'a pas l'autorisation d'écrire à cet emplacement.",
+				pandocUnusable:
+					"Pandoc n'a pas pu démarrer. Un antivirus peut l'avoir bloqué. Réessayez : Passage proposera de le télécharger à nouveau.",
+				conversionFailed: "Pandoc n'a pas pu créer le fichier.",
+				timeout: "La création du fichier a pris trop de temps.",
+				fileInUse:
+					"Le fichier à remplacer n'a pas été modifié : il est ouvert dans un autre logiciel, comme Word, ou protégé. Fermez-le puis réessayez, ou choisissez un autre nom.",
+				unknown: "Une erreur inattendue s'est produite.",
+			},
 		},
 		editor: {
 			menu: "Menu",
