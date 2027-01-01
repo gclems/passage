@@ -4,7 +4,7 @@ import { checkExternalChanges } from "@/routes/project/-hooks/save-documents";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 /**
- * Vérifie les documents modifiés à chaque nouvel arbre : le main en renvoie un
+ * Vérifie les documents ouverts à chaque nouvel arbre : le main en renvoie un
  * à chaque changement sur le disque, contenu des fichiers compris.
  */
 export function useExternalChanges(): void {

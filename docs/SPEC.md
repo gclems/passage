@@ -53,6 +53,7 @@ mon-roman/
 
 - Tous les fichiers texte : **UTF-8 sans BOM, fins de ligne LF, une ligne vide finale**.
 - `.passage/` est dans `.gitignore` (caches, index, préférences locales d'affichage).
+- `.passage/recovery/` : textes modifiés que l'application n'a pas pu écrire dans leur fichier (conflit en suspens, échec d'écriture), un fichier JSON par document, proposés à la prochaine ouverture du projet.
 - `.gitattributes` minimal :
   ```
   *.md    text eol=lf

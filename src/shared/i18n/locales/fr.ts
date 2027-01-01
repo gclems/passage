@@ -89,11 +89,24 @@ export const fr = {
 			keepHint: "Le fichier sera écrasé par votre texte.",
 			later: "Décider plus tard",
 		},
+		recovery: {
+			title: "Reprendre le texte non enregistré ?",
+			description:
+				"Passage s'est arrêté avant d'avoir pu enregistrer ces documents dans leur fichier :",
+			missing: "(fichier disparu, il sera recréé)",
+			restore: "Restaurer",
+			restoreHint:
+				"Le texte est remis dans l'éditeur. Si un fichier a changé entre-temps, vous choisirez la version à garder.",
+			ignore: "Ignorer",
+			ignoreHint: "Ces textes non enregistrés seront définitivement supprimés.",
+			later: "Décider plus tard",
+			restoreFailed: "Impossible de restaurer : {{files}}",
+		},
 		editor: {
 			metadata: "Métadonnées",
 			save: "Tout enregistrer",
 			saveFailed: "Impossible d'enregistrer : {{files}}",
-			reset: "Réinitialiser",
+			reset: "Revenir au texte du début de session",
 			alignLeft: "Aligner à gauche",
 			alignCenter: "Centrer",
 			alignRight: "Aligner à droite",

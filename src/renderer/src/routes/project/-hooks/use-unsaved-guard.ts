@@ -2,16 +2,19 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { useBlocker } from "@tanstack/react-router";
 
+import { discardDocuments } from "@/routes/project/-hooks/save-documents";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
 import { hasUnsaved, useHasUnsaved } from "@/stores/open-documents";
 
 /**
- * Propose d'enregistrer les documents modifiés avant de quitter le projet :
+ * Enregistre les documents modifiés, et demande quoi faire de ceux qui ne
+ * peuvent pas l'être, avant de quitter le projet :
  * retour à l'accueil, ouverture d'un autre projet, fermeture de la fenêtre ou
  * de l'application.
  */
 export function useUnsavedGuard(): void {
 	const save = useSaveDocuments();
+	const autoSave = useSaveDocuments({ auto: true });
 	const unsaved = useHasUnsaved();
 	const pending = useRef<Promise<boolean> | null>(null);
 
@@ -20,14 +23,18 @@ export function useUnsavedGuard(): void {
 		// Une seule question à la fois, même si on demande deux fois à quitter.
 		pending.current ??= (async () => {
 			if (!hasUnsaved()) return true;
+			await autoSave();
+			if (!hasUnsaved()) return true;
 			const choice = await window.api.askUnsaved();
 			if (choice === "save") return save();
-			return choice === "discard";
+			if (choice === "cancel") return false;
+			await discardDocuments();
+			return true;
 		})().finally(() => {
 			pending.current = null;
 		});
 		return pending.current;
-	}, [save]);
+	}, [save, autoSave]);
 
 	useBlocker({
 		shouldBlockFn: async ({ current, next }) => {

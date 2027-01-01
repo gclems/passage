@@ -6,6 +6,11 @@ type OpenDocument = {
 	doc: Node;
 	/** Contenu tel qu'il est sur le disque. */
 	saved: Node;
+	/**
+	 * Contenu à la première ouverture depuis l'ouverture du projet, ou au
+	 * dernier rechargement d'un changement extérieur.
+	 */
+	opened: Node;
 };
 
 /** Contenu du disque qui diffère de celui sur lequel on écrivait. */
@@ -90,6 +95,14 @@ function isUnsaved(document: OpenDocument): boolean {
 	return !document.doc.eq(document.saved);
 }
 
+/** true si le texte diffère de celui auquel « Réinitialiser » revient. */
+function useIsChangedSinceOpening(path: string | undefined): boolean {
+	return useOpenDocumentsStore((state) => {
+		const document = path === undefined ? undefined : state.documents[path];
+		return document !== undefined && !document.doc.eq(document.opened);
+	});
+}
+
 /** true si le document a des modifications non enregistrées. */
 function useIsUnsaved(path: string | undefined): boolean {
 	return useOpenDocumentsStore((state) => {
@@ -112,6 +125,7 @@ export {
 	hasUnsaved,
 	isUnsaved,
 	useHasUnsaved,
+	useIsChangedSinceOpening,
 	useIsUnsaved,
 	useOpenDocumentsStore,
 };

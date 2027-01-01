@@ -7,7 +7,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
-import type { FsRoot } from "./project-fs";
+import type { DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 
@@ -50,6 +50,12 @@ const api = {
 			ipcRenderer.invoke("projectFs:rename", from, to),
 		delete: (path: string): Promise<void> =>
 			ipcRenderer.invoke("projectFs:delete", path),
+		listDrafts: (): Promise<DraftFile[]> =>
+			ipcRenderer.invoke("projectFs:listDrafts"),
+		writeDraft: (id: string, content: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:writeDraft", id, content),
+		removeDraft: (id: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:removeDraft", id),
 		onChange: (callback: (tree: FsRoot) => void): (() => void) => {
 			const listener = (
 				_event: Electron.IpcRendererEvent,
