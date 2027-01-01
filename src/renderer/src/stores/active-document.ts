@@ -3,7 +3,7 @@ import { create } from "zustand";
 type ActiveDocumentState = {
 	/** Chemin du fichier ouvert dans l'éditeur, null : aucun document. */
 	activeDocument: string | null;
-	setActiveDocument: (activeDocument: string) => void;
+	setActiveDocument: (activeDocument: string | null) => void;
 	reset: () => void;
 };
 

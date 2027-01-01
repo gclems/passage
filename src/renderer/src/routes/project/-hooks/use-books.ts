@@ -2,24 +2,41 @@ import { useCallback } from "react";
 
 import {
 	documentFile,
+	documentKey,
 	type ManuscriptEntry,
 	parseManuscript,
+	readTitleComments,
 } from "@shared/manuscript";
 import { documentTitle, parseMarkdown } from "@shared/markdown";
-import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
+import { bookPath } from "@shared/project";
+import { projectFsErrorCode } from "@shared/project-fs-error";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
+import { readManuscriptFile } from "@/routes/project/-hooks/manuscript-files";
 import { useProject } from "@/routes/project/-hooks/use-project";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
-const NODE_TYPES = ["part", "chapter", "scene"] as const;
+export const NODE_TYPES = ["part", "chapter", "scene"] as const;
+
+export type NodeType = (typeof NODE_TYPES)[number];
 
 export type ManuscriptNode = {
+	/** Identifiant du document dans manuscript.yaml. */
+	id: string;
 	filePath: string;
 	title: string;
-	type: (typeof NODE_TYPES)[number];
-	children?: ManuscriptNode[];
+	type: NodeType;
+	/** true si le fichier du document n'existe pas. */
+	missing: boolean;
+	children: ManuscriptNode[];
+};
+
+/** Fichier .md du dossier d'un tome, absent de son manuscript.yaml. */
+export type UnclassifiedDocument = {
+	id: string;
+	filePath: string;
+	title: string;
 };
 
 export type Book = {
@@ -27,53 +44,149 @@ export type Book = {
 	name: string;
 	title: string;
 	nodes: ManuscriptNode[];
+	trash: ManuscriptNode[];
+	unclassified: UnclassifiedDocument[];
+	/** true si manuscript.yaml existe mais ne peut pas être lu. */
+	invalid: boolean;
 };
 
-async function readNode(filePath: string): Promise<ManuscriptNode> {
-	try {
-		const { meta } = parseMarkdown(
-			await window.api.projectFs.readFile(filePath),
-		);
-		const type = meta.get("type");
-		return {
-			filePath,
-			title: documentTitle(filePath, meta),
-			type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
-		};
-	} catch {
-		// Fichier listé mais absent ou illisible : on le montre quand même.
-		return { filePath, title: documentTitle(filePath), type: "chapter" };
-	}
+type FsRoot = Awaited<ReturnType<Window["api"]["projectFs"]["readTree"]>>;
+
+/** Tous les nœuds d'une arborescence, dans l'ordre de lecture. */
+export function flattenNodes(nodes: ManuscriptNode[]): ManuscriptNode[] {
+	return nodes.flatMap((node) => [node, ...flattenNodes(node.children)]);
 }
 
 /** Nœuds d'une liste de documents, avec leurs enfants. */
 function readEntries(
 	book: string,
 	entries: ManuscriptEntry[],
+	comments: ReadonlyMap<string, string>,
 ): Promise<ManuscriptNode[]> {
 	return Promise.all(
-		entries.map(async ({ id, children }) => {
-			const node = await readNode(bookPath(book, documentFile(id)));
-			if (children.length === 0) return node;
-			return { ...node, children: await readEntries(book, children) };
+		entries.map(async ({ id, children }): Promise<ManuscriptNode> => {
+			const filePath = bookPath(book, documentFile(id));
+			const node = {
+				id,
+				filePath,
+				children: await readEntries(book, children, comments),
+			};
+			try {
+				const { meta } = parseMarkdown(
+					await window.api.projectFs.readFile(filePath),
+				);
+				const type = meta.get("type");
+				return {
+					...node,
+					title:
+						meta.errors.length > 0
+							? (comments.get(id) ?? documentTitle(filePath))
+							: documentTitle(filePath, meta),
+					type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
+					missing: false,
+				};
+			} catch (error) {
+				// Fichier listé mais absent ou illisible : on le montre quand même.
+				return {
+					...node,
+					title: comments.get(id) ?? documentTitle(filePath),
+					type: "chapter",
+					missing: projectFsErrorCode(error) === "notFound",
+				};
+			}
 		}),
 	);
 }
 
-async function readBook(name: string): Promise<Book> {
+/** Identifiants des fichiers .md du dossier d'un tome, sous-dossiers compris. */
+function listDocumentIds(tree: FsRoot, book: string): string[] {
+	const dir = bookPath(book);
+	const list = (nodes: FsRoot["children"]): string[] =>
+		nodes.flatMap((node) => {
+			// Fichiers cachés : jamais des documents (ex. « ._a.md » de macOS).
+			if (node.name.startsWith(".")) return [];
+			if (node.kind === "directory") {
+				return node.path === dir ||
+					dir.startsWith(`${node.path}/`) ||
+					node.path.startsWith(`${dir}/`)
+					? list(node.children)
+					: [];
+			}
+			return node.path.startsWith(`${dir}/`) && node.path.endsWith(".md")
+				? [node.path.slice(dir.length + 1, -".md".length)]
+				: [];
+		});
+	return list(tree.children);
+}
+
+async function readUnclassified(
+	book: string,
+	tree: FsRoot,
+	nodes: ManuscriptNode[],
+): Promise<UnclassifiedDocument[]> {
+	const files = listDocumentIds(tree, book);
+	const listed = new Set<string>();
+	const visit = ({ id, missing, children }: ManuscriptNode) => {
+		listed.add(id);
+		// Lu sous un nom un peu différent, sur un disque qui ignore la casse ou la
+		// forme des accents : c'est ce fichier-là, il n'est pas à classer.
+		if (!missing && !files.includes(id)) {
+			const key = documentKey(id);
+			for (const file of files) {
+				if (documentKey(file) === key) listed.add(file);
+			}
+		}
+		children.forEach(visit);
+	};
+	nodes.forEach(visit);
+
+	return Promise.all(
+		files
+			.filter((id) => !listed.has(id))
+			.map(async (id) => {
+				const filePath = bookPath(book, documentFile(id));
+				try {
+					const { meta } = parseMarkdown(
+						await window.api.projectFs.readFile(filePath),
+					);
+					return { id, filePath, title: documentTitle(filePath, meta) };
+				} catch {
+					return { id, filePath, title: documentTitle(filePath) };
+				}
+			}),
+	);
+}
+
+async function readBook(name: string, tree: FsRoot): Promise<Book> {
 	try {
-		const { title, story } = parseManuscript(
-			await window.api.projectFs.readFile(bookPath(name, MANUSCRIPT_FILE)),
-		);
+		const content = await readManuscriptFile(name);
+		const { title, story, trash } = parseManuscript(content);
+		const comments = readTitleComments(content);
+		const nodes = await readEntries(name, story, comments);
+		const trashNodes = await readEntries(name, trash, comments);
 		return {
 			name,
 			// Titre de repli : le nom du dossier, si manuscript.yaml n'en donne pas.
 			title: title || name,
-			nodes: await readEntries(name, story),
+			nodes,
+			trash: trashNodes,
+			unclassified: await readUnclassified(name, tree, [
+				...nodes,
+				...trashNodes,
+			]),
+			invalid: false,
 		};
 	} catch {
-		// Tome listé mais absent ou illisible : on le montre quand même.
-		return { name, title: name, nodes: [] };
+		// Tome listé mais illisible : on le montre quand même. Ses documents ne
+		// sont pas « non classés » pour autant.
+		return {
+			name,
+			title: name,
+			nodes: [],
+			trash: [],
+			unclassified: [],
+			invalid: true,
+		};
 	}
 }
 
@@ -94,7 +207,7 @@ export function useBooks(): Book[] {
 		// Fichier .passage illisible, peut-être en cours d'édition : on garde les tomes.
 		if (namesKey === null) return undefined;
 		const names = namesKey === "" ? [] : namesKey.split("/");
-		return Promise.all(names.map(readBook));
+		return Promise.all(names.map((name) => readBook(name, tree)));
 	}, [tree, namesKey]);
 
 	return useAsyncValue<Book[]>(load, []);

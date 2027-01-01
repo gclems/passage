@@ -152,12 +152,12 @@ Règles :
 
 - Clés dans cet ordre : `title`, `story`, `trash`, puis les clés inconnues de l'application, qu'elle conserve (y compris dans une entrée, entre `id` et `children`). Une liste vide s'écrit `[]`, `children` est alors omis.
 - Chaque `id` correspond à `books/<tome>/<id>.md` et apparaît **une seule fois** (dans `story` ou `trash`).
-- Les commentaires `# Titre` sont **régénérés** par l'application à chaque écriture ; ils ne font pas foi.
+- Les commentaires `# Titre` sont **régénérés** par l'application à chaque écriture ; ils ne font pas foi. Celui d'un document dont le fichier est illisible ou absent est gardé, et sert à l'afficher.
+- L'application modifie toujours la version du disque, relue juste avant l'écriture. Si le fichier a changé pendant l'opération, celle-ci est refaite sur la nouvelle version. Renommer un document change son `title` et ce commentaire, sans convertir un fichier d'une autre forme.
 - **Lecture tolérante** : un identifiant invalide ou en double est ignoré, ses enfants prenant sa place ; un élément illisible est conservé à l'écriture. Les clés inconnues d'un document en double sont réunies. L'écriture est refusée si elles se contredisent, ou si les listes utilisent des références YAML (`*nom`), qui sont lues mais ne peuvent pas être réécrites sans perte. L'ancienne clé `structuration` (`- chapter1.md` ou `- chapter1.md: [...]`, y compris `partie/ch.md`) est lue comme `story`, et devient `story` à la prochaine écriture du fichier.
-- Implémenté : lecture et sérialisation (`src/shared/manuscript.ts`). Les trois règles suivantes sont des **propositions**, l'interface ne modifiant pas encore la structure et n'affichant ni la corbeille ni ces sections.
-- **Suppression douce** : supprimer un document le déplace dans `trash`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite (Git garde de toute façon l'historique).
-- **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés ». Jamais ignoré, jamais supprimé.
-- **Entrée orpheline** : un `id` du manifeste sans fichier est affiché comme erreur, non supprimé automatiquement.
+- **Suppression douce** : supprimer un document le déplace, avec ses enfants, à la fin de `trash` ; le restaurer le remet à la fin de `story`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite, qui l'envoie à la corbeille de l'OS. Un document dont le fichier n'a pas pu être supprimé, ou dont le texte n'a pas pu être enregistré d'abord, reste dans `trash`.
+- **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés », sous-dossiers compris, d'où il peut être ajouté à `story`. Jamais supprimé. Seuls les fichiers et dossiers cachés (nom commençant par un point) sont ignorés.
+- **Entrée orpheline** : un `id` du manifeste sans fichier est affiché comme erreur, non supprimé automatiquement. L'auteur peut le retirer de la liste ; ses enfants prennent alors sa place.
 
 ### 5.3 Fusion de `manuscript.yaml` (proposition)
 
@@ -321,11 +321,11 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 ## 10. Invariants de validation (à l'ouverture d'un projet)
 
 1. Le `format` du fichier `.passage` n'est pas supérieur à celui que l'application connaît ; sinon, le projet n'est pas ouvert.
+2. Chaque `id` d'un `manuscript.yaml` a son fichier ; sinon, erreur affichée.
+3. Chaque `.md` d'un tome absent de son `manuscript.yaml` est listé dans « Non classés ».
 
 **Proposition** (pas encore vérifié) :
 
-2. Chaque `id` d'un `manuscript.yaml` apparaît une fois et a son fichier ; sinon, erreur affichée.
-3. Chaque `.md` d'un tome absent de son `manuscript.yaml` est listé dans « Non classés ».
 4. Chaque entité : `id` unique dans sa catégorie, ids d'alias uniques.
 5. Chaque référence : entité et alias résolus ; caches à jour ; sinon, avertissement.
 

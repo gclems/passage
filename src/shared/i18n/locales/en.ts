@@ -75,6 +75,65 @@ export const en = {
 		},
 		categories: {
 			manuscript: "Manuscript",
+			unclassified: "Unsorted ({{total}})",
+			trash: "Trash ({{total}})",
+		},
+		structure: {
+			types: {
+				part: "Part",
+				chapter: "Chapter",
+				scene: "Scene",
+			},
+			newTitles: {
+				part: "New part",
+				chapter: "New chapter",
+				scene: "New scene",
+			},
+			actions: "Actions for “{{title}}”",
+			addChapterInside: "Add a chapter inside",
+			addSceneInside: "Add a scene inside",
+			addAfter: {
+				part: "Add a part after",
+				chapter: "Add a chapter after",
+				scene: "Add a scene after",
+			},
+			rename: "Rename",
+			titleField: "Document title",
+			titleRequired: "The title cannot be empty",
+			moveUp: "Move up",
+			moveDown: "Move down",
+			indent: "Move into the previous item",
+			outdent: "Move out of the parent item",
+			moveToTrash: "Move to trash",
+			missing: "File not found",
+			removeMissing: "Remove from list",
+			restore: "Restore “{{title}}”",
+			classify: "Add “{{title}}” to the manuscript",
+			unsupportedName: "This file name is not supported",
+			expand: "Expand",
+			collapse: "Collapse",
+			invalidManuscript:
+				"This book's manuscript.yaml file cannot be read. Fix it to get its structure back; the texts are untouched.",
+			emptyTrash: {
+				action: "Empty trash…",
+				title: "Empty the trash?",
+				description_one:
+					"{{count}} document will be removed from the project, and its file sent to your computer's trash.",
+				description_other:
+					"{{count}} documents will be removed from the project, and their files sent to your computer's trash.",
+				confirm: "Empty trash",
+				failed:
+					"These documents could not be deleted and are still in the trash: {{titles}}",
+				shared:
+					"These documents stay in the trash, because a manuscript document has the same file name except for case or accents: {{titles}}",
+			},
+			errors: {
+				failed: "Unable to change the manuscript: {{reason}}",
+				invalidManuscript:
+					"manuscript.yaml is invalid, or has content that Passage cannot rewrite without loss. It was not changed.",
+				invalidHeader: "The document header is invalid",
+				outdated: "The book's structure has changed in the meantime",
+			},
 		},
 		unsaved: "Unsaved changes",
 		conflict: {

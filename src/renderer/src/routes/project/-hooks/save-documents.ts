@@ -12,6 +12,7 @@ import {
 	resetDrafts,
 	writeDraft,
 } from "@/routes/project/-hooks/drafts";
+import { useActiveDocumentStore } from "@/stores/active-document";
 import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
 
 // Une opération à la fois : deux écritures croisées du même fichier pourraient
@@ -139,6 +140,56 @@ export function postponeConflict(path: string): void {
 	const { conflicts, setConflict } = useOpenDocumentsStore.getState();
 	const conflict = conflicts[path];
 	if (conflict) setConflict(path, { ...conflict, postponed: true });
+}
+
+const isPathUnsaved = (path: string) => unsavedPaths().includes(path);
+
+/**
+ * Enregistre un document avant sa suppression. À appeler dans la file
+ * (enqueue). Renvoie false si son texte ne peut pas l'être.
+ */
+export async function saveBeforeTrash(path: string): Promise<boolean> {
+	if (isPathUnsaved(path)) await savePaths([path], true);
+	return !isPathUnsaved(path);
+}
+
+/**
+ * Envoie le fichier d'un document à la corbeille de l'OS, puis le ferme. À
+ * appeler dans la file, après saveBeforeTrash. Renvoie false, sans rien
+ * supprimer, si du texte a été saisi depuis. checkOpen lève une erreur si le
+ * projet a été fermé : le même chemin désignerait un fichier du suivant.
+ */
+export async function trashDocumentFile(
+	path: string,
+	checkOpen: () => void,
+): Promise<boolean> {
+	checkOpen();
+	if (isPathUnsaved(path)) return false;
+
+	// Fermé d'abord : rien ne doit être saisi pendant la suppression.
+	const { activeDocument, setActiveDocument } =
+		useActiveDocumentStore.getState();
+	if (activeDocument === path) setActiveDocument(null);
+	try {
+		await window.api.projectFs.delete(path);
+	} catch (error) {
+		checkOpen();
+		if (
+			activeDocument === path &&
+			useActiveDocumentStore.getState().activeDocument === null
+		) {
+			setActiveDocument(path);
+		}
+		throw error;
+	}
+	checkOpen();
+	// Un texte saisi entre-temps reste ouvert, et sera copié dans un brouillon.
+	if (!isPathUnsaved(path)) {
+		useOpenDocumentsStore.getState().removeDocument(path);
+		failing.delete(path);
+		await removeDraft(path);
+	}
+	return true;
 }
 
 function unsavedPaths(): string[] {

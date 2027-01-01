@@ -20,6 +20,7 @@ function Category({
 			<button
 				type="button"
 				className="appearance-none"
+				aria-expanded={expanded}
 				onClick={() => setExpanded(!expanded)}
 			>
 				<h2 className="flex">

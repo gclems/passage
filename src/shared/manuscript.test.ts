@@ -5,6 +5,7 @@ import {
 	isDocumentId,
 	type ManuscriptEntry,
 	parseManuscript,
+	readTitleComments,
 	stringifyManuscript,
 } from "./manuscript";
 
@@ -103,6 +104,24 @@ describe("lecture de manuscript.yaml", () => {
 				"structuration:\n  - partie/ch.md:\n      - s.md\n  - z.md\n",
 			).story,
 		).toEqual([entry("partie/ch", entry("s")), entry("z")]);
+	});
+
+	it("ne retire .md que dans l'ancienne forme", () => {
+		const previous = "story:\n  - f.md.md\n  - g.md:\n  - id: h.md\n";
+		const manuscript = parseManuscript(previous);
+		expect(manuscript.story).toEqual([
+			entry("f.md"),
+			entry("g"),
+			entry("h.md"),
+		]);
+		const written = stringifyManuscript(manuscript, new Map(), previous);
+		expect(parseManuscript(written)).toEqual(manuscript);
+	});
+
+	it("lit les titres en commentaire", () => {
+		expect(readTitleComments(CANONICAL)).toEqual(
+			new Map([...TITLES, ["p8d1c4e7", "Chapitre 1 : l'arrivée # 2"]]),
+		);
 	});
 
 	it("lit plusieurs documents sous le même tiret", () => {

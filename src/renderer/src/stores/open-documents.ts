@@ -39,6 +39,8 @@ type OpenDocumentsState = {
 	setSaved: (path: string, saved: Node) => void;
 	/** null : le conflit est réglé. */
 	setConflict: (path: string, conflict: Conflict | null) => void;
+	/** Oublie un document dont le fichier vient d'être supprimé. */
+	removeDocument: (path: string) => void;
 	reset: () => void;
 };
 
@@ -77,6 +79,12 @@ const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 			return {
 				conflicts: conflict ? { ...conflicts, [path]: conflict } : conflicts,
 			};
+		}),
+	removeDocument: (path) =>
+		set((state) => {
+			const { [path]: _document, ...documents } = state.documents;
+			const { [path]: _conflict, ...conflicts } = state.conflicts;
+			return { documents, conflicts };
 		}),
 	reset: () => set({ documents: {}, conflicts: {} }),
 }));
