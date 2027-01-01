@@ -14,6 +14,18 @@ const asking = new Set<number>();
 // Une fermeture retenue annule aussi la sortie de l'app : à reprendre ensuite.
 let quitting = false;
 
+const quitCancelledListeners = new Set<() => void>();
+
+/** Appelé quand une fenêtre reste ouverte alors qu'on lui demandait de se fermer. */
+export function onQuitCancelled(listener: () => void): void {
+	quitCancelledListeners.add(listener);
+}
+
+function cancelQuit(): void {
+	quitting = false;
+	for (const listener of quitCancelledListeners) listener();
+}
+
 async function askUnsaved(window: BrowserWindow): Promise<UnsavedChoice> {
 	const { response } = await dialog.showMessageBox(window, {
 		type: "warning",
@@ -50,7 +62,10 @@ function guardWindow(window: BrowserWindow): void {
 	};
 	window.on("closed", forget);
 	// Renderer planté : plus rien à enregistrer, ni personne pour répondre.
-	webContents.on("render-process-gone", forget);
+	webContents.on("render-process-gone", () => {
+		if (asking.has(id)) cancelQuit();
+		forget();
+	});
 }
 
 function focusWindow(window: BrowserWindow): void {
@@ -79,7 +94,7 @@ export function setupUnsavedChanges(): void {
 		const { id } = event.sender;
 		if (!asking.delete(id)) return;
 		if (!confirmed) {
-			quitting = false;
+			cancelQuit();
 			return;
 		}
 		unsaved.delete(id);

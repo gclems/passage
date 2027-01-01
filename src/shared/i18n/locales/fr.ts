@@ -10,6 +10,8 @@ export const fr = {
 		language: "Langue de l'interface",
 		textLanguage: "Langue du texte",
 		typography: "Typographie française automatique",
+		help: "Aide",
+		checkForUpdates: "Rechercher les mises à jour…",
 	},
 	common: {
 		cancel: "Annuler",
@@ -35,6 +37,25 @@ export const fr = {
 			save: "Enregistrer",
 			discard: "Ne pas enregistrer",
 		},
+	},
+	update: {
+		ready: "Passage {{version}} est prêt",
+		readyDetail:
+			"Redémarrez pour l'installer. Sinon, il sera installé quand vous quitterez Passage.",
+		restart: "Redémarrer",
+		later: "Plus tard",
+		available: "Passage {{version}} est disponible",
+		availableDetail:
+			"Cette installation de Passage ne peut pas se mettre à jour seule. Vous pouvez télécharger la nouvelle version depuis sa page.",
+		openPage: "Ouvrir la page",
+		upToDate: "Passage est à jour",
+		currentVersion: "Vous utilisez la version {{version}}.",
+		downloading: "Passage {{version}} est en cours de téléchargement",
+		downloadingDetail:
+			"Vous pouvez continuer à écrire. Passage vous préviendra quand il sera prêt.",
+		failed: "Impossible d'obtenir les mises à jour",
+		failedDetail:
+			"Vérifiez votre connexion à Internet, puis réessayez plus tard.",
 	},
 	directoryInput: {
 		choose: "Choisir un dossier",

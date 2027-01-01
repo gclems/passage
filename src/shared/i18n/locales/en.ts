@@ -9,6 +9,8 @@ export const en = {
 		language: "Interface Language",
 		textLanguage: "Text Language",
 		typography: "Automatic French Typography",
+		help: "Help",
+		checkForUpdates: "Check for Updates…",
 	},
 	common: {
 		cancel: "Cancel",
@@ -34,6 +36,24 @@ export const en = {
 			save: "Save",
 			discard: "Don't Save",
 		},
+	},
+	update: {
+		ready: "Passage {{version}} is ready",
+		readyDetail:
+			"Restart to install it. Otherwise it will be installed when you quit Passage.",
+		restart: "Restart",
+		later: "Later",
+		available: "Passage {{version}} is available",
+		availableDetail:
+			"This copy of Passage cannot update itself. You can download the new version from its page.",
+		openPage: "Open Download Page",
+		upToDate: "Passage is up to date",
+		currentVersion: "You are using version {{version}}.",
+		downloading: "Passage {{version}} is downloading",
+		downloadingDetail:
+			"You can keep writing. Passage will tell you when it is ready.",
+		failed: "Unable to get updates",
+		failedDetail: "Check your internet connection, then try again later.",
 	},
 	directoryInput: {
 		choose: "Choose a folder",

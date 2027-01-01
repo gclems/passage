@@ -1,6 +1,7 @@
 import { LOCALE_NAMES, LOCALES } from "@shared/i18n";
 import { languageName, TEXT_LANGUAGES } from "@shared/language";
 import {
+	app,
 	BrowserWindow,
 	dialog,
 	ipcMain,
@@ -12,6 +13,7 @@ import { getLocale, i18n, onLocaleChange, setLocale } from "./locale";
 import { openProjectFile, pickProjectFile } from "./open-project";
 import { writeProjectLanguage } from "./project-fs";
 import { isTypographyEnabled, setTypographyEnabled } from "./typography";
+import { checkForUpdates } from "./updater";
 import {
 	getPathname,
 	getTextLanguage,
@@ -86,6 +88,15 @@ function buildMenu(): void {
 		},
 	};
 
+	const updateItem: MenuItemConstructorOptions = {
+		label: i18n.t("menu.checkForUpdates"),
+		// Une app lancée depuis ses sources n'a pas de mise à jour.
+		enabled: app.isPackaged,
+		click: (_item, window) => {
+			checkForUpdates(window instanceof BrowserWindow ? window : undefined);
+		},
+	};
+
 	// setApplicationMenu remplace tout le menu par défaut : on garde les rôles
 	// natifs (édition, affichage, fenêtre) pour conserver copier/coller, etc.
 	// Leurs libellés sont traduits par l'OS, selon la langue du système.
@@ -98,6 +109,7 @@ function buildMenu(): void {
 						role: "appMenu",
 						submenu: [
 							{ role: "about" },
+							updateItem,
 							{ type: "separator" },
 							settingsItem,
 							{ type: "separator" },
@@ -178,6 +190,7 @@ function buildMenu(): void {
 		{ role: "editMenu" },
 		{ role: "viewMenu" },
 		{ role: "windowMenu" },
+		...(isMac ? [] : [{ label: i18n.t("menu.help"), submenu: [updateItem] }]),
 	];
 
 	Menu.setApplicationMenu(Menu.buildFromTemplate(template));

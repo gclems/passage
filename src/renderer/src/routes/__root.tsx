@@ -10,6 +10,7 @@ import {
 import { ShantyRoot } from "shanty-ui";
 
 import { SettingsDialog } from "@/components/settings-dialog";
+import { UpdateToast } from "@/components/update-toast";
 import { useSettingsDialogStore } from "@/stores/settings-dialog";
 
 export const Route = createRootRoute({
@@ -59,6 +60,7 @@ function RootLayout(): React.JSX.Element {
 		<ShantyRoot tooltip toast>
 			<Outlet />
 			<SettingsDialog />
+			<UpdateToast />
 		</ShantyRoot>
 	);
 }

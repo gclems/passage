@@ -18,4 +18,4 @@ Si GitHub refuse la fusion, ne pas contourner la protection de `main` : préveni
 
 **Vérifications :** `pnpm lint`, `pnpm typecheck` et `pnpm test`. Aucune CI ne tourne sur les pull requests : le reviewer les relance lui-même.
 
-**Après la fusion :** rien n'est déployé automatiquement.
+**Après la fusion :** rien n'est déployé automatiquement. Une version se publie à la main (cf. README).

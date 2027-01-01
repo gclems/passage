@@ -6,7 +6,7 @@ files:
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{biome.json,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{biome.json,CHANGELOG.md,CLAUDE.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
@@ -29,6 +29,10 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
+  # Signature ad hoc : sans certificat Apple, et sans elle, l'app est déclarée
+  # « endommagée » sur les Mac à puce Apple.
+  identity: '-'
+  hardenedRuntime: false
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSCameraUsageDescription: Application requests access to the device's camera.
@@ -49,7 +53,7 @@ mac:
             - application/x-passage-project
   notarize: false
 dmg:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: ${name}-${version}-${arch}.${ext}
 linux:
   target:
     - AppImage
@@ -60,8 +64,9 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+# Où l'app cherche ses mises à jour (cf. docs/SPEC.md, §12). Les noms des fichiers
+# restent sans espace : GitHub les remplacerait, et latest*.yml ne les trouverait plus.
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/
+  provider: github
+  owner: gclems
+  repo: passage
