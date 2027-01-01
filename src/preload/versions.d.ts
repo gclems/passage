@@ -75,10 +75,16 @@ export type VersionContent =
 /** body : texte du document, sans son en-tête. */
 export type VersionText = { status: "done"; body: string } | VersionError;
 
+/** Document du projet qu'un réglage du dossier empêche de garder. */
+export type ExcludedDocument = Pick<VersionChange, "kind" | "title"> & {
+	path: string;
+};
+
+/** excluded : ce que la version ne garde pas, à signaler à l'auteur. */
 export type CreateVersionResult =
-	| { status: "done" }
+	| { status: "done"; excluded: ExcludedDocument[] }
 	/** Rien n'a changé depuis la dernière version. */
-	| { status: "unchanged" }
+	| { status: "unchanged"; excluded: ExcludedDocument[] }
 	| VersionError;
 
 export type RestoreVersionRequest = {
@@ -92,8 +98,13 @@ export type RestoreVersionResult =
 	 * deleted : fichiers retirés du projet. recorded : false si l'état restauré
 	 * n'a pas pu être gardé à son tour dans une version.
 	 */
-	| { status: "done"; deleted: string[]; recorded: boolean }
+	| {
+			status: "done";
+			deleted: string[];
+			recorded: boolean;
+			excluded: ExcludedDocument[];
+	  }
 	/** Le projet est déjà dans cet état. */
-	| { status: "unchanged" }
+	| { status: "unchanged"; excluded: ExcludedDocument[] }
 	/** partial : des fichiers ont déjà été restaurés. */
 	| (VersionError & { partial?: boolean; deleted?: string[] });

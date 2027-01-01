@@ -74,6 +74,7 @@ describe("restaurer un document", () => {
 			status: "done",
 			deleted: [],
 			recorded: true,
+			excluded: [],
 		});
 		expect(project.read(DINNER)).toBe(BASE_FILES[DINNER]);
 		expect(project.read(NIGHT)).toBe(doc("La nuit", "Gardé."));
@@ -91,7 +92,10 @@ describe("restaurer un document", () => {
 
 	it("ne crée pas de version s'il est déjà dans cet état", async () => {
 		project.write(NIGHT, "autre changement");
-		expect(await restore(DINNER)).toEqual({ status: "unchanged" });
+		expect(await restore(DINNER)).toEqual({
+			status: "unchanged",
+			excluded: [],
+		});
 		expect(await titles()).toEqual(["Première"]);
 	});
 
@@ -103,6 +107,32 @@ describe("restaurer un document", () => {
 		await restore(NIGHT);
 		expect(show("HEAD^", NIGHT)).toBe("texte ignoré");
 		expect(project.read(NIGHT)).toBe(BASE_FILES[NIGHT]);
+	});
+
+	it("nomme ce qui est exclu, et garde ce qui vient d'être restauré", async () => {
+		project.git("rm", "-rq", "--cached", "books");
+		project.write(".gitignore", "books/\n");
+		project.git("add", ".gitignore");
+		project.git("commit", "-qm", "Sans les tomes");
+		const result = await restore(DINNER);
+		expect(result).toMatchObject({ status: "unchanged" });
+
+		project.write(DINNER, doc("Le dîner", "Réécrit."));
+		expect(await restore(DINNER)).toEqual({
+			status: "done",
+			deleted: [],
+			recorded: true,
+			excluded: [
+				{ path: NIGHT, kind: "document", title: "La nuit" },
+				{
+					path: "books/b1/manuscript.yaml",
+					kind: "structure",
+					title: "Tome 1",
+				},
+			],
+		});
+		expect(show("HEAD^", DINNER)).toContain("Réécrit.");
+		expect(`${show("HEAD", DINNER)}\n`).toBe(BASE_FILES[DINNER]);
 	});
 
 	it("refuse un document dont le tome n'est plus dans le projet", async () => {
@@ -159,7 +189,10 @@ describe("restaurer le projet", () => {
 			author: null,
 			titles: { backup: "Sauvegarde", restored: "Restauration" },
 		});
-		expect(result).toEqual({ status: "unchanged" });
+		expect(result).toEqual({
+			status: "unchanged",
+			excluded: [],
+		});
 		expect(project.exists("renommé.passage")).toBe(true);
 		expect(project.exists("roman.passage")).toBe(false);
 	});

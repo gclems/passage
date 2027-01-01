@@ -20,6 +20,7 @@ import {
 	removeFile,
 	replaceFile,
 } from "./project-files";
+import { describeExcluded } from "./version-content";
 import { toVersionErrorCode, VersionFailure } from "./version-error";
 
 export type RestoreOptions = {
@@ -100,6 +101,8 @@ export async function restoreVersion(
 	const { root, projectFile, version, path, author, titles } = options;
 	const deleted: string[] = [];
 	let isStarted = false;
+	let excluded: string[] = [];
+	let include: string[] = [];
 	try {
 		const targets = await findTargets(
 			options,
@@ -129,17 +132,25 @@ export async function restoreVersion(
 							!targets.has(path) &&
 							!(isProjectFile(path) && !path.includes("/")),
 					);
-		const { files: current } = await service.createSnapshot(root, {
-			title: titles.backup,
-			author,
-			include: [...targets.keys()],
-			shouldCreate: (files) =>
-				changed(files).length > 0 || added(files).length > 0,
-		});
+		include = [...targets.keys()];
+		const { files: current, excluded: left } = await service.createSnapshot(
+			root,
+			{
+				title: titles.backup,
+				author,
+				include,
+				shouldCreate: (files) =>
+					changed(files).length > 0 || added(files).length > 0,
+			},
+		);
+		excluded = left;
 		const writes = changed(current);
 		const removals = added(current);
 		if (writes.length === 0 && removals.length === 0) {
-			return { status: "unchanged" };
+			return {
+				status: "unchanged",
+				excluded: await describeExcluded(root, excluded),
+			};
 		}
 
 		const remove = async (path: string): Promise<void> => {
@@ -174,15 +185,24 @@ export async function restoreVersion(
 		};
 	}
 
-	// Un échec ici ne change rien au projet restauré.
+	// Un échec ici ne change rien au projet restauré. include : ce qui vient d'une
+	// version reste dans la suivante, même exclu depuis.
 	const recorded = await service
-		.createSnapshot(root, { title: titles.restored, author })
+		.createSnapshot(root, { title: titles.restored, author, include })
 		.then(
-			() => true,
+			(snapshot) => {
+				excluded = snapshot.excluded;
+				return true;
+			},
 			(error) => {
 				console.error(error);
 				return false;
 			},
 		);
-	return { status: "done", deleted, recorded };
+	return {
+		status: "done",
+		deleted,
+		recorded,
+		excluded: await describeExcluded(root, excluded),
+	};
 }

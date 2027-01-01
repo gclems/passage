@@ -310,6 +310,8 @@ export const fr = {
 				partial:
 					"La restauration s'est arrêtée en chemin : une partie des fichiers seulement est restaurée. L'état précédent est gardé dans la version la plus récente ; vous pouvez réessayer, ou restaurer celle-ci.",
 			},
+			excluded:
+				"Attention : ces éléments ne sont pas gardés dans les versions. Un réglage du dossier du projet, fait avec un autre logiciel, les exclut. Gardez-en une copie ailleurs :",
 			conflict:
 				"Opération annulée : choisissez d'abord quelle version garder des textes modifiés hors de Passage.",
 			saveFailed:

@@ -44,6 +44,8 @@ export type Snapshot = {
 	/** Nouvelle version, null si rien n'a changé depuis la dernière. */
 	id: string | null;
 	files: ReadonlyMap<string, string>;
+	/** Fichiers du projet qu'un .gitignore exclut, et qui ne sont donc pas gardés. */
+	excluded: string[];
 };
 
 /**
@@ -171,15 +173,15 @@ async function createSnapshot(
 	const disk = await listProjectFiles(root);
 	return writeRepository(root, async ({ git, head, moveHead }) => {
 		const parent = head.id === null ? [] : await readTree(git, head.id);
-		const modes = new Map(
+		const tracked = new Map(
 			parent
 				.filter(({ mode }) => REGULAR_MODES.includes(mode))
-				.map(({ path, mode }) => [path, mode]),
+				.map((entry) => [entry.path, entry]),
 		);
 
 		// Un fichier déjà suivi le reste, comme dans Git.
 		const candidates = disk.filter(
-			(path) => !modes.has(path) && !include.includes(path),
+			(path) => !tracked.has(path) && !include.includes(path),
 		);
 		const ignored = await readIgnored(git, root, candidates);
 		const files = await storeFiles(
@@ -187,34 +189,33 @@ async function createSnapshot(
 			root,
 			disk.filter((path) => !ignored.has(path)),
 		);
-		if (shouldCreate && !shouldCreate(files)) return { id: null, files };
-
-		// Index temporaire : celui de l'auteur, s'il en a un, n'est pas touché.
-		// Ce qui n'est pas au projet (README, liens…) reste tel quel.
-		if (head.id !== null) await git(["read-tree", head.id]);
-		const removed = [...modes.keys()].filter(
-			(path) => isProjectPath(path) && !files.has(path),
-		);
-		await git(["update-index", "-z", "--add", "--replace", "--index-info"], {
-			input: [
-				...removed.map((path) => `0 ${"0".repeat(40)}\t${path}\0`),
-				...[...files].map(
-					([path, blob]) => `${modes.get(path) ?? "100644"} ${blob}\t${path}\0`,
-				),
-			].join(""),
-		});
-		const tree = (await git(["write-tree"])).toString("utf8").trim();
-		if (head.id !== null) {
-			const parentTree = await git([
-				"rev-parse",
-				"--verify",
-				`${head.id}^{tree}`,
-			]);
-			if (parentTree.toString("utf8").trim() === tree) {
-				return { id: null, files };
-			}
+		const excluded = [...ignored];
+		if (shouldCreate && !shouldCreate(files)) {
+			return { id: null, files, excluded };
 		}
 
+		const changes = [
+			...[...tracked.keys()]
+				.filter((path) => isProjectPath(path) && !files.has(path))
+				.map((path) => `0 ${"0".repeat(40)}\t${path}\0`),
+			...[...files]
+				.filter(([path, blob]) => tracked.get(path)?.blob !== blob)
+				.map(
+					([path, blob]) =>
+						`${tracked.get(path)?.mode ?? "100644"} ${blob}\t${path}\0`,
+				),
+		].join("");
+		if (changes === "" && head.id !== null) {
+			return { id: null, files, excluded };
+		}
+
+		// Index temporaire, à partir de la dernière version. Ce qui n'est pas au
+		// projet (README, liens…) y reste tel quel.
+		if (head.id !== null) await git(["read-tree", head.id]);
+		await git(["update-index", "-z", "--add", "--replace", "--index-info"], {
+			input: changes,
+		});
+		const tree = (await git(["write-tree"])).toString("utf8").trim();
 		const name = cleanAuthor(author);
 		const commit = await git(
 			[
@@ -232,9 +233,18 @@ async function createSnapshot(
 			{ input: `${cleanTitle(title) || NEUTRAL_AUTHOR}\n` },
 		);
 		const id = commit.toString("utf8").trim();
-		await moveHead(id);
-		return { id, files };
+		await moveHead(id, changes);
+		return { id, files, excluded };
 	});
+}
+
+/** Date ISO. Une date impossible, dans un dépôt reçu, ne cache pas les autres. */
+function toIsoDate(seconds: string): string {
+	const milliseconds = Number(seconds) * 1000;
+	const limit = Date.UTC(9999, 11, 31);
+	return new Date(
+		Math.max(0, Math.min(milliseconds || 0, limit)),
+	).toISOString();
 }
 
 // Marque le début d'une version, qu'aucun chemin ne peut porter à cette place.
@@ -249,7 +259,7 @@ function parseLog(output: string): StoredVersion[] {
 		if (token.startsWith(VERSION_MARK)) {
 			versions.push({
 				id: token.slice(1),
-				date: new Date(Number(tokens[++index]) * 1000).toISOString(),
+				date: toIsoDate(tokens[++index]),
 				title: tokens[++index],
 				changes: [],
 			});
@@ -317,7 +327,7 @@ async function readVersion(root: string, version: string) {
 			"--",
 		]);
 		const [seconds, title] = output.toString("utf8").trimEnd().split("\0");
-		return { title, date: new Date(Number(seconds) * 1000).toISOString() };
+		return { title, date: toIsoDate(seconds) };
 	});
 }
 

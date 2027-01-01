@@ -79,6 +79,12 @@ export function createTestProject(files: Record<string, string>) {
 		/** Fabrique un dossier d'une version, même impossible sur le disque. */
 		makeTree: (...entries: string[]) =>
 			runGit(["mktree"], entries.map((entry) => `${entry}\n`).join("")),
+		/** Enregistre une version écrite à la main, même invalide. */
+		hashCommit: (content: string) =>
+			runGit(
+				["hash-object", "-t", "commit", "-w", "--stdin", "--literally"],
+				content,
+			),
 		cleanup: () => rmSync(parent, { recursive: true, force: true }),
 	};
 	for (const [path, content] of Object.entries(files)) {

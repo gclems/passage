@@ -5,6 +5,7 @@ import {
 	mkdir,
 	mkdtemp,
 	open,
+	readdir,
 	readFile,
 	realpath,
 	rename,
@@ -23,7 +24,8 @@ import { VersionFailure, withRetry } from "./version-error";
 // dans sa configuration, filtres, fsmonitor, signature, dépôt distant… Git ne
 // lit donc jamais ce .git : il travaille dans un dossier à nous, créé pour
 // chaque opération, et n'emprunte au projet que son dossier d'objets. Les
-// branches sont lues et écrites ici, sans Git.
+// branches sont lues et écrites ici, sans Git. L'index de l'auteur ne lui est
+// donné qu'en copie.
 
 /** Dépôt d'un projet, sans avoir rien lancé. */
 type Repository = {
@@ -45,15 +47,21 @@ export type GitSession = {
 	head: Head;
 	git: (
 		args: string[],
-		options?: { input?: string; workTree?: string },
+		options?: { input?: string; workTree?: string; indexFile?: string },
 	) => Promise<Buffer>;
-	/** Ajoute une version à la branche courante, si elle n'a pas bougé. */
-	moveHead: (id: string) => Promise<void>;
+	/**
+	 * Ajoute une version à la branche courante, si elle n'a pas bougé. changes :
+	 * entrées de git update-index --index-info, pour que l'index la suive.
+	 */
+	moveHead: (id: string, changes: string) => Promise<void>;
 	/** Dossier temporaire, supprimé ensuite. */
 	directory: string;
 };
 
 const OBJECT_ID = /^[0-9a-f]{40}$/;
+
+/** Empreinte d'un dossier vide. */
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 // Au-delà, un verrou est celui d'un programme arrêté en chemin.
 const STALE_LOCK_MS = 10 * 60_000;
@@ -181,23 +189,63 @@ async function samePath(a: string, b: string): Promise<boolean> {
 	}
 }
 
-async function assertSupported(commonDir: string): Promise<void> {
+/** Dossier temporaire, réservé à l'utilisateur, le temps d'une tâche. */
+async function withTempDirectory<T>(
+	task: (directory: string) => Promise<T>,
+): Promise<T> {
+	const directory = await mkdtemp(join(tmpdir(), "passage-versions-"));
+	try {
+		return await task(directory);
+	} finally {
+		await rm(directory, { recursive: true, force: true }).catch((error) =>
+			console.error(error),
+		);
+	}
+}
+
+/**
+ * Refuse ce qui ferait lire ou écrire Git hors du dépôt : des liens, ou les
+ * objets d'un autre dépôt (alternates), qui peut en désigner d'autres encore.
+ */
+async function assertSelfContained(commonDir: string): Promise<void> {
 	for (const name of ["objects", "refs"]) {
 		if (!(await statOrNull(join(commonDir, name)))?.isDirectory()) {
 			throw new VersionFailure("unsupportedRepository", name);
 		}
 	}
-	const alternates = await readOrNull(
-		join(commonDir, "objects", "info", "alternates"),
-	);
-	for (const line of alternates?.split("\n") ?? []) assertLocalPath(line);
+	for (const name of ["info", "info/exclude", "packed-refs"]) {
+		if ((await statOrNull(join(commonDir, name)))?.isSymbolicLink()) {
+			throw new VersionFailure("unsupportedRepository", name);
+		}
+	}
+	const objects = join(commonDir, "objects");
+	// Un lien n'est pas suivi.
+	const entries = await readdir(objects, {
+		recursive: true,
+		withFileTypes: true,
+	});
+	const link = entries.find((entry) => entry.isSymbolicLink());
+	if (link) throw new VersionFailure("unsupportedRepository", link.name);
+	const alternates = await readOrNull(join(objects, "info", "alternates"));
+	if (alternates?.trim()) {
+		throw new VersionFailure("unsupportedRepository", "alternates");
+	}
+}
 
+async function assertSupported(commonDir: string): Promise<void> {
+	await assertSelfContained(commonDir);
 	const config = join(commonDir, "config");
 	if (!(await statOrNull(config))?.isFile()) return;
-	// --file : ni les fichiers inclus, ni ceux de la machine ne sont lus.
-	const output = await runGit(
-		["config", "--file", config, "--no-includes", "--list", "-z"],
-		{ cwd: commonDir, env: { GIT_DIR: commonDir } },
+	// Lue comme un simple fichier. GIT_DIR est un dossier vide : Git lirait sinon
+	// de lui-même la configuration du projet et celles qu'elle inclut.
+	const output = await withTempDirectory((directory) =>
+		runGit(["config", "--file", config, "--no-includes", "--list", "-z"], {
+			cwd: directory,
+			env: {
+				GIT_DIR: directory,
+				GIT_CONFIG_GLOBAL: join(directory, "aucune"),
+			},
+		}),
 	).catch((error) => {
 		throw error instanceof VersionFailure && error.code === "gitUnavailable"
 			? error
@@ -285,8 +333,8 @@ async function assertWritable(
 	if (head.ref === null) {
 		throw new VersionFailure("repositoryBusy", "HEAD détachée");
 	}
-	// L'index n'est ni lu ni écrit : un verrou oublié ne gêne pas. Récent, il
-	// signale un autre programme en plein travail.
+	// Récent, il signale un autre programme en plein travail. Oublié, il empêche
+	// seulement l'index de suivre (cf. prepareIndex).
 	const lock = await statOrNull(join(gitDir, "index.lock"));
 	if (lock && Date.now() - lock.mtimeMs < STALE_LOCK_MS) {
 		throw new VersionFailure("locked", "index.lock");
@@ -329,14 +377,83 @@ async function writeBranch(
 	}
 }
 
+type PreparedIndex = {
+	/** Met le nouvel index en place. */
+	commit: () => Promise<void>;
+	/** Retire le verrou, si l'index n'a pas été mis en place. */
+	release: () => Promise<void>;
+};
+
+/**
+ * Prépare l'index de l'auteur pour la version à venir, sous le verrou de Git.
+ * Sans cela, son prochain commit ramènerait les textes à leur ancien contenu.
+ * null si l'index ne doit pas changer : des changements y sont préparés, ou il a
+ * une forme qu'on ne sait pas suivre. Seul un verrou récent lève une erreur.
+ */
+async function prepareIndex(
+	{ gitDir }: Repository,
+	head: Head,
+	{ git, directory }: Pick<GitSession, "git" | "directory">,
+	changes: string,
+): Promise<PreparedIndex | null> {
+	const index = join(gitDir, "index");
+	const lock = `${index}.lock`;
+	let handle: Awaited<ReturnType<typeof open>>;
+	try {
+		handle = await open(lock, "wx");
+	} catch (error) {
+		const stats = await statOrNull(lock);
+		if (stats && Date.now() - stats.mtimeMs < STALE_LOCK_MS) {
+			throw new VersionFailure("locked", lock, { cause: error });
+		}
+		console.error(error);
+		return null;
+	}
+	const release = () =>
+		rm(lock, { force: true }).catch((error) => console.error(error));
+	try {
+		const indexFile = join(directory, "author-index");
+		const stats = await statOrNull(index);
+		// Sans version ni index, rien n'est préparé. Un index absent d'un dépôt qui
+		// a des versions est un choix de l'auteur (git clone --no-checkout).
+		const isNew = !stats && head.id === null;
+		if (!isNew) {
+			if (!stats?.isFile()) throw new Error("Index absent ou inattendu");
+			await copyFile(index, indexFile);
+			const headTree =
+				head.id === null
+					? EMPTY_TREE
+					: (await git(["rev-parse", "--verify", `${head.id}^{tree}`]))
+							.toString("utf8")
+							.trim();
+			const tree = await git(["write-tree"], { indexFile });
+			if (tree.toString("utf8").trim() !== headTree) {
+				throw new Error("Des changements sont préparés dans l'index");
+			}
+		}
+		await git(["update-index", "-z", "--add", "--replace", "--index-info"], {
+			input: changes,
+			indexFile,
+		});
+		await handle.writeFile(await readFile(indexFile));
+		await handle.sync();
+		await handle.close();
+	} catch (error) {
+		console.warn("L'index du dépôt ne suivra pas la version :", error);
+		await handle.close().catch(() => undefined);
+		await release();
+		return null;
+	}
+	return { commit: () => withRetry(() => rename(lock, index)), release };
+}
+
 async function runSession<T>(
 	repository: Repository,
 	head: Head,
 	task: (session: GitSession) => Promise<T>,
 ): Promise<T> {
-	const directory = await mkdtemp(join(tmpdir(), "passage-versions-"));
 	const { commonDir } = repository;
-	try {
+	return withTempDirectory(async (directory) => {
 		await mkdir(join(directory, "objects"));
 		await mkdir(join(directory, "refs"));
 		await writeFile(join(directory, "HEAD"), "ref: refs/heads/main\n");
@@ -360,38 +477,54 @@ async function runSession<T>(
 		if ((await statOrNull(join(commonDir, "shallow")))?.isFile()) {
 			await copyFile(join(commonDir, "shallow"), join(directory, "shallow"));
 		}
-		return await task({
-			head,
-			directory,
-			git: (args, { input, workTree } = {}) =>
-				runGit(
-					[
-						"-c",
-						`core.excludesFile=${join(commonDir, "info", "exclude")}`,
-						...args,
-					],
-					{
-						cwd: directory,
-						input,
-						env: {
-							GIT_DIR: directory,
-							GIT_WORK_TREE: workTree ?? directory,
-							GIT_INDEX_FILE: join(directory, "index"),
-							GIT_OBJECT_DIRECTORY: join(commonDir, "objects"),
-							GIT_CONFIG_GLOBAL: join(directory, "empty"),
-						},
+		const git: GitSession["git"] = (
+			args,
+			{
+				input,
+				workTree = directory,
+				indexFile = join(directory, "index"),
+			} = {},
+		) =>
+			runGit(
+				[
+					"-c",
+					`core.excludesFile=${join(commonDir, "info", "exclude")}`,
+					...args,
+				],
+				{
+					cwd: directory,
+					input,
+					env: {
+						GIT_DIR: directory,
+						GIT_WORK_TREE: workTree,
+						GIT_INDEX_FILE: indexFile,
+						GIT_OBJECT_DIRECTORY: join(commonDir, "objects"),
+						GIT_CONFIG_GLOBAL: join(directory, "empty"),
 					},
-				),
-			moveHead: async (id) => {
-				if (head.ref === null) throw new VersionFailure("repositoryBusy");
+				},
+			);
+		const moveHead: GitSession["moveHead"] = async (id, changes) => {
+			if (head.ref === null) throw new VersionFailure("repositoryBusy");
+			const index = await prepareIndex(
+				repository,
+				head,
+				{ git, directory },
+				changes,
+			);
+			try {
 				await writeBranch(commonDir, head.ref, id, head.id);
-			},
-		});
-	} finally {
-		await rm(directory, { recursive: true, force: true }).catch((error) =>
-			console.error(error),
-		);
-	}
+			} catch (error) {
+				await index?.release();
+				throw error;
+			}
+			// La version existe : un échec ici ne doit pas la faire croire perdue.
+			await index?.commit().catch(async (error) => {
+				console.error(error);
+				await index.release();
+			});
+		};
+		return task({ head, directory, git, moveHead });
+	});
 }
 
 /** Ouvre le dépôt du projet en lecture. task reçoit null s'il n'y en a pas. */

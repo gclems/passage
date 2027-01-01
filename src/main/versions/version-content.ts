@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import {
 	documentFile,
 	documentKey,
@@ -20,6 +23,7 @@ import {
 } from "@shared/project-config";
 
 import type {
+	ExcludedDocument,
 	Version,
 	VersionChange,
 	VersionDocument,
@@ -113,6 +117,33 @@ export async function describeVersions(
 			deleted,
 		})),
 	}));
+}
+
+/**
+ * Nomme les textes et la structure du projet que les versions ne gardent pas :
+ * l'auteur doit le savoir. Les autres fichiers exclus sont sans importance.
+ */
+export async function describeExcluded(
+	root: string,
+	paths: string[],
+): Promise<ExcludedDocument[]> {
+	const documents = paths
+		.filter((path) => /\.(md|yaml|passage)$/i.test(path))
+		.sort(
+			(a, b) =>
+				KIND_ORDER.indexOf(kindOf(a)) - KIND_ORDER.indexOf(kindOf(b)) ||
+				a.localeCompare(b),
+		);
+	return Promise.all(
+		documents.map(async (path) => ({
+			path,
+			kind: kindOf(path),
+			title: titleOf(
+				path,
+				await readFile(join(root, path)).catch(() => undefined),
+			),
+		})),
+	);
 }
 
 /** Documents d'une version, rangés comme ils l'étaient. */

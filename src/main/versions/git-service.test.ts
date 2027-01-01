@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -59,6 +60,7 @@ describe("première version", () => {
 			"Passage <passage@localhost> Première",
 		);
 		expect(project.git("fsck", "--strict")).toBe("");
+		expect(project.git("status", "--porcelain")).toBe("");
 		expect(await paths(id)).toEqual(Object.keys(BASE_FILES).sort());
 		// Rien d'autre n'est laissé dans le projet.
 		expect(readdirSync(project.root).sort()).toEqual([
@@ -142,7 +144,10 @@ describe("créer une version", () => {
 		project.write("notes/characters/alice.md", "changé");
 		project.write("notes/characters/brouillon1.md", "1");
 		project.write("notes/characters/brouillon2.md", "2");
-		const { id } = await snapshot("x", ["notes/characters/brouillon2.md"]);
+		const { id, excluded } = await snapshot("x", [
+			"notes/characters/brouillon2.md",
+		]);
+		expect(excluded).toEqual(["notes/characters/brouillon1.md"]);
 		expect(await paths(id)).toEqual(
 			[
 				...Object.keys(BASE_FILES),
@@ -150,6 +155,16 @@ describe("créer une version", () => {
 				"notes/characters/brouillon2.md",
 			].sort(),
 		);
+	});
+
+	it("signale un texte exclu, même si rien d'autre n'a changé", async () => {
+		project.write(".gitignore", "bbbbbbbb.md\n");
+		const first = await snapshot();
+		expect(first.excluded).toEqual(["books/b1/bbbbbbbb.md"]);
+		project.write("books/b1/bbbbbbbb.md", "changé");
+		const second = await snapshot();
+		expect(second.id).toBeNull();
+		expect(second.excluded).toEqual(["books/b1/bbbbbbbb.md"]);
 	});
 
 	it("refuse un dossier books qui est un lien", async () => {
@@ -247,7 +262,7 @@ describe("dépôt de l'auteur", () => {
 		project.git("commit", "-qm", "Début");
 	}
 
-	it("ajoute à sa branche, sans toucher à son index ni à sa configuration", async () => {
+	it("ajoute à sa branche, sans toucher aux changements préparés ni à sa configuration", async () => {
 		initAuthorRepository();
 		project.write("README.md", "préparé");
 		project.git("add", "README.md");
@@ -267,6 +282,51 @@ describe("dépôt de l'auteur", () => {
 		expect(project.git("show", "HEAD:books/b1/aaaaaaaa.md")).toBe("changé");
 	});
 
+	it("fait suivre l'index, pour que le commit suivant ne retire rien", async () => {
+		initAuthorRepository();
+		project.write("books/b1/aaaaaaaa.md", "changé");
+		project.write("notes/characters/bob.md", "ajouté");
+		project.remove("notes/characters/alice.md");
+		await snapshot();
+		expect(project.git("status", "--porcelain")).toBe("");
+		project.write("README.md", "2");
+		project.git("add", "README.md");
+		project.git("commit", "-qm", "README seul");
+		expect(project.git("show", "--format=", "--name-only", "HEAD")).toBe(
+			"README.md",
+		);
+		expect(project.git("show", "HEAD:notes/characters/bob.md")).toBe("ajouté");
+		expect(project.exists(".git/index.lock")).toBe(false);
+	});
+
+	it.each(["divisé", "illisible", "absent"])(
+		"laisse tel quel un index %s, sans empêcher la version",
+		async (kind) => {
+			vi.spyOn(console, "warn").mockImplementation(() => undefined);
+			initAuthorRepository();
+			const index = join(project.root, ".git/index");
+			if (kind === "divisé") project.git("update-index", "--split-index");
+			if (kind === "illisible") writeFileSync(index, "abîmé");
+			if (kind === "absent") project.remove(".git/index");
+			const before = existsSync(index) ? readFileSync(index) : null;
+			project.write("books/b1/aaaaaaaa.md", "changé");
+			const { id } = await snapshot();
+			expect(headOf()).toBe(id);
+			expect(existsSync(index) ? readFileSync(index) : null).toEqual(before);
+			expect(project.exists(".git/index.lock")).toBe(false);
+		},
+	);
+
+	it("rend le verrou de l'index si la branche est occupée", async () => {
+		initAuthorRepository();
+		const before = readFileSync(join(project.root, ".git/index"));
+		project.write("books/b1/aaaaaaaa.md", "changé");
+		project.write(".git/refs/heads/travail.lock", "");
+		await expect(snapshot()).rejects.toMatchObject({ code: "locked" });
+		expect(readFileSync(join(project.root, ".git/index"))).toEqual(before);
+		expect(project.exists(".git/index.lock")).toBe(false);
+	});
+
 	it("lit une branche empaquetée", async () => {
 		initAuthorRepository();
 		const before = headOf();
@@ -281,6 +341,22 @@ describe("dépôt de l'auteur", () => {
 		project.git("init", "-q", "-b", "travail");
 		const { id } = await snapshot();
 		expect(project.git("rev-parse", "travail")).toBe(id);
+		expect(project.git("status", "--porcelain")).toBe("");
+	});
+
+	it("liste une version à la date impossible", async () => {
+		initAuthorRepository();
+		const tree = project.git("rev-parse", "HEAD^{tree}");
+		const id = project.hashCommit(
+			`tree ${tree}\nauthor A <a@b> 9999999999999 +0000\ncommitter A <a@b> 9999999999999 +0000\n\nFutur\n`,
+		);
+		project.git("update-ref", "HEAD", id);
+		const { versions } = await list();
+		expect(versions.map(({ title }) => title)).toEqual(["Futur"]);
+		expect(Date.parse(versions[0].date)).not.toBeNaN();
+		await expect(
+			gitService.readVersion(project.root, id),
+		).resolves.toMatchObject({ title: "Futur" });
 	});
 
 	it("n'affiche que les versions qui touchent le projet", async () => {
@@ -328,6 +404,14 @@ describe("dépôt de l'auteur", () => {
 		expect(main.git("rev-parse", "roman")).toBe(id);
 		expect(main.git("rev-parse", "main")).not.toBe(id);
 		expect(statSync(join(project.root, ".git")).isFile()).toBe(true);
+		// a.txt, jamais extrait ailleurs, montre que l'index est celui d'ici.
+		expect(project.git("status", "--porcelain")).toBe("");
+		project.write("a.txt", "b");
+		project.git("commit", "-qam", "a seul");
+		expect(project.git("show", "--format=", "--name-only", "HEAD")).toBe(
+			"a.txt",
+		);
+		expect(main.git("status", "--porcelain")).toBe("");
 	});
 
 	it("refuse un fichier .git qui désigne un autre dépôt", async () => {
@@ -494,6 +578,48 @@ describe("dépôt piégé", () => {
 		).rejects.toMatchObject({ code: "damaged" });
 		expect(existsSync(trap)).toBe(false);
 	});
+
+	it.skipIf(process.platform === "win32")(
+		"ne lit pas un fichier inclus par la configuration",
+		async () => {
+			project.git("init", "-q", "-b", "main");
+			// Ouvrir un tube sans écrivain bloque : le lire ferait échouer le test.
+			const pipe = join(project.parent, "inclus");
+			execFileSync("mkfifo", [pipe]);
+			const config = join(project.root, ".git/config");
+			writeFileSync(
+				config,
+				`${readFileSync(config, "utf8")}[include]\n\tpath = ${pipe}\n`,
+			);
+			expect((await snapshot()).id).not.toBeNull();
+		},
+	);
+
+	it("refuse les objets d'un autre dépôt", async () => {
+		project.git("init", "-q", "-b", "main");
+		project.write(".git/objects/info/alternates", '"../../../ailleurs"\n');
+		await expect(snapshot()).rejects.toMatchObject({
+			code: "unsupportedRepository",
+		});
+		await expect(list()).rejects.toMatchObject({
+			code: "unsupportedRepository",
+		});
+	});
+
+	it.each(["3f", "pack", "info"])(
+		"refuse un lien à la place de objects/%s",
+		async (name) => {
+			project.git("init", "-q", "-b", "main");
+			const target = join(project.parent, "ailleurs");
+			mkdirSync(target);
+			project.remove(`.git/objects/${name}`);
+			symlinkSync(target, join(project.root, ".git/objects", name), "junction");
+			await expect(snapshot()).rejects.toMatchObject({
+				code: "unsupportedRepository",
+			});
+			expect(readdirSync(target)).toEqual([]);
+		},
+	);
 
 	it("ignore les variables GIT_* de l'environnement", async () => {
 		vi.stubEnv("GIT_DIR", join(project.parent, "ailleurs"));

@@ -1,4 +1,3 @@
-import { realpath } from "node:fs/promises";
 import { basename } from "node:path";
 
 import { parseProjectConfig } from "@shared/project-config";
@@ -12,10 +11,12 @@ import type {
 } from "../../preload/versions";
 import { getLocale, i18n } from "../locale";
 import { projectLocation, projectReader } from "../project-fs";
+import { runExclusive } from "../project-queue";
 import { isVersionId } from "./git-repository";
 import { gitService } from "./git-service";
 import { restoreVersion } from "./restore";
 import {
+	describeExcluded,
 	describeVersions,
 	readVersionSections,
 	readVersionText,
@@ -23,24 +24,6 @@ import {
 import { toVersionErrorCode, VersionFailure } from "./version-error";
 
 const PAGE_SIZE = 20;
-
-// Une opération à la fois par projet : deux fenêtres peuvent ouvrir le même
-// dossier, par deux fichiers d'entrée.
-const queues = new Map<string, Promise<unknown>>();
-
-async function runExclusive<T>(
-	root: string,
-	task: () => Promise<T>,
-): Promise<T> {
-	const key = await realpath(root);
-	const result = (queues.get(key) ?? Promise.resolve()).then(task);
-	const settled = result.catch(() => undefined);
-	queues.set(key, settled);
-	settled.then(() => {
-		if (queues.get(key) === settled) queues.delete(key);
-	});
-	return result;
-}
 
 /** ipcMain.handle sur le projet de la fenêtre, dont un échec est un résultat. */
 function handle<Args extends unknown[], T>(
@@ -93,11 +76,14 @@ export function setupVersions(): void {
 		};
 	});
 	handle("versions:create", async (root, sender, title: unknown) => {
-		const { id } = await gitService.createSnapshot(root, {
+		const { id, excluded } = await gitService.createSnapshot(root, {
 			title: String(title),
 			author: await readAuthor(sender),
 		});
-		return { status: id === null ? ("unchanged" as const) : ("done" as const) };
+		return {
+			status: id === null ? ("unchanged" as const) : ("done" as const),
+			excluded: await describeExcluded(root, excluded),
+		};
 	});
 	handle("versions:read", async (root, _sender, version: unknown) => ({
 		status: "done" as const,

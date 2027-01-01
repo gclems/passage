@@ -303,6 +303,8 @@ export const en = {
 				partial:
 					"The restoration stopped partway: only some of the files are restored. The previous state is kept in the most recent version; you can try again, or restore that one.",
 			},
+			excluded:
+				"Warning: these items are not kept in versions. A setting in the project folder, made with another program, excludes them. Keep a copy elsewhere:",
 			conflict:
 				"Operation cancelled: first choose which version to keep of the texts changed outside Passage.",
 			saveFailed:

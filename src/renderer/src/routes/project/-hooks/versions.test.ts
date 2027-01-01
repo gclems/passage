@@ -48,7 +48,7 @@ beforeEach(() => {
 	vi.spyOn(console, "error").mockImplementation(() => undefined);
 	create.mockReset().mockImplementation(async () => {
 		seen = { ...disk };
-		return { status: "done" };
+		return { status: "done", excluded: [] };
 	});
 	restore.mockReset();
 	const projectFs = {
@@ -80,7 +80,10 @@ beforeEach(() => {
 describe("createVersion", () => {
 	it("enregistre d'abord les textes modifiés", async () => {
 		openDocument(A, "Nouveau.", "Ancien.");
-		expect(await createVersion("v1")).toEqual({ status: "done" });
+		expect(await createVersion("v1")).toEqual({
+			status: "done",
+			excluded: [],
+		});
 		expect(create).toHaveBeenCalledWith("v1");
 		expect(seen?.[A]).toContain("Nouveau.");
 		expect(isUnsaved(store().documents[A])).toBe(false);
@@ -128,7 +131,7 @@ describe("restoreVersion", () => {
 			expect(disk[A]).toContain("non enregistré");
 			disk[A] = file("D'avant.");
 			delete disk[B];
-			return { status: "done", deleted: [B], recorded: true };
+			return { status: "done", deleted: [B], recorded: true, excluded: [] };
 		});
 		await restoreVersion({ version: "x", path: null });
 		const { documents, conflicts } = store();
@@ -149,7 +152,7 @@ describe("restoreVersion", () => {
 				text = store().documents[A].doc.textContent;
 			});
 			disk[A] = file("D'avant.");
-			return { status: "done", deleted: [], recorded: true };
+			return { status: "done", deleted: [], recorded: true, excluded: [] };
 		});
 		await restoreVersion({ version: "x", path: A });
 		await next;

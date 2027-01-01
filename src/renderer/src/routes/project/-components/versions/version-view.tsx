@@ -6,6 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Button, cn, Dialog, Toast } from "shanty-ui";
 
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
+import {
+	type ExcludedDocument,
+	ExcludedNotice,
+} from "@/routes/project/-components/versions/excluded-notice";
 import { formatDate } from "@/routes/project/-components/versions/format-date";
 import {
 	type Problem,
@@ -282,6 +286,12 @@ function RestoreQuestion({
 	const { add } = Toast.useToastManager();
 	const isBusy = useVersionsDialogStore((state) => state.isBusy);
 	const [problem, setProblem] = useState<Problem | "unchanged" | null>(null);
+	const [excluded, setExcluded] = useState<ExcludedDocument[]>([]);
+	/** La fenêtre ne reste ouverte que pour dire ce qui n'est pas gardé. */
+	const [isDone, setIsDone] = useState(false);
+	const doneTitle = document
+		? t("project.versions.restore.documentDone", { title: document.title })
+		: t("project.versions.restore.projectDone");
 	const values = {
 		version: version.title,
 		date: formatDate(version.date, i18n.language),
@@ -292,6 +302,7 @@ function RestoreQuestion({
 		if (isBusy) return;
 		setBusy(true);
 		setProblem(null);
+		setExcluded([]);
 		try {
 			const outcome = await restoreVersion({
 				version: version.id,
@@ -299,20 +310,18 @@ function RestoreQuestion({
 			});
 			setBusy(false);
 			if (outcome.status === "done") {
-				add({
-					type: "success",
-					title: document
-						? t("project.versions.restore.documentDone", {
-								title: document.title,
-							})
-						: t("project.versions.restore.projectDone"),
-				});
 				if (!outcome.recorded) {
 					add({
 						type: "warning",
 						title: t("project.versions.restore.notRecorded"),
 					});
 				}
+				if (outcome.excluded.length > 0) {
+					setExcluded(outcome.excluded);
+					setIsDone(true);
+					return;
+				}
+				add({ type: "success", title: doneTitle });
 				setView(null);
 			} else if (outcome.status === "conflict") {
 				// ConflictDialog pose la question, par-dessus l'éditeur.
@@ -320,6 +329,7 @@ function RestoreQuestion({
 				setView(null);
 			} else if (outcome.status === "unchanged") {
 				setProblem("unchanged");
+				setExcluded(outcome.excluded);
 			} else {
 				setProblem(await toProblem(outcome));
 			}
@@ -329,6 +339,20 @@ function RestoreQuestion({
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	if (isDone) {
+		return (
+			<>
+				<Dialog.Header title={doneTitle} />
+				<Dialog.Body>
+					<ExcludedNotice documents={excluded} />
+				</Dialog.Body>
+				<Dialog.Footer>
+					<Dialog.CloseButton>{t("project.versions.close")}</Dialog.CloseButton>
+				</Dialog.Footer>
+			</>
+		);
 	}
 
 	return (
@@ -358,6 +382,7 @@ function RestoreQuestion({
 					) : (
 						problem && <ProblemMessage problem={problem} />
 					)}
+					<ExcludedNotice documents={excluded} />
 				</div>
 			</Dialog.Body>
 			<Dialog.Footer>

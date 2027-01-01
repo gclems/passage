@@ -404,14 +404,14 @@ Les versions locales (§9.2) sont en place. Le reste est une **proposition**.
 
 **Créer** : tout ce qui est en attente est enregistré d'abord ; en cas d'échec ou de conflit en suspens, rien n'est créé. Le nom est facultatif, un nom daté est proposé. Si rien n'a changé, l'application le dit.
 
-**Contenu** : le fichier `.passage`, `books/`, `notes/`, et `.gitignore` et `.gitattributes` à la racine. Un autre fichier du dossier n'est ni gardé, ni touché. Sont exclus `.passage/`, les liens, les écritures en cours, les fichiers temporaires de Word et de l'OS, et ce qu'exclut un `.gitignore` (sauf un fichier déjà présent dans la dernière version). Les fichiers sont gardés à l'octet : ni filtre, ni conversion de fins de ligne, ni Git LFS.
+**Contenu** : le fichier `.passage`, `books/`, `notes/`, et `.gitignore` et `.gitattributes` à la racine. Un autre fichier du dossier n'est ni gardé, ni touché. Sont exclus `.passage/`, les liens, les écritures en cours, les fichiers temporaires de Word et de l'OS, et ce qu'exclut un `.gitignore` (sauf un fichier déjà présent dans la dernière version, ou demandé par une restauration). Si un `.gitignore` exclut un texte, une structure ou le fichier `.passage`, l'application le nomme après chaque création ou restauration, et quand rien n'a changé. Les fichiers sont gardés à l'octet : ni filtre, ni conversion de fins de ligne, ni Git LFS.
 
 **Parcourir** : 20 versions à la fois, avec le titre des éléments touchés. Une version s'ouvre en lecture seule, ses documents rangés comme ils l'étaient.
 
 **Restaurer** un document, ou tout le projet :
 
 1. Tout est enregistré, puis l'état actuel est gardé dans une version de sauvegarde, s'il diffère de la dernière.
-2. Chaque fichier est comparé à cette sauvegarde juste avant d'être remplacé ou retiré. S'il a changé entre-temps, la restauration s'arrête.
+2. Chaque fichier est comparé à cette sauvegarde juste avant d'être remplacé ou retiré. S'il a changé entre-temps, la restauration s'arrête. Les écritures des autres fenêtres de Passage sur ce dossier attendent la fin.
 3. Les textes sont écrits d'abord, puis la structure ; ce qui est en trop est retiré à la fin. Interrompue, la restauration laisse tout visible, et l'état d'avant est dans la version la plus récente.
 4. Le résultat est gardé dans une nouvelle version. L'historique n'est jamais réécrit.
 
@@ -422,12 +422,13 @@ Les versions locales (§9.2) sont en place. Le reste est une **proposition**.
 **Dépôt** :
 
 - Il est créé à la racine du projet avec la première version, d'un coup : ouvrir un projet ou lister ses versions n'écrit rien.
-- Si l'auteur y a déjà un dépôt, les versions s'ajoutent à sa branche courante et les autres fichiers de celle-ci restent tels quels. Son index, sa configuration et ses changements préparés ne sont pas touchés ; son index ne suit donc pas, et `git status` montre les fichiers de ces versions comme modifiés jusqu'à un `git reset`. Seules les versions qui touchent le projet sont listées.
+- Si l'auteur y a déjà un dépôt, les versions s'ajoutent à sa branche courante et les autres fichiers de celle-ci restent tels quels. Sa configuration et ses changements préparés ne sont pas touchés. Seules les versions qui touchent le projet sont listées.
+- L'index suit chaque version, pour qu'un commit fait ensuite dans un autre logiciel ne ramène pas les textes à leur ancien contenu. Il n'est changé, sous son verrou, que s'il correspond exactement à la version précédente. Il reste tel quel si des changements y sont préparés, s'il est divisé, absent ou illisible, ou si son verrou a été oublié : `git status` montre alors les fichiers de la version comme modifiés, jusqu'à un `git reset`. La version est créée dans tous les cas.
 - Refusés, avec une explication : un projet dans un sous-dossier d'un dépôt plus grand, une fusion ou un rebasage en cours, une HEAD détachée (ces deux cas restent lisibles), un dépôt SHA-256 ou `reftable`, un sous-module. Un worktree est accepté si son dépôt le désigne aussi.
 - Un verrou de plus de dix minutes est considéré comme oublié.
 - L'auteur d'une version est le premier de `authors`, à défaut « Passage », avec une adresse neutre. Aucune configuration Git de la machine n'est lue.
 
-**Sécurité** : un projet reçu peut contenir un `.git` piégé. Git n'en lit ni la configuration, ni les hooks, ni les attributs : il travaille dans un dossier temporaire de l'application et n'emprunte au projet que ses objets. Les branches sont lues et écrites par l'application. Seules des commandes de plomberie sont lancées, sans shell.
+**Sécurité** : un projet reçu peut contenir un `.git` piégé. Git n'en lit ni la configuration, ni les hooks, ni les attributs : il travaille dans un dossier temporaire de l'application et n'emprunte au projet que ses objets. Les branches sont lues et écrites par l'application. Un dépôt qui emprunte les objets d'un autre (`objects/info/alternates`) ou contient un lien dans `objects/` est refusé. Seules des commandes de plomberie sont lancées, sans shell.
 
 **Git fourni** : celui de `dugite`, lancé comme un programme séparé (GPLv2, licence dans `resources/licenses/git`). Seul son programme principal est dans l'installateur, sans Git LFS ni rien de ce qui sert au réseau : la synchronisation devra l'y remettre (`electron-builder.yml`, `scripts/pack-git.cjs`).
 

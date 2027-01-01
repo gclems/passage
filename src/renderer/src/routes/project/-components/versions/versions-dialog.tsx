@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Dialog, Input, Label, Toast } from "shanty-ui";
 
+import {
+	type ExcludedDocument,
+	ExcludedNotice,
+} from "@/routes/project/-components/versions/excluded-notice";
 import { formatDate } from "@/routes/project/-components/versions/format-date";
 import {
 	type Problem,
@@ -55,16 +59,25 @@ function CreateVersion() {
 		}),
 	);
 	const [problem, setProblem] = useState<Problem | "unchanged" | null>(null);
+	const [excluded, setExcluded] = useState<ExcludedDocument[]>([]);
+	/** La fenêtre ne reste ouverte que pour dire ce qui n'est pas gardé. */
+	const [isDone, setIsDone] = useState(false);
 
 	async function create(): Promise<void> {
 		const { setBusy, setView } = useVersionsDialogStore.getState();
 		if (isBusy) return;
 		setBusy(true);
 		setProblem(null);
+		setExcluded([]);
 		try {
 			const outcome = await createVersion(title.trim() || defaultTitle);
 			setBusy(false);
 			if (outcome.status === "done") {
+				if (outcome.excluded.length > 0) {
+					setExcluded(outcome.excluded);
+					setIsDone(true);
+					return;
+				}
 				add({ type: "success", title: t("project.versions.create.done") });
 				setView(null);
 			} else if (outcome.status === "conflict") {
@@ -73,6 +86,7 @@ function CreateVersion() {
 				setView(null);
 			} else if (outcome.status === "unchanged") {
 				setProblem("unchanged");
+				setExcluded(outcome.excluded);
 			} else {
 				setProblem(await toProblem(outcome));
 			}
@@ -82,6 +96,20 @@ function CreateVersion() {
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	if (isDone) {
+		return (
+			<>
+				<Dialog.Header title={t("project.versions.create.done")} />
+				<Dialog.Body>
+					<ExcludedNotice documents={excluded} />
+				</Dialog.Body>
+				<Dialog.Footer>
+					<Dialog.CloseButton>{t("project.versions.close")}</Dialog.CloseButton>
+				</Dialog.Footer>
+			</>
+		);
 	}
 
 	return (
@@ -119,6 +147,7 @@ function CreateVersion() {
 					) : (
 						problem && <ProblemMessage problem={problem} />
 					)}
+					<ExcludedNotice documents={excluded} />
 				</form>
 			</Dialog.Body>
 			<Dialog.Footer>
