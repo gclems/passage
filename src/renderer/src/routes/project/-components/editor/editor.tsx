@@ -65,7 +65,8 @@ function Editor() {
 			<div
 				className={cn(
 					"w-full shrink-0 px-12",
-					"max-w-[1280px]",
+					// Aligné sur le cadre de la page, plus bas.
+					"max-w-[845px]",
 					"flex items-center justify-between gap-x-2",
 				)}
 			>
@@ -144,8 +145,8 @@ function Editor() {
 				vertical
 				className={cn(
 					"min-h-0 flex-1",
-					"w-full max-w-[1280px]",
-					"px-12",
+					// Toute la largeur : la molette marche aussi à côté de la page.
+					"w-full px-12",
 					"**:data-[slot=scroll-area-content]:flex",
 					"**:data-[slot=scroll-area-content]:min-h-full",
 					"**:data-[slot=scroll-area-content]:flex-col",
@@ -154,6 +155,8 @@ function Editor() {
 				<div
 					className={cn(
 						"flex flex-1 flex-col",
+						// 600 px de texte, soit environ 80 caractères par ligne.
+						"mx-auto w-full max-w-[760px]",
 						"shadow-md",
 						"mb-6 p-12 pt-8",
 						"border border-border",
