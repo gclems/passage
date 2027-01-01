@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import {
+	BookmarkAdd01Icon,
 	CancelCircleHalfDotIcon,
 	FloppyDiskIcon,
 	LeftToRightBlockQuoteIcon,
@@ -9,6 +10,7 @@ import {
 	SeparatorHorizontalIcon,
 	TextBoldIcon,
 	TextItalicIcon,
+	WorkHistoryIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
@@ -27,6 +29,7 @@ import { useExportDialogStore } from "@/stores/export-dialog";
 import { useHasUnsaved } from "@/stores/open-documents";
 import { useSearchStore } from "@/stores/search";
 import { useTextSettingsStore } from "@/stores/text-settings";
+import { useVersionsDialogStore } from "@/stores/versions-dialog";
 
 function Editor() {
 	const { t } = useTranslation();
@@ -40,6 +43,7 @@ function Editor() {
 
 	const save = useSaveDocuments();
 	const hasUnsaved = useHasUnsaved();
+	const openVersions = useVersionsDialogStore((state) => state.setView);
 
 	const active = useEditorState({
 		editor,
@@ -78,6 +82,12 @@ function Editor() {
 							<HugeiconsIcon icon={MenuSquareIcon} />
 						</Menu.Trigger>
 						<Menu.Popup>
+							<Menu.Item onClick={() => openVersions("create")}>
+								{t("project.versions.createAction")}
+							</Menu.Item>
+							<Menu.Item onClick={() => openVersions("history")}>
+								{t("project.versions.historyAction")}
+							</Menu.Item>
 							<Menu.Item onClick={() => useExportDialogStore.getState().open()}>
 								{t("project.export.action")}
 							</Menu.Item>
@@ -99,6 +109,18 @@ function Editor() {
 						tooltip={t("project.editor.reset")}
 						onClick={reset}
 						isDisabled={!canReset}
+					/>
+				</ToolsGroup>
+				<ToolsGroup>
+					<ToolButton
+						icon={BookmarkAdd01Icon}
+						tooltip={t("project.versions.createAction")}
+						onClick={() => openVersions("create")}
+					/>
+					<ToolButton
+						icon={WorkHistoryIcon}
+						tooltip={t("project.versions.historyAction")}
+						onClick={() => openVersions("history")}
 					/>
 				</ToolsGroup>
 				<ToolsGroup>

@@ -49,6 +49,7 @@
 		"@tiptap/extensions": "^3.32.0",
 		"@tiptap/pm": "^3.32.0",
 		"@tiptap/react": "^3.32.0",
+		"dugite": "^3.3.4",
 		"electron-updater": "^6.3.9",
 		"i18next": "^26.4.2",
 		"motion": "^13.4.6",

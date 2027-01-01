@@ -66,7 +66,8 @@ export function useSaveDocuments({
 	}, [t, add, auto]);
 }
 
-async function readTitle(path: string): Promise<string> {
+/** Titre d'un document, relu sur le disque. */
+export async function readTitle(path: string): Promise<string> {
 	try {
 		const content = await window.api.projectFs.readFile(path);
 		return documentTitle(path, parseMarkdown(content).meta);

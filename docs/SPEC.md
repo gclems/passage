@@ -19,7 +19,7 @@ Principes directeurs :
 | Sujet             | Décision                                                                         | Raison principale                                                                                                                                                                |
 | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plateforme        | **Electron + TypeScript + React**                                                | Un seul langage (TS) front et back ; Chromium identique sur tous les OS (éditeur et correcteur cohérents). Tauri écarté : exigerait du Rust dès que Git/perf deviennent sérieux. |
-| Git               | **`dugite`** (Git embarqué, utilisé par GitHub Desktop)                          | Git complet (merge, rebase, LFS) identique sur tous les OS, sans dépendance installée.                                                                                           |
+| Git               | **`dugite`** (Git embarqué, utilisé par GitHub Desktop)                          | Git complet (merge, rebase, LFS) identique sur tous les OS, sans dépendance installée (§9.2).                                                                                        |
 | Éditeur           | **TipTap** (sur ProseMirror), partie open source uniquement                      | WYSIWYG : l'utilisateur ne voit jamais de Markdown. CodeMirror écarté (éditeur de source).                                                                                       |
 | Schéma éditeur    | Strictement limité à ce que le Markdown de §6 représente                         | Garantit l'aller-retour sans perte.                                                                                                                                              |
 | (Dé)sérialisation | `unified` / `remark` (mdast) + extensions maison                                 | Contrôle total de la sortie canonique (§6.3).                                                                                                                                    |
@@ -52,6 +52,7 @@ Mon roman/
 
 - Tous les fichiers texte : **UTF-8 sans BOM, fins de ligne LF, une ligne vide finale**.
 - `.passage/` contient son propre `.gitignore`, qui l'exclut en entier de Git.
+- `.git/` : versions du projet (§9.2), créé avec la première d'entre elles.
 - `.passage/recovery/` : textes modifiés que l'application n'a pas pu écrire dans leur fichier (conflit en suspens, échec d'écriture), un fichier JSON par document, proposés à la prochaine ouverture du projet.
 - L'application n'écrit rien dans un projet du seul fait de l'ouvrir : un ancien format lisible (§5.2, §7) n'est converti que lorsqu'un fichier doit être modifié.
 - **Proposition** : un dossier `assets/` pour les images et binaires (Git LFS), un `.gitignore` et ce `.gitattributes` minimal à la racine :
@@ -382,7 +383,9 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 - **Caches périmés** (ex. après une fusion modifiant une note) : détectés par l'index, mise à jour proposée.
 - **Référence cassée** (entité ou alias inexistant) : signalée, le texte en cache reste affiché. Rien n'est supprimé.
 
-## 9. Collaboration et Git (proposition)
+## 9. Versions, collaboration et Git
+
+Les versions locales (§9.2) sont en place. Le reste est une **proposition**.
 
 ### 9.1 Vocabulaire de l'interface
 
@@ -395,9 +398,45 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 | conflit      | divergence à arbitrer       |
 | push / pull  | synchroniser                |
 
-### 9.2 Conventions
+### 9.2 Versions locales
 
-- Messages de version générés par l'application (modifiables) ; un renommage d'entité = une version dédiée (« Renommage : Alice → Alicia »).
+« Créer une version… » et « Versions… » sont dans le menu Fichier, le menu de l'éditeur et sa barre d'outils. Aucune version n'est créée d'elle-même, sauf autour d'une restauration.
+
+**Créer** : tout ce qui est en attente est enregistré d'abord ; en cas d'échec ou de conflit en suspens, rien n'est créé. Le nom est facultatif, un nom daté est proposé. Si rien n'a changé, l'application le dit.
+
+**Contenu** : le fichier `.passage`, `books/`, `notes/`, et `.gitignore` et `.gitattributes` à la racine. Un autre fichier du dossier n'est ni gardé, ni touché. Un lien symbolique parmi eux fait refuser la version, avec une explication : ses textes y passeraient pour supprimés. Sont exclus `.passage/`, les écritures en cours, les fichiers temporaires de Word, d'autres éditeurs et de l'OS, et ce qu'exclut un `.gitignore` (sauf un fichier déjà présent dans la dernière version, ou demandé par une restauration). Si un `.gitignore` exclut un texte, une structure ou le fichier `.passage`, l'application le nomme après chaque création ou restauration, et quand rien n'a changé. Les fichiers sont gardés à l'octet : ni filtre, ni conversion de fins de ligne, ni Git LFS.
+
+**Parcourir** : 20 versions à la fois, avec le titre des éléments touchés. Une version s'ouvre en lecture seule, ses documents rangés comme ils l'étaient.
+
+**Restaurer** un document, ou tout le projet :
+
+1. Tout est enregistré, puis l'état actuel est gardé dans une version de sauvegarde, s'il diffère de la dernière.
+2. Chaque fichier est comparé à cette sauvegarde juste avant d'être remplacé ou retiré. S'il a changé entre-temps, la restauration s'arrête. Les écritures des autres fenêtres de Passage sur ce dossier attendent la fin.
+3. Les textes sont écrits d'abord, puis la structure ; ce qui est en trop est retiré à la fin. Interrompue, la restauration laisse tout visible, et l'état d'avant est dans la version la plus récente.
+4. Le résultat est gardé dans une nouvelle version. L'historique n'est jamais réécrit.
+
+- Un document restauré absent de `manuscript.yaml` est dans les « Non classés ». Si son tome n'est plus dans le projet, il faut restaurer tout le projet.
+- Le fichier `.passage` ouvert garde son nom, et reprend le contenu de celui de la version.
+- Un nom impossible sous Windows, un chemin qui sortirait du projet ou passerait par un lien fait refuser toute la restauration avant d'écrire.
+
+**Dépôt** :
+
+- Il est créé à la racine du projet avec la première version, d'un coup : ouvrir un projet ou lister ses versions n'écrit rien.
+- Si l'auteur y a déjà un dépôt, les versions s'ajoutent à sa branche courante et les autres fichiers de celle-ci restent tels quels. Sa configuration et ses changements préparés ne sont pas touchés. Seules les versions qui touchent le projet sont listées.
+- L'index suit chaque version, pour qu'un commit fait ensuite dans un autre logiciel ne ramène pas les textes à leur ancien contenu. Il n'est changé, sous son verrou, que s'il correspond exactement à la version précédente. Il reste tel quel si des changements y sont préparés, s'il est divisé, absent ou illisible, ou si son verrou a été oublié : `git status` montre alors les fichiers de la version comme modifiés, jusqu'à un `git reset`. La version est créée dans tous les cas.
+- Refusés, avec une explication : un projet dans un sous-dossier d'un dépôt plus grand, une fusion ou un rebasage en cours, une HEAD détachée (ces deux cas restent lisibles), un dépôt SHA-256 ou `reftable`, un sous-module. Un worktree est accepté si son dépôt le désigne aussi.
+- Un verrou de plus de dix minutes est considéré comme oublié.
+- L'auteur d'une version est le premier de `authors`, à défaut « Passage », avec une adresse neutre. Aucune configuration Git de la machine n'est lue.
+
+**Sécurité** : un projet reçu peut contenir un `.git` piégé. Git n'en lit ni la configuration, ni les hooks, ni les attributs : il travaille dans un dossier temporaire de l'application et n'emprunte au projet que ses objets. Les branches sont lues et écrites par l'application. Un dépôt qui emprunte les objets d'un autre (`objects/info/alternates`) ou contient un lien dans `objects/` est refusé. Seules des commandes de plomberie sont lancées, sans shell.
+
+**Git fourni** : celui de `dugite`, lancé comme un programme séparé (GPLv2, licence dans `resources/licenses/git`). Seul son programme principal est dans l'installateur, sans Git LFS ni rien de ce qui sert au réseau : la synchronisation devra l'y remettre (`electron-builder.yml`, `scripts/pack-git.cjs`).
+
+Code : `src/main/versions/`.
+
+### 9.3 Conventions (proposition)
+
+- Un renommage d'entité = une version dédiée (« Renommage : Alice → Alicia »).
 - Conflits sur `.md` : présentés dans une interface dédiée à la prose (la découpe une phrase par ligne limite leur portée).
 - Conflits sur `manuscript.yaml` : fusion structurelle (§5.3).
 - Conflits sur l'en-tête des notes : fusion par clé, arbitrage des seuls champs en conflit.

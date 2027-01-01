@@ -4,6 +4,8 @@ export const fr = {
 	menu: {
 		file: "Fichier",
 		openProject: "Ouvrir un projet…",
+		createVersion: "Créer une version…",
+		versions: "Versions…",
 		export: "Exporter…",
 		closeProject: "Fermer le projet",
 		settings: "Paramètres…",
@@ -231,6 +233,123 @@ export const fr = {
 			restoreFailed: "Impossible de restaurer : {{files}}",
 			restoreSkipped:
 				"Un autre texte non enregistré est gardé pour la prochaine ouverture du projet : {{files}}",
+		},
+		versions: {
+			createAction: "Créer une version…",
+			historyAction: "Versions…",
+			close: "Fermer",
+			retry: "Réessayer",
+			defaultTitle: "Version du {{date}}",
+			backupTitle:
+				"Sauvegarde automatique avant de restaurer « {{title}} » ({{date}})",
+			restoredTitle: "Restauration de « {{title}} » ({{date}})",
+			create: {
+				title: "Créer une version",
+				description:
+					"Une version garde l'état actuel de tout le projet : vous pourrez la relire et y revenir. Elle reste sur cet ordinateur, dans le dossier du projet.",
+				name: "Nom de la version (facultatif)",
+				submit: "Créer la version",
+				running: "Création de la version…",
+				done: "Version créée",
+				unchanged:
+					"Rien n'a changé depuis la dernière version : il n'y a pas de nouvelle version à créer.",
+			},
+			history: {
+				title: "Versions du projet",
+				loading: "Lecture des versions…",
+				empty: "Ce projet n'a pas encore de version.",
+				emptyHint:
+					"Créez-en une avant un grand changement, ou à la fin d'une séance : vous pourrez toujours relire et retrouver ce texte.",
+				more: "Afficher les versions plus anciennes",
+				open: "Ouvrir",
+				openLabel: "Ouvrir « {{title}} », {{date}}",
+				deleted: "{{title}} (supprimé)",
+				others_one: "et {{count, number}} autre",
+				others_other: "et {{count, number}} autres",
+				changes: {
+					document: "{{title}}",
+					structure: "Structure de « {{title}} »",
+					category: "Catégorie « {{title}} »",
+					settings: "Réglages du projet",
+					other: "{{title}}",
+				},
+			},
+			view: {
+				back: "Retour aux versions",
+				documents: "Documents de la version",
+				choose: "Choisissez un document pour le relire.",
+				noDocument: "Cette version ne contient aucun document.",
+				emptyText: "Ce document était vide.",
+				readOnly: "Lecture seule",
+				restoreDocument: "Restaurer ce document…",
+				restoreProject: "Restaurer tout le projet…",
+				sections: {
+					book: "{{title}}",
+					unclassified: "{{title}} : non classés",
+					trash: "{{title}} : corbeille",
+					category: "Notes : {{title}}",
+				},
+			},
+			restore: {
+				documentTitle: "Restaurer « {{title}} » ?",
+				projectTitle: "Restaurer tout le projet ?",
+				documentDescription:
+					"Le texte et la fiche de ce document redeviendront ceux de la version « {{version}} » ({{date}}). Le reste du projet ne change pas.",
+				projectDescription:
+					"Les textes, les notes et la structure redeviendront ceux de la version « {{version}} » ({{date}}). Ce qui a été ajouté depuis sera retiré du projet.",
+				backup:
+					"Rien n'est perdu : l'état actuel est d'abord gardé dans une nouvelle version, où vous pourrez le retrouver.",
+				confirm: "Restaurer",
+				running: "Restauration…",
+				documentDone: "« {{title}} » a été restauré",
+				projectDone: "Le projet a été restauré",
+				notRecorded:
+					"Passage n'a pas pu garder l'état restauré dans une version. Créez-en une.",
+				unchanged:
+					"Rien à restaurer : le contenu est déjà celui de cette version.",
+				partial:
+					"La restauration s'est arrêtée en chemin : une partie des fichiers seulement est restaurée. L'état précédent est gardé dans la version la plus récente ; vous pouvez réessayer, ou restaurer celle-ci.",
+			},
+			excluded:
+				"Attention : ces éléments ne sont pas gardés dans les versions. Un réglage du dossier du projet, fait avec un autre logiciel, les exclut. Gardez-en une copie ailleurs :",
+			conflict:
+				"Opération annulée : choisissez d'abord quelle version garder des textes modifiés hors de Passage.",
+			saveFailed:
+				"Opération annulée : ces textes, ou leur fiche, n'ont pas pu être enregistrés. Réglez d'abord ce problème :",
+			errors: {
+				insideRepository:
+					"Le dossier de ce projet est dans un dossier plus grand, dont l'historique est déjà suivi par un autre logiciel. Pour utiliser les versions, déplacez le projet hors de ce dossier.",
+				repositoryBusy:
+					"Un autre logiciel a commencé une opération sur l'historique de ce projet et ne l'a pas finie. Terminez-la ou annulez-la dans ce logiciel, puis réessayez.",
+				locked:
+					"Un autre logiciel utilise l'historique de ce projet. Attendez qu'il ait fini, puis réessayez. S'il s'est arrêté brusquement, réessayez dans dix minutes.",
+				unsupportedRepository:
+					"L'historique de ce projet a été créé par un autre logiciel, sous une forme que Passage ne peut pas utiliser sans risque. Rien n'a été modifié.",
+				linkedFolder:
+					"Un dossier ou un fichier de ce projet est un raccourci vers un autre endroit : il manquerait dans les versions. Rien n'a été modifié. Remplacez-le par le vrai dossier ou fichier, puis réessayez.",
+				damaged:
+					"Une partie de l'historique de ce projet manque ou est abîmée. Vos textes actuels ne sont pas touchés.",
+				versionNotFound: "Cette version ou ce document est introuvable.",
+				bookMissing:
+					"Le tome de ce document n'est plus dans le projet : restaurez plutôt tout le projet.",
+				notAProject:
+					"Cette version ne contient pas un projet Passage complet. Vous pouvez restaurer ses documents un par un.",
+				newerFormat:
+					"Cette version a été créée avec une version plus récente de Passage. Mettez Passage à jour pour la restaurer.",
+				unsafePath:
+					"Un fichier à restaurer a un nom ou un emplacement que cet ordinateur n'accepte pas, ou passe par un raccourci.",
+				filesChanged:
+					"Un fichier a changé pendant la restauration. Il n'a pas été remplacé.",
+				fileInUse:
+					"Un fichier est retenu par un autre logiciel (Word, antivirus, OneDrive…). Fermez-le ou patientez, puis réessayez.",
+				permissionDenied:
+					"Passage n'a pas l'autorisation d'écrire dans le dossier du projet.",
+				diskFull: "L'espace disque est insuffisant.",
+				gitUnavailable:
+					"Un composant de Passage manque ou est bloqué, peut-être par un antivirus. Réinstallez Passage si le problème persiste.",
+				noProject: "Aucun projet n'est ouvert dans cette fenêtre.",
+				unknown: "Une erreur inattendue s'est produite.",
+			},
 		},
 		export: {
 			action: "Exporter…",

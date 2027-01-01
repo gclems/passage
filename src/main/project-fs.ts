@@ -31,7 +31,9 @@ import {
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
 import { listDrafts, removeDraft, writeDraft } from "./drafts";
+import { entryType } from "./entry-type";
 import { listDirectory } from "./list-directory";
+import { runExclusive } from "./project-queue";
 import { addRecentProject } from "./recent-projects";
 import { TEMP_SUFFIX, writeAtomic } from "./write-atomic";
 
@@ -68,14 +70,15 @@ async function readChildren(root: string, dir: string): Promise<FsNode[]> {
 		if (isIgnored(entry.name)) continue;
 		const absolute = join(dir, entry.name);
 		const path = relative(root, absolute).split(/[\\/]/).join("/");
-		if (entry.isDirectory()) {
+		const type = await entryType(absolute, entry);
+		if (type.isDirectory()) {
 			nodes.push({
 				kind: "directory",
 				name: entry.name,
 				path,
 				children: await readChildren(root, absolute),
 			});
-		} else if (entry.isFile()) {
+		} else if (type.isFile()) {
 			nodes.push({ kind: "file", name: entry.name, path });
 		}
 	}
@@ -114,6 +117,15 @@ function projectOf(sender: WebContents): OpenProject {
 
 function rootOf(sender: WebContents): string {
 	return projectOf(sender).root;
+}
+
+/** Dossier et fichier d'entrée du projet ouvert dans une fenêtre. */
+export function projectLocation(sender: WebContents): {
+	root: string;
+	file: string;
+} {
+	const { root, file } = projectOf(sender);
+	return { root, file };
 }
 
 /** Lecture des fichiers du projet ouvert dans une fenêtre, et d'eux seuls. */
@@ -227,9 +239,11 @@ export async function writeProjectLanguage(
 	language: string,
 ): Promise<void> {
 	const project = projectOf(sender);
-	const content = await readFile(project.file, "utf8");
-	const written = setProjectLanguage(content, language);
-	if (written !== content) await writeAtomic(project.file, written);
+	await runExclusive(project.root, async () => {
+		const content = await readFile(project.file, "utf8");
+		const written = setProjectLanguage(content, language);
+		if (written !== content) await writeAtomic(project.file, written);
+	});
 
 	// Sans attendre le watcher, qui peut manquer ce changement sous Linux.
 	// Une erreur ici n'est pas un échec : la langue est bien enregistrée.
@@ -276,6 +290,15 @@ function handle<Args extends unknown[]>(
 	});
 }
 
+/**
+ * Écriture dans le projet de la fenêtre : elle attend la fin d'une restauration
+ * lancée par une autre fenêtre sur le même dossier. Les chemins sont résolus
+ * avant l'attente, car la fenêtre peut se fermer ou changer de projet.
+ */
+function writeIn(sender: WebContents, task: () => Promise<void>) {
+	return runExclusive(rootOf(sender), task);
+}
+
 export function setupProjectFsIpc(): void {
 	handle("projectFs:open", (event, projectFile: unknown) =>
 		open(event.sender, projectFile),
@@ -287,36 +310,43 @@ export function setupProjectFsIpc(): void {
 	);
 	handle("projectFs:writeFile", (event, path: unknown, content: unknown) => {
 		if (typeof content !== "string") throw new ProjectFsError("invalidContent");
-		return writeAtomic(resolveInRoot(event.sender, path), content);
+		const file = resolveInRoot(event.sender, path);
+		return writeIn(event.sender, () => writeAtomic(file, content));
 	});
 	handle(
 		"projectFs:createFile",
-		async (event, path: unknown, content: unknown = "") => {
+		(event, path: unknown, content: unknown = "") => {
 			if (typeof content !== "string")
 				throw new ProjectFsError("invalidContent");
 			const file = resolveInRoot(event.sender, path);
-			await mkdir(dirname(file), { recursive: true });
-			// wx : échoue si le fichier existe déjà.
-			await writeFile(file, content, { encoding: "utf8", flag: "wx" });
+			return writeIn(event.sender, async () => {
+				await mkdir(dirname(file), { recursive: true });
+				// wx : échoue si le fichier existe déjà.
+				await writeFile(file, content, { encoding: "utf8", flag: "wx" });
+			});
 		},
 	);
-	handle("projectFs:createDirectory", async (event, path: unknown) => {
+	handle("projectFs:createDirectory", (event, path: unknown) => {
 		const dir = resolveInRoot(event.sender, path);
-		if (await exists(dir))
-			throw new ProjectFsError("alreadyExists", String(path));
-		await mkdir(dir, { recursive: true });
+		return writeIn(event.sender, async () => {
+			if (await exists(dir))
+				throw new ProjectFsError("alreadyExists", String(path));
+			await mkdir(dir, { recursive: true });
+		});
 	});
 	handle("projectFs:listDirectory", (event, path: unknown) =>
 		listDirectory(resolveInRoot(event.sender, path)),
 	);
-	handle("projectFs:rename", async (event, from: unknown, to: unknown) => {
+	handle("projectFs:rename", (event, from: unknown, to: unknown) => {
 		const source = resolveInRoot(event.sender, from);
 		const target = resolveInRoot(event.sender, to);
-		// rename écraserait la cible sans prévenir.
-		if (await exists(target))
-			throw new ProjectFsError("alreadyExists", String(to));
-		await mkdir(dirname(target), { recursive: true });
-		await rename(source, target);
+		return writeIn(event.sender, async () => {
+			// rename écraserait la cible sans prévenir.
+			if (await exists(target))
+				throw new ProjectFsError("alreadyExists", String(to));
+			await mkdir(dirname(target), { recursive: true });
+			await rename(source, target);
+		});
 	});
 	handle("projectFs:listDrafts", (event) => listDrafts(rootOf(event.sender)));
 	handle("projectFs:writeDraft", (event, id: unknown, content: unknown) => {
@@ -327,7 +357,8 @@ export function setupProjectFsIpc(): void {
 		removeDraft(rootOf(event.sender), id),
 	);
 	// Corbeille de l'OS plutôt que suppression définitive : rien n'est perdu.
-	handle("projectFs:delete", (event, path: unknown) =>
-		shell.trashItem(resolveInRoot(event.sender, path)),
-	);
+	handle("projectFs:delete", (event, path: unknown) => {
+		const target = resolveInRoot(event.sender, path);
+		return writeIn(event.sender, () => shell.trashItem(target));
+	});
 }

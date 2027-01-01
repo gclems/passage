@@ -3,6 +3,8 @@ export const en = {
 	menu: {
 		file: "File",
 		openProject: "Open Project…",
+		createVersion: "Create a version…",
+		versions: "Versions…",
 		export: "Export…",
 		closeProject: "Close Project",
 		settings: "Settings…",
@@ -225,6 +227,122 @@ export const en = {
 			restoreFailed: "Unable to restore: {{files}}",
 			restoreSkipped:
 				"Another unsaved text is kept for the next time the project is opened: {{files}}",
+		},
+		versions: {
+			createAction: "Create a version…",
+			historyAction: "Versions…",
+			close: "Close",
+			retry: "Try again",
+			defaultTitle: "Version of {{date}}",
+			backupTitle: "Automatic backup before restoring “{{title}}” ({{date}})",
+			restoredTitle: "Restored “{{title}}” ({{date}})",
+			create: {
+				title: "Create a version",
+				description:
+					"A version keeps the current state of the whole project, so you can read it again and go back to it. It stays on this computer, in the project folder.",
+				name: "Version name (optional)",
+				submit: "Create version",
+				running: "Creating the version…",
+				done: "Version created",
+				unchanged:
+					"Nothing has changed since the last version: there is no new version to create.",
+			},
+			history: {
+				title: "Project versions",
+				loading: "Reading versions…",
+				empty: "This project has no versions yet.",
+				emptyHint:
+					"Create one before a big change, or at the end of a session: you will always be able to read and recover that text.",
+				more: "Show older versions",
+				open: "Open",
+				openLabel: "Open “{{title}}”, {{date}}",
+				deleted: "{{title}} (deleted)",
+				others_one: "and {{count, number}} other",
+				others_other: "and {{count, number}} others",
+				changes: {
+					document: "{{title}}",
+					structure: "Structure of “{{title}}”",
+					category: "Category “{{title}}”",
+					settings: "Project settings",
+					other: "{{title}}",
+				},
+			},
+			view: {
+				back: "Back to versions",
+				documents: "Documents in this version",
+				choose: "Choose a document to read it.",
+				noDocument: "This version has no documents.",
+				emptyText: "This document was empty.",
+				readOnly: "Read only",
+				restoreDocument: "Restore this document…",
+				restoreProject: "Restore the whole project…",
+				sections: {
+					book: "{{title}}",
+					unclassified: "{{title}}: unclassified",
+					trash: "{{title}}: trash",
+					category: "Notes: {{title}}",
+				},
+			},
+			restore: {
+				documentTitle: "Restore “{{title}}”?",
+				projectTitle: "Restore the whole project?",
+				documentDescription:
+					"The text and details of this document will go back to those of version “{{version}}” ({{date}}). The rest of the project does not change.",
+				projectDescription:
+					"Texts, notes and structure will go back to those of version “{{version}}” ({{date}}). Anything added since will be removed from the project.",
+				backup:
+					"Nothing is lost: the current state is first kept in a new version, where you can find it again.",
+				confirm: "Restore",
+				running: "Restoring…",
+				documentDone: "“{{title}}” has been restored",
+				projectDone: "The project has been restored",
+				notRecorded:
+					"Passage could not keep the restored state in a version. Please create one.",
+				unchanged:
+					"Nothing to restore: the content already matches this version.",
+				partial:
+					"The restoration stopped partway: only some of the files are restored. The previous state is kept in the most recent version; you can try again, or restore that one.",
+			},
+			excluded:
+				"Warning: these items are not kept in versions. A setting in the project folder, made with another program, excludes them. Keep a copy elsewhere:",
+			conflict:
+				"Operation cancelled: first choose which version to keep of the texts changed outside Passage.",
+			saveFailed:
+				"Operation cancelled: these texts, or their details, could not be saved. Fix this first:",
+			errors: {
+				insideRepository:
+					"This project's folder is inside a larger folder whose history is already tracked by another program. To use versions, move the project out of that folder.",
+				repositoryBusy:
+					"Another program started an operation on this project's history and has not finished it. Finish or cancel it in that program, then try again.",
+				locked:
+					"Another program is using this project's history. Wait for it to finish, then try again. If it stopped unexpectedly, try again in ten minutes.",
+				unsupportedRepository:
+					"This project's history was created by another program, in a form Passage cannot use safely. Nothing was changed.",
+				linkedFolder:
+					"A folder or file in this project is a shortcut to another place: it would be missing from versions. Nothing was changed. Replace it with the real folder or file, then try again.",
+				damaged:
+					"Part of this project's history is missing or damaged. Your current texts are not affected.",
+				versionNotFound: "This version or document cannot be found.",
+				bookMissing:
+					"This document's volume is no longer in the project: restore the whole project instead.",
+				notAProject:
+					"This version does not contain a complete Passage project. You can restore its documents one by one.",
+				newerFormat:
+					"This version was created with a newer version of Passage. Update Passage to restore it.",
+				unsafePath:
+					"A file to restore has a name or location this computer does not accept, or goes through a shortcut.",
+				filesChanged:
+					"A file changed during the restoration. It was not replaced.",
+				fileInUse:
+					"A file is held by another program (Word, antivirus, OneDrive…). Close it or wait a moment, then try again.",
+				permissionDenied:
+					"Passage does not have permission to write to the project folder.",
+				diskFull: "There is not enough disk space.",
+				gitUnavailable:
+					"A component of Passage is missing or blocked, perhaps by an antivirus. Reinstall Passage if the problem persists.",
+				noProject: "No project is open in this window.",
+				unknown: "An unexpected error occurred.",
+			},
 		},
 		export: {
 			action: "Export…",

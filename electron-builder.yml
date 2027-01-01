@@ -3,14 +3,30 @@ productName: Passage
 directories:
   buildResources: build
 files:
+  # À donner dès qu'un autre motif ajoute des fichiers, plus bas.
+  - '**/*'
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{biome.json,CHANGELOG.md,CLAUDE.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # Le Git fourni (dugite) pèse plus de 100 Mo, surtout pour des usages réseau.
+  # Seul son programme principal sert : on n'emporte que lui et, sous Windows,
+  # les bibliothèques qu'il charge. Vérifié par scripts/pack-git.cjs.
+  - '!node_modules/dugite/git/**'
+  - node_modules/dugite/git/bin/git
+  - node_modules/dugite/git/cmd/git.exe
+  - node_modules/dugite/git/ucrt64/bin/git.exe
+  - node_modules/dugite/git/ucrt64/bin/{libiconv-2,libintl-8,libpcre2-8-0,zlib1}.dll
+  - node_modules/dugite/git/ucrt64/share/licenses/{gettext-runtime,libiconv,pcre2,zlib}/**
+  - node_modules/dugite/git/LICENSE.txt
 asarUnpack:
   - resources/**
+  # Un programme ne se lance pas depuis l'archive.
+  - node_modules/dugite/git/**
+beforePack: ./scripts/pack-git.cjs
+afterPack: ./scripts/pack-git.cjs
 # Fichier d'entrée des projets (cf. PROJECT_EXTENSION dans src/shared/project.ts).
 # Une icône dédiée peut être ajoutée dans build/ (passage.icns, passage.ico) ;
 # à défaut, celle de l'app est utilisée.

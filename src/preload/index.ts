@@ -12,6 +12,14 @@ import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 import type { UpdateNotice } from "./updater";
+import type {
+	CreateVersionResult,
+	RestoreVersionRequest,
+	RestoreVersionResult,
+	VersionContent,
+	VersionPage,
+	VersionText,
+} from "./versions";
 
 // Custom APIs for renderer
 const api = {
@@ -89,6 +97,26 @@ const api = {
 			): void => callback(progress);
 			ipcRenderer.on("exporter:progress", listener);
 			return () => ipcRenderer.removeListener("exporter:progress", listener);
+		},
+	},
+	versions: {
+		list: (after: string | null): Promise<VersionPage> =>
+			ipcRenderer.invoke("versions:list", after),
+		create: (title: string): Promise<CreateVersionResult> =>
+			ipcRenderer.invoke("versions:create", title),
+		read: (version: string): Promise<VersionContent> =>
+			ipcRenderer.invoke("versions:read", version),
+		readText: (version: string, path: string): Promise<VersionText> =>
+			ipcRenderer.invoke("versions:readText", version, path),
+		restore: (request: RestoreVersionRequest): Promise<RestoreVersionResult> =>
+			ipcRenderer.invoke("versions:restore", request),
+		onOpen: (callback: (view: "create" | "history") => void): (() => void) => {
+			const listener = (
+				_event: Electron.IpcRendererEvent,
+				view: "create" | "history",
+			): void => callback(view);
+			ipcRenderer.on("versions:open", listener);
+			return () => ipcRenderer.removeListener("versions:open", listener);
 		},
 	},
 	updater: {

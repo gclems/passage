@@ -2,6 +2,7 @@ import { lstat, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 import type { DirectoryEntry } from "../preload/project-fs";
+import { entryType } from "./entry-type";
 
 // Créés par l'OS, parfois du seul fait de regarder le dossier.
 const OS_FILES = new Set([".DS_Store", "Thumbs.db"]);
@@ -17,7 +18,7 @@ export async function listDirectory(root: string): Promise<DirectoryEntry[]> {
 			if (OS_FILES.has(entry.name)) continue;
 			const absolute = join(dir, entry.name);
 			const path = relative(root, absolute).split(/[\\/]/).join("/");
-			if (entry.isDirectory()) {
+			if ((await entryType(absolute, entry)).isDirectory()) {
 				entries.push({ path, isDirectory: true, version: "" });
 				await visit(absolute);
 			} else {

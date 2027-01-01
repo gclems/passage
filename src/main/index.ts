@@ -16,6 +16,7 @@ import { setupSpellChecker } from "./spell-checker";
 import { setupTypography } from "./typography";
 import { setupUnsavedChanges } from "./unsaved-changes";
 import { setupUpdater } from "./updater";
+import { setupVersions } from "./versions";
 import { setupWindowState } from "./window-state";
 
 function createWindow(): BrowserWindow {
@@ -86,6 +87,7 @@ app.whenReady().then(async () => {
 	setupProjectFsIpc();
 	setupRecentProjectsIpc();
 	setupExporter();
+	setupVersions();
 	setupUpdater();
 	startProjectOpening(createWindow);
 

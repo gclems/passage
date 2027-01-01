@@ -145,6 +145,22 @@ function buildMenu(): void {
 						]
 					: []),
 				{
+					label: i18n.t("menu.createVersion"),
+					enabled: inProject,
+					click: (_item, window) => {
+						if (window instanceof BrowserWindow)
+							window.webContents.send("versions:open", "create");
+					},
+				},
+				{
+					label: i18n.t("menu.versions"),
+					enabled: inProject,
+					click: (_item, window) => {
+						if (window instanceof BrowserWindow)
+							window.webContents.send("versions:open", "history");
+					},
+				},
+				{
 					label: i18n.t("menu.export"),
 					enabled: inProject,
 					click: (_item, window) => {

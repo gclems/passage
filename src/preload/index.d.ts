@@ -11,6 +11,14 @@ import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 import type { UpdateNotice } from "./updater";
+import type {
+	CreateVersionResult,
+	RestoreVersionRequest,
+	RestoreVersionResult,
+	VersionContent,
+	VersionPage,
+	VersionText,
+} from "./versions";
 
 type Api = {
 	/** Ouvre le sélecteur de dossier, renvoie null si annulé. */
@@ -87,6 +95,24 @@ type Api = {
 		showInFolder: () => void;
 		/** Appelé au fil de l'export. Renvoie la fonction de désabonnement. */
 		onProgress: (callback: (progress: ExportProgress) => void) => () => void;
+	};
+	/**
+	 * Versions du projet ouvert dans la fenêtre, telles que le disque les garde.
+	 * Aucune ne rejette : un échec est un résultat.
+	 */
+	versions: {
+		/** Versions de la plus récente à la plus ancienne. after : dernière version déjà reçue. */
+		list: (after: string | null) => Promise<VersionPage>;
+		/** Garde l'état des fichiers dans une nouvelle version. */
+		create: (title: string) => Promise<CreateVersionResult>;
+		/** Documents d'une version, rangés comme ils l'étaient. */
+		read: (version: string) => Promise<VersionContent>;
+		/** Texte d'un document dans une version. */
+		readText: (version: string, path: string) => Promise<VersionText>;
+		/** Garde l'état actuel dans une version, puis remet celui demandé. */
+		restore: (request: RestoreVersionRequest) => Promise<RestoreVersionResult>;
+		/** Appelé quand les versions sont demandées depuis le menu natif. Renvoie la fonction de désabonnement. */
+		onOpen: (callback: (view: "create" | "history") => void) => () => void;
 	};
 	/** Mise à jour de l'application, cherchée et téléchargée par le main. */
 	updater: {
