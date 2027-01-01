@@ -31,7 +31,7 @@ function Editor() {
 	const { t } = useTranslation();
 
 	const activeDocument = useActiveDocument();
-	const { editor, isDirty, reset } = useDocumentEditor(activeDocument);
+	const { editor, canReset, reset } = useDocumentEditor(activeDocument);
 
 	const save = useSaveDocuments();
 	const hasUnsaved = useHasUnsaved();
@@ -90,7 +90,7 @@ function Editor() {
 						icon={CancelCircleHalfDotIcon}
 						tooltip={t("project.editor.reset")}
 						onClick={reset}
-						isDisabled={!isDirty}
+						isDisabled={!canReset}
 					/>
 				</ToolsGroup>
 				<ToolsGroup>

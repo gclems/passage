@@ -4,7 +4,9 @@ import { ConflictDialog } from "@/routes/project/-components/conflict-dialog";
 import { Editor } from "@/routes/project/-components/editor/editor";
 import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar";
 import { ProjectError } from "@/routes/project/-components/project-error";
+import { RecoveryDialog } from "@/routes/project/-components/recovery-dialog";
 import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
+import { useAutoSave } from "@/routes/project/-hooks/use-auto-save";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
 import { useUnsavedGuard } from "@/routes/project/-hooks/use-unsaved-guard";
@@ -26,6 +28,7 @@ function ProjectWorkspace(): React.JSX.Element {
 	useProjectFs(path);
 	useUnsavedGuard();
 	useExternalChanges();
+	useAutoSave();
 
 	return (
 		<div className="flex h-screen w-full overflow-hidden">
@@ -35,6 +38,7 @@ function ProjectWorkspace(): React.JSX.Element {
 			</main>
 			<ToolBar />
 			<ConflictDialog />
+			<RecoveryDialog />
 		</div>
 	);
 }

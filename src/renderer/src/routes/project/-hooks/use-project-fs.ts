@@ -2,9 +2,9 @@ import { useEffect } from "react";
 
 import { projectFsErrorCode } from "@shared/project-fs-error";
 
+import { closeDocuments } from "@/routes/project/-hooks/save-documents";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useActiveDocumentStore } from "@/stores/active-document";
-import { useOpenDocumentsStore } from "@/stores/open-documents";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 /**
@@ -38,7 +38,7 @@ export function useProjectFs(projectFile: string): void {
 			reset();
 			useActiveBookStore.getState().reset();
 			useActiveDocumentStore.getState().reset();
-			useOpenDocumentsStore.getState().reset();
+			closeDocuments();
 		};
 	}, [projectFile]);
 }

@@ -29,6 +29,7 @@ import {
 } from "electron";
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
+import { listDrafts, removeDraft, writeDraft } from "./drafts";
 import { addRecentProject } from "./recent-projects";
 import { TEMP_SUFFIX, writeAtomic } from "./write-atomic";
 
@@ -260,6 +261,14 @@ export function setupProjectFsIpc(): void {
 		await mkdir(dirname(target), { recursive: true });
 		await rename(source, target);
 	});
+	handle("projectFs:listDrafts", (event) => listDrafts(rootOf(event.sender)));
+	handle("projectFs:writeDraft", (event, id: unknown, content: unknown) => {
+		if (typeof content !== "string") throw new ProjectFsError("invalidContent");
+		return writeDraft(rootOf(event.sender), id, content);
+	});
+	handle("projectFs:removeDraft", (event, id: unknown) =>
+		removeDraft(rootOf(event.sender), id),
+	);
 	// Corbeille de l'OS plutôt que suppression définitive : rien n'est perdu.
 	handle("projectFs:delete", (event, path: unknown) =>
 		shell.trashItem(resolveInRoot(event.sender, path)),

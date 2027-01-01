@@ -6,5 +6,8 @@ export type FsNode =
 	| { kind: "file"; name: string; path: string }
 	| { kind: "directory"; name: string; path: string; children: FsNode[] };
 
+/** Brouillon de reprise (.passage/recovery/<id>.json), contenu non vérifié. */
+export type DraftFile = { id: string; content: string };
+
 /** Dossier racine du projet. */
 export type FsRoot = Extract<FsNode, { kind: "directory" }>;

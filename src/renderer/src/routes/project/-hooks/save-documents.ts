@@ -6,6 +6,12 @@ import {
 } from "@shared/markdown";
 import type { Node } from "@tiptap/pm/model";
 
+import {
+	removeAllDrafts,
+	removeDraft,
+	resetDrafts,
+	writeDraft,
+} from "@/routes/project/-hooks/drafts";
 import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
 
 // Une opération à la fois : deux écritures croisées du même fichier pourraient
@@ -13,7 +19,14 @@ import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
 // prendrait pour un changement extérieur.
 let queue: Promise<unknown> = Promise.resolve();
 
-function enqueue<T>(task: () => Promise<T>): Promise<T> {
+// Documents dont le dernier enregistrement a échoué.
+const failing = new Set<string>();
+
+// Corps du disque déjà reconnu comme identique à un contenu enregistré : évite
+// de tout réanalyser à chaque enregistrement automatique.
+const knownBodies = new WeakMap<Node, string>();
+
+export function enqueue<T>(task: () => Promise<T>): Promise<T> {
 	const result = queue.then(task);
 	queue = result.catch(() => undefined);
 	return result;
@@ -22,6 +35,8 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 export type SaveResult = {
 	/** Chemins des documents qui n'ont pas pu être écrits. */
 	failed: string[];
+	/** Ceux de failed dont l'enregistrement précédent n'avait pas échoué. */
+	newlyFailed: string[];
 	/** Chemins des documents changés sur le disque, à trancher d'abord. */
 	conflicts: string[];
 };
@@ -35,8 +50,32 @@ export function saveDocuments(): Promise<SaveResult> {
 }
 
 /**
- * Cherche les documents modifiés dont le fichier a aussi changé sur le disque,
- * et les signale dans useOpenDocumentsStore.
+ * Comme saveDocuments, sans reposer la question d'un conflit que l'utilisateur
+ * a remis à plus tard.
+ */
+export function autoSaveDocuments(): Promise<SaveResult> {
+	return enqueue(() => savePaths(unsavedPaths(), true));
+}
+
+/** Abandonne les modifications non enregistrées, avant de quitter le projet. */
+export function discardDocuments(): Promise<void> {
+	return enqueue(async () => {
+		// Vidé d'abord : plus rien ne peut être enregistré ni copié ensuite.
+		useOpenDocumentsStore.getState().reset();
+		await removeAllDrafts();
+	});
+}
+
+/** Oublie les documents du projet qu'on ferme, sans toucher au disque. */
+export function closeDocuments(): void {
+	useOpenDocumentsStore.getState().reset();
+	resetDrafts();
+	failing.clear();
+}
+
+/**
+ * Relit les documents ouverts : recharge ceux qui ne sont pas modifiés, et
+ * signale dans useOpenDocumentsStore les conflits des autres.
  */
 export function checkExternalChanges(): Promise<void> {
 	return enqueue(async () => {
@@ -46,17 +85,22 @@ export function checkExternalChanges(): Promise<void> {
 		for (const path of Object.keys(conflicts)) {
 			if (!unsaved.includes(path)) setConflict(path, null);
 		}
+		const { documents } = useOpenDocumentsStore.getState();
 		await Promise.all(
-			unsaved.map(async (path) => {
+			Object.keys(documents).map(async (path) => {
 				try {
 					const content = await window.api.projectFs.readFile(path);
-					detectConflict(path, parseMarkdown(content).body);
+					const { body } = parseMarkdown(content);
+					// Lu dans la file : aucune de nos écritures n'est en cours, et
+					// body ne peut pas être plus ancien que le contenu enregistré.
+					if (!detectConflict(path, body)) reloadIfClean(path, body);
 				} catch (error) {
 					// Fichier supprimé ou illisible : l'enregistrement le signalera.
 					console.error(error);
 				}
 			}),
 		);
+		await syncDrafts();
 	});
 }
 
@@ -68,8 +112,9 @@ export function takeDiskVersion(path: string): void {
 	const conflict = conflicts[path];
 	if (!document || !conflict) return;
 	const doc = toNode(conflict.body, document.doc);
-	setDocument(path, { doc, saved: doc });
+	setDocument(path, { doc, saved: doc, opened: doc });
 	setConflict(path, null);
+	enqueue(syncDrafts);
 }
 
 /**
@@ -89,7 +134,7 @@ export function keepEditorVersion(path: string): Promise<SaveResult> {
 	return enqueue(() => savePaths([path]));
 }
 
-/** Laisse un conflit en suspens, jusqu'au prochain enregistrement. */
+/** Laisse un conflit en suspens, jusqu'au prochain enregistrement explicite. */
 export function postponeConflict(path: string): void {
 	const { conflicts, setConflict } = useOpenDocumentsStore.getState();
 	const conflict = conflicts[path];
@@ -102,46 +147,58 @@ function unsavedPaths(): string[] {
 		.map(([path]) => path);
 }
 
-async function savePaths(paths: string[]): Promise<SaveResult> {
-	const result: SaveResult = { failed: [], conflicts: [] };
+async function savePaths(paths: string[], isAuto = false): Promise<SaveResult> {
+	const result: SaveResult = { failed: [], newlyFailed: [], conflicts: [] };
 	await Promise.all(
 		paths.map(async (path) => {
 			try {
-				if (!(await saveDocument(path))) result.conflicts.push(path);
+				if (!(await saveDocument(path, isAuto))) result.conflicts.push(path);
+				failing.delete(path);
 			} catch (error) {
 				console.error(error);
 				result.failed.push(path);
+				if (!failing.has(path)) result.newlyFailed.push(path);
+				failing.add(path);
 			}
 		}),
 	);
+	await syncDrafts();
 	return result;
 }
 
 /** false si le fichier a changé sur le disque : rien n'est alors écrit. */
-async function saveDocument(path: string): Promise<boolean> {
+async function saveDocument(path: string, isAuto: boolean): Promise<boolean> {
 	// Front matter relu sur le disque : il a pu changer depuis l'ouverture.
-	const { meta, body } = parseMarkdown(
-		await window.api.projectFs.readFile(path),
-	);
+	const content = await window.api.projectFs.readFile(path);
+	const { meta, body } = parseMarkdown(content);
 	if (detectConflict(path, body)) {
-		// On veut enregistrer : la question ne peut plus attendre.
-		useOpenDocumentsStore
-			.getState()
-			.setConflict(path, { body, postponed: false });
+		// On demande à enregistrer : la question ne peut plus attendre.
+		if (!isAuto) {
+			useOpenDocumentsStore
+				.getState()
+				.setConflict(path, { body, postponed: false });
+		}
 		return false;
 	}
 
 	// Lu après l'attente, pour le contenu le plus récent. Absent si le projet
 	// a été fermé entre-temps : ne surtout pas écrire dans le suivant.
+	// Plus modifié (annulation) : rien à écrire, et le fichier a pu changer.
 	const document = useOpenDocumentsStore.getState().documents[path];
-	if (!document) return true;
+	if (!document || !isUnsaved(document)) return true;
 
-	await window.api.projectFs.writeFile(
-		path,
-		stringifyMarkdown({ meta, body: docToMarkdown(document.doc.toJSON()) }),
-	);
+	const written = stringifyMarkdown({
+		meta,
+		body: docToMarkdown(document.doc.toJSON()),
+	});
+	// Identique si on n'a saisi qu'une espace en fin de paragraphe, par exemple.
+	if (written !== content) {
+		await window.api.projectFs.writeFile(path, written);
+	}
+	knownBodies.set(document.doc, parseMarkdown(written).body);
 	// Une saisie pendant l'écriture laisse le document modifié.
 	useOpenDocumentsStore.getState().setSaved(path, document.doc);
+	await removeDraft(path);
 	return true;
 }
 
@@ -160,13 +217,12 @@ function detectConflict(path: string, body: string): boolean {
 
 	// Comparés sous leur forme écrite : une autre mise en forme du même texte
 	// n'est pas un changement.
-	const disk = docToMarkdown(markdownToDoc(body));
-	if (disk === docToMarkdown(document.saved.toJSON())) {
+	if (isSameBody(document.saved, body)) {
 		setConflict(path, null);
 		return false;
 	}
 	// Le même changement a été fait des deux côtés : rien à trancher.
-	if (disk === docToMarkdown(document.doc.toJSON())) {
+	if (isSameBody(document.doc, body)) {
 		setSaved(path, document.doc);
 		setConflict(path, null);
 		return false;
@@ -177,6 +233,44 @@ function detectConflict(path: string, body: string): boolean {
 		setConflict(path, { body, postponed: false });
 	}
 	return true;
+}
+
+/** Recharge un document non modifié dont le fichier a changé. */
+function reloadIfClean(path: string, body: string): void {
+	const { documents, setDocument } = useOpenDocumentsStore.getState();
+	const document = documents[path];
+	if (!document || isUnsaved(document)) return;
+	if (isSameBody(document.saved, body)) return;
+	const doc = toNode(body, document.doc);
+	setDocument(path, { doc, saved: doc, opened: doc });
+}
+
+/** true si le corps lu sur le disque est la forme écrite du contenu donné. */
+function isSameBody(node: Node, body: string): boolean {
+	if (knownBodies.get(node) === body) return true;
+	const same =
+		docToMarkdown(markdownToDoc(body)) === docToMarkdown(node.toJSON());
+	if (same) knownBodies.set(node, body);
+	return same;
+}
+
+/**
+ * Copie dans un brouillon ce qui ne peut pas être écrit dans son fichier, et
+ * supprime les brouillons des documents qui ne sont plus modifiés. Un nouvel
+ * échec de ceux-ci sera de nouveau signalé.
+ */
+async function syncDrafts(): Promise<void> {
+	const { documents, conflicts } = useOpenDocumentsStore.getState();
+	await Promise.all(
+		Object.entries(documents).map(async ([path, document]) => {
+			if (!isUnsaved(document)) {
+				failing.delete(path);
+				await removeDraft(path);
+			} else if (conflicts[path] || failing.has(path)) {
+				await writeDraft(path, document);
+			}
+		}),
+	);
 }
 
 /** Corps Markdown vers un nœud du même schéma que celui donné. */

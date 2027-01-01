@@ -85,11 +85,26 @@ export const en = {
 			keepHint: "The file will be overwritten with your text.",
 			later: "Decide later",
 		},
+		recovery: {
+			title: "Recover unsaved text?",
+			description:
+				"Passage stopped before it could save these documents to their files:",
+			missing: "(file is gone, it will be recreated)",
+			restore: "Restore",
+			restoreHint:
+				"The text is put back in the editor. If a file has changed since, you will choose which version to keep.",
+			ignore: "Ignore",
+			ignoreHint: "This unsaved text will be permanently deleted.",
+			later: "Decide later",
+			restoreFailed: "Unable to restore: {{files}}",
+			restoreSkipped:
+				"Another unsaved text is kept for the next time the project is opened: {{files}}",
+		},
 		editor: {
 			metadata: "Metadata",
 			save: "Save all",
 			saveFailed: "Unable to save: {{files}}",
-			reset: "Reset",
+			reset: "Revert to the text from the start of this session",
 			alignLeft: "Align left",
 			alignCenter: "Align center",
 			alignRight: "Align right",

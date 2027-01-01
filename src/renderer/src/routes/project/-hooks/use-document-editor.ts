@@ -1,16 +1,19 @@
 import { useEffect } from "react";
 
-import { docToMarkdown, markdownToDoc } from "@shared/markdown";
+import { markdownToDoc } from "@shared/markdown";
 import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
-import { takeDiskVersion } from "@/routes/project/-hooks/save-documents";
+import {
+	checkExternalChanges,
+	takeDiskVersion,
+} from "@/routes/project/-hooks/save-documents";
 import type { ActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import {
 	adoptNode,
-	isUnsaved,
-	useIsUnsaved,
+	attachDocument,
+	useIsChangedSinceOpening,
 	useOpenDocumentsStore,
 } from "@/stores/open-documents";
 
@@ -49,72 +52,61 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 	);
 
 	const path = document?.path;
-	const isDirty = useIsUnsaved(path);
+	const canReset = useIsChangedSinceOpening(path);
 
 	useEffect(() => {
 		// Au changement de document, useEditor a déjà détruit l'éditeur
 		// précédent, encore reçu ici jusqu'au rendu suivant.
 		if (editor.isDestroyed || path === undefined) return;
-		const { documents, setDocument } = useOpenDocumentsStore.getState();
-		const { doc } = editor.state;
-		const previous = documents[path];
-		setDocument(path, {
-			doc,
-			saved:
-				previous && isUnsaved(previous)
-					? adoptNode(previous.saved, editor.schema)
-					: doc,
-		});
+		const doc = attachDocument(path, editor.state.doc);
+		if (!doc.eq(editor.state.doc)) {
+			// Hors historique : c'est le contenu de départ de cet éditeur.
+			editor
+				.chain()
+				.setMeta("addToHistory", false)
+				.setContent(doc.toJSON(), { emitUpdate: false })
+				.run();
+		}
+		// Le fichier a pu changer sans qu'on le sache depuis sa lecture.
+		checkExternalChanges();
 	}, [editor, path]);
 
-	// Le document est relu à chaque changement sur le disque, y compris après
-	// notre propre enregistrement : on ne recharge que si le contenu diffère
-	// et qu'aucune modification en cours ne serait écrasée. Ne dépend pas du
-	// contenu enregistré : juste après une écriture, body est encore l'ancien.
-	const body = document?.body;
-	useEffect(() => {
-		if (editor.isDestroyed || path === undefined || body === undefined) return;
-		const { documents, setDocument } = useOpenDocumentsStore.getState();
-		const current = documents[path];
-		if (!current || isUnsaved(current)) return;
-		const diskDoc = editor.schema.nodeFromJSON(markdownToDoc(body));
-		// Comparé sous sa forme écrite : l'enregistrement retire par exemple une
-		// espace en fin de paragraphe, à garder ici si on est en train d'écrire.
-		const written = markdownToDoc(docToMarkdown(current.saved.toJSON()));
-		if (diskDoc.eq(editor.schema.nodeFromJSON(written))) return;
-		editor.commands.setContent(diskDoc.toJSON(), { emitUpdate: false });
-		setDocument(path, { doc: editor.state.doc, saved: editor.state.doc });
-	}, [editor, path, body]);
-
-	// Contenu remplacé hors de l'éditeur : version du disque choisie à la suite
-	// d'un conflit. Passe par l'historique, pour pouvoir annuler ce choix.
+	// Contenu remplacé hors de l'éditeur : changement extérieur rechargé, conflit
+	// tranché, brouillon restauré. Passe par l'historique, pour pouvoir annuler ce choix.
 	useEffect(() => {
 		if (path === undefined) return;
 		return useOpenDocumentsStore.subscribe(({ documents }) => {
-			const doc = documents[path]?.doc;
-			if (!doc || editor.isDestroyed || doc.eq(editor.state.doc)) return;
+			const current = documents[path]?.doc;
+			if (!current || editor.isDestroyed) return;
+			const doc = adoptNode(current, editor.schema);
+			if (doc.eq(editor.state.doc)) return;
 			editor.commands.setContent(doc.toJSON(), { emitUpdate: false });
 		});
 	}, [editor, path]);
 
+	/** Revient au texte d'ouverture, enregistré ensuite comme une saisie. */
 	function reset() {
 		if (editor.isDestroyed || path === undefined) return;
-		// Conflit laissé en suspens : le contenu de départ n'est plus sur le disque.
-		if (useOpenDocumentsStore.getState().conflicts[path]) {
+		const { documents, conflicts } = useOpenDocumentsStore.getState();
+		const current = documents[path];
+		if (!current) return;
+		// Conflit en suspens et plus rien à garder de notre côté : comme tout
+		// document non modifié, celui-ci suit le disque.
+		if (conflicts[path] && current.opened.eq(current.saved)) {
 			takeDiskVersion(path);
 			return;
 		}
-		const current = useOpenDocumentsStore.getState().documents[path];
-		if (current) editor.commands.setContent(current.saved.toJSON());
+		editor.commands.setContent(current.opened.toJSON());
 	}
 
-	return { editor, isDirty, reset };
+	return { editor, canReset, reset };
 }
 
-/** Contenu de départ : les modifications non enregistrées, sinon le disque. */
+/**
+ * Contenu de départ. Un document déjà ouvert reprend celui du store, tenu à
+ * jour : body a pu être lu juste avant la fin d'un enregistrement.
+ */
 function initialContent({ path, body }: ActiveDocument) {
 	const current = useOpenDocumentsStore.getState().documents[path];
-	return current && isUnsaved(current)
-		? current.doc.toJSON()
-		: markdownToDoc(body);
+	return current ? current.doc.toJSON() : markdownToDoc(body);
 }

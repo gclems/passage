@@ -6,7 +6,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
-import type { FsRoot } from "./project-fs";
+import type { DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 
@@ -53,6 +53,12 @@ type Api = {
 		rename: (from: string, to: string) => Promise<void>;
 		/** Envoie un fichier ou dossier à la corbeille de l'OS. */
 		delete: (path: string) => Promise<void>;
+		/** Brouillons de reprise laissés dans le projet, contenu à valider. */
+		listDrafts: () => Promise<DraftFile[]>;
+		/** Crée ou remplace un brouillon de reprise. */
+		writeDraft: (id: string, content: string) => Promise<void>;
+		/** Supprime définitivement un brouillon de reprise. */
+		removeDraft: (id: string) => Promise<void>;
 		/** Appelé avec l'arborescence à chaque changement sur le disque (Passage ou externe). Renvoie la fonction de désabonnement. */
 		onChange: (callback: (tree: FsRoot) => void) => () => void;
 	};
