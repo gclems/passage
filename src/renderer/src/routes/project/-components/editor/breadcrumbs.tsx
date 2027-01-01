@@ -1,7 +1,10 @@
 import { useCallback } from "react";
 
 import { MANUSCRIPT_FILE, NOTE_CATEGORY_FILE } from "@shared/project";
-import { parseConfigTitle } from "@shared/project-config";
+import {
+	parseConfigTitle,
+	parseNoteCategoryTitle,
+} from "@shared/project-config";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
 import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
@@ -20,18 +23,21 @@ type Crumb = {
 };
 
 // Fichiers YAML qui peuvent donner son titre à un dossier, par priorité.
-const DIRECTORY_TITLE_FILES = [NOTE_CATEGORY_FILE, MANUSCRIPT_FILE];
+const DIRECTORY_TITLE_FILES = [
+	{ name: NOTE_CATEGORY_FILE, parseTitle: parseNoteCategoryTitle },
+	{ name: MANUSCRIPT_FILE, parseTitle: parseConfigTitle },
+];
 
-/** Titre d'un dossier : la clé title du premier de ses fichiers qui en a une. */
+/** Titre d'un dossier : celui du premier de ses fichiers qui en a un. */
 async function readDirectoryTitle(dir: FsRoot): Promise<string> {
-	for (const name of DIRECTORY_TITLE_FILES) {
+	for (const { name, parseTitle } of DIRECTORY_TITLE_FILES) {
 		// L'arbre dit si le fichier existe : pas de lecture vouée à l'échec.
 		const exists = dir.children.some(
 			(child) => child.kind === "file" && child.name === name,
 		);
 		if (!exists) continue;
 		try {
-			const title = parseConfigTitle(
+			const title = parseTitle(
 				await window.api.projectFs.readFile(`${dir.path}/${name}`),
 			);
 			if (title) return title;

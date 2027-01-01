@@ -1,4 +1,6 @@
 title: ${title}
-structuration:
-  - chapter1.md:
-      - scene1.md
+story:
+  - id: chapter1
+    children:
+      - id: scene1
+trash: []

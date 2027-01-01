@@ -1,9 +1,19 @@
-import type { Nodes, Parents, Root } from "mdast";
+import type { Nodes, Paragraph, Parents, PhrasingContent, Root } from "mdast";
 
+import { NOTE_CALL, NOTE_DEFINITION } from "./pandoc-syntax";
 import { markdownProcessor } from "./processor";
 import type { PmMark, PmNode } from "./prosemirror";
 
 const LINE_BREAK = /[ \t]*(?:\r\n|\r|\n)[ \t]*/g;
+
+const NEXT_NOTE = new RegExp(
+	`[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*(?=${NOTE_CALL}:)`,
+	"u",
+);
+
+// Paragraphe fait de définitions de liens (« [a]: https://… »), hors schéma.
+const LINK_DEFINITIONS =
+	/^(?:\[(?!\^)[^[\]\r\n]+\]:[ \t]*\S+(?:[ \t]+["'(].*)?[ \t]*(?:\r?\n|$))+$/;
 
 type Context = {
 	/** Source Markdown, pour recopier telle quelle une syntaxe non gérée. */
@@ -20,9 +30,20 @@ type InlineHandler = (
 // Une entrée par type mdast pris en charge (SPEC §6.1). Ajouter une syntaxe
 // revient à ajouter son handler ici et son inverse dans from-doc.ts.
 const blockHandlers: Partial<Record<Nodes["type"], BlockHandler>> = {
-	paragraph: (node, context) => [
-		{ type: "paragraph", content: inlines(node as Parents, [], context) },
-	],
+	paragraph: (node, context) => {
+		const source = raw(node, context);
+		if (LINK_DEFINITIONS.test(source)) {
+			return [{ type: "paragraph", content: rawLines(source) }];
+		}
+		const { children } = node as Paragraph;
+		const parts = NOTE_DEFINITION.test(source)
+			? splitNotes(children)
+			: [children];
+		return parts.map((children) => ({
+			type: "paragraph",
+			content: inlines({ type: "paragraph", children }, [], context),
+		}));
+	},
 	blockquote: (node, context) => [
 		{ type: "blockquote", content: blocks(node as Parents, context) },
 	],
@@ -57,6 +78,21 @@ function blocks(parent: Parents, context: Context): PmNode[] {
 	});
 	// Le schéma exige au moins un bloc dans le document et les citations.
 	return content.length > 0 ? content : [{ type: "paragraph" }];
+}
+
+/** Définitions de notes qui se suivent sans ligne vide : une par paragraphe. */
+function splitNotes(children: PhrasingContent[]): PhrasingContent[][] {
+	const parts: PhrasingContent[][] = [[]];
+	for (const child of children) {
+		if (child.type !== "text") {
+			parts.at(-1)?.push(child);
+			continue;
+		}
+		const [first, ...others] = child.value.split(NEXT_NOTE);
+		parts.at(-1)?.push({ ...child, value: first });
+		for (const value of others) parts.push([{ ...child, value }]);
+	}
+	return parts;
 }
 
 function inlines(parent: Parents, marks: PmMark[], context: Context): PmNode[] {

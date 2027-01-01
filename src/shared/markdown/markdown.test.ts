@@ -43,6 +43,9 @@ describe("découpage en phrases", () => {
 		[["Fin.\u00A0Suite insécable."]],
 		[["Je… je ne sais pas."]],
 		[["Fin.", "Élodie partit.", "À demain."]],
+		[["Il vit [M. X. Elle. Lui]{ref=chars.x}.", "Fin."]],
+		[["Fin.[^1]", "[Viens !]{.smallcaps}", "Bon."]],
+		[["Fin. [^1]: une note."]],
 	])("%j", (sentences) => {
 		expect(split(sentences.join(" "))).toEqual(sentences);
 	});
@@ -71,6 +74,28 @@ describe("Markdown canonique", () => {
 		["citation", "> Il pleut.\n> Elle sort.\n>\n> Fin.\n"],
 		["typographie", "«\u00A0Quoi\u202F?\u00A0» — oui…\n"],
 		["phrase qui ressemble à une liste", "Il dit. - Non.\nBon. 1. oui.\n"],
+		[
+			"références",
+			"[Alice]{ref=chars.alice alias=mother-nickname} sort.\n[La fille]{ref=chars.alice}, dit-il.\n",
+		],
+		[
+			"référence à un identifiant avec souligné",
+			"[A]{ref=chars.a_b alias=c_d}\n",
+		],
+		["valeur entre guillemets", '[A]{ref=chars.a alias="nom court"}\n'],
+		["petites capitales", "Au [xix]{.smallcaps}e siècle.\n"],
+		["phrases dans un span", "Oui [Un. Deux. Trois]{.smallcaps}.\nFin.\n"],
+		[
+			"span et mises en forme",
+			"[*Alice* \\* **B**]{ref=chars.alice} et *[xix]{.smallcaps}*, **[^1]**.\n",
+		],
+		["crochets dans un span", "[a [b] [c]{.smallcaps} d]{ref=chars.a}\n"],
+		["saut de ligne dans un span", "[a\\\nb]{.smallcaps}\n"],
+		[
+			"notes",
+			"Viens ![^1]\nNon.[^note-2]\nFin[^1][^3].\n\n[^1]: Mot\n\n[^note-2]: Une *note*.\nDeux phrases, [A]{ref=chars.a}.\n\n[^3]: a\\*b\n",
+		],
+		["note et définition dans une citation", "> Oui[^1].\n>\n> [^1]: Mot\n"],
 	])("%s : relu et réécrit à l'identique", (_name, markdown) => {
 		expect(docToMarkdown(markdownToDoc(markdown))).toBe(markdown);
 	});
@@ -114,6 +139,52 @@ describe("Markdown canonique", () => {
 		expect(docToMarkdown(markdownToDoc(once))).toBe(once);
 	});
 
+	it.each([
+		"[sic]",
+		"[sic] [^1]",
+		"[sic][^1]",
+		"[sic]: mot",
+		"[a](b)",
+		"[^1](b)",
+		"![a]",
+		"[a [b]{.smallcaps}",
+		"[a] {.smallcaps}",
+		"[a]{*b*}",
+		"[a]{}",
+		"[a]{ref=_b_}",
+		"[^ 1]",
+		"\\[^1]",
+		"\\[a]{.smallcaps}",
+		"[^1]: a [^2]: b",
+		"[^1]: Fin. [^2]: b",
+	])("garde le texte tapé %j", (value) => {
+		const typed = doc(p(text(value)));
+		expect(markdownToDoc(docToMarkdown(typed))).toEqual(typed);
+	});
+
+	it("échappe les crochets qui ne sont pas de la syntaxe", () => {
+		expect(docToMarkdown(doc(p(text("Il a [sic] dit."))))).toBe(
+			"Il a \\[sic] dit.\n",
+		);
+	});
+
+	it("sépare des définitions de notes collées", () => {
+		expect(docToMarkdown(markdownToDoc("[^1]: mot\n[^2]: *autre*\n"))).toBe(
+			"[^1]: mot\n\n[^2]: *autre*\n",
+		);
+	});
+
+	it("garde une mise en forme après une ligne qui ressemble à un lien", () => {
+		expect(markdownToDoc("*a*\n[b]: c\n")).toEqual(
+			doc(p(text("a", "italic"), text(" [b]: c"))),
+		);
+	});
+
+	it("garde le texte d'une définition de lien", () => {
+		const source = "[a]: https://a.fr/_b_";
+		expect(markdownToDoc(`${source}\n`)).toEqual(doc(p(text(source))));
+	});
+
 	it("lit les fins de ligne Windows", () => {
 		expect(markdownToDoc("Un.\r\nDeux.\r\n")).toEqual(
 			doc(p(text("Un. Deux."))),
@@ -131,7 +202,7 @@ describe("aller-retour sur des documents aléatoires", () => {
 		};
 	}
 	const WORDS =
-		"Il|pleut|M.|Dr.|fin.|quoi !|« Viens ! »|— oui|l'|été|1. |- |#|>|*|_|[a]|&amp;|<b>|\\|`x`|===|+|…|\u00A0| |  |É.|(non.)|!|https://a.fr".split(
+		"Il|pleut|M.|Dr.|fin.|quoi !|« Viens ! »|— oui|l'|été|1. |- |#|>|*|_|[a]|&amp;|<b>|\\|`x`|===|+|…|\u00A0| |  |É.|(non.)|!|https://a.fr|[a]{.smallcaps}|[Alice]{ref=chars.a_b alias=c}|[^1]|[^1]:|[|]|]{.smallcaps}|{.b}|(a)|-".split(
 			"|",
 		);
 	const MARKS = [[], [], [], ["bold"], ["italic"], ["bold", "italic"]];

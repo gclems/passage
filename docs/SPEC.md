@@ -1,6 +1,6 @@
 # Passage — Spécification du format de projet (v0.1, brouillon)
 
-> Statut : brouillon de travail, 2026-10-01. Ce document fixe le format des fichiers d'un projet Passage et récapitule les décisions techniques. Tout ce qui n'est pas ici est hors périmètre ou ouvert (cf. §11).
+> Statut : brouillon de travail, mis à jour le 2027-01-01. Ce document fixe le format des fichiers d'un projet Passage et récapitule les décisions techniques. Ce qui n'est pas encore implémenté est marqué **Proposition**. Tout ce qui n'est pas ici est hors périmètre ou ouvert (cf. §11).
 
 ## 1. Vision et principes
 
@@ -33,39 +33,50 @@ Principes directeurs :
 ## 3. Arborescence d'un projet
 
 ```
-mon-roman/
-├── project.yaml            # métadonnées du projet et configuration
-├── manuscript.yaml         # structure et ordre du manuscrit (uniquement)
-├── manuscript/             # documents du manuscrit, à plat
-│   ├── k3f9a2c1.md
-│   ├── p8d1c4e7.md
-│   └── …
-├── entities/               # entités référençables, un dossier par type
+Mon roman/
+├── Mon roman.passage       # fichier d'entrée : métadonnées du projet (YAML)
+├── books/                  # un dossier par tome
+│   └── book1/
+│       ├── manuscript.yaml # titre, structure et ordre du tome
+│       ├── k3f9a2c1.md     # documents du tome, à plat
+│       └── p8d1c4e7.md
+├── notes/                  # un dossier par catégorie
 │   ├── characters/
-│   │   └── alice.yaml
+│   │   ├── config.yaml     # titre de la catégorie
+│   │   └── main-character.md
 │   └── places/
-│       └── manoir.yaml
-├── assets/                 # images et binaires (Git LFS)
-├── .passage/               # état local de l'application (non versionné)
-├── .gitattributes
-└── .gitignore
+│       └── config.yaml
+└── .passage/               # état local de l'application (non versionné)
 ```
 
 - Tous les fichiers texte : **UTF-8 sans BOM, fins de ligne LF, une ligne vide finale**.
-- `.passage/` est dans `.gitignore` (caches, index, préférences locales d'affichage).
+- `.passage/` contient son propre `.gitignore`, qui l'exclut en entier de Git.
 - `.passage/recovery/` : textes modifiés que l'application n'a pas pu écrire dans leur fichier (conflit en suspens, échec d'écriture), un fichier JSON par document, proposés à la prochaine ouverture du projet.
-- `.gitattributes` minimal :
+- L'application n'écrit rien dans un projet du seul fait de l'ouvrir : un ancien format lisible (§5.2, §7) n'est converti que lorsqu'un fichier doit être modifié.
+- **Proposition** : un dossier `assets/` pour les images et binaires (Git LFS), un `.gitignore` et ce `.gitattributes` minimal à la racine :
   ```
-  *.md    text eol=lf
-  *.yaml  text eol=lf
+  *.md      text eol=lf
+  *.yaml    text eol=lf
+  *.passage text eol=lf
   assets/** filter=lfs diff=lfs merge=lfs -text
   ```
 
-## 4. `project.yaml`
+## 4. Fichier d'entrée : `<nom du projet>.passage`
+
+Un fichier YAML à la racine du projet. C'est lui qu'on ouvre ; son dossier est la racine du projet, et son nom n'a pas de signification particulière.
 
 ```yaml
-passage: 1 # version du format (obligatoire)
+format: 1 # version du format
 title: A tale of melted ice and cold fire
+books: # tomes dans l'ordre, par nom de dossier dans books/
+  - book1
+```
+
+- `format` permet de migrer le format plus tard. L'application refuse d'ouvrir une version supérieure à celle qu'elle connaît, avant toute écriture. Absente ou invalide, la version n'empêche pas l'ouverture.
+- `title` est le titre du projet ; chaque tome a le sien dans son `manuscript.yaml`.
+- **Proposition** (aucune de ces clés n'est lue aujourd'hui) :
+
+```yaml
 subtitle: null
 authors:
   - Clément Grihon
@@ -77,24 +88,17 @@ statuses: # statuts disponibles pour les documents
   - draft
   - revised
   - final
-entityTypes:
-  - id: chars # préfixe utilisé dans les références
-    folder: entities/characters
-    label: Personnages
-  - id: places
-    folder: entities/places
-    label: Lieux
 ```
-
-- `passage` permet de migrer le format plus tard ; l'application refuse d'ouvrir une version supérieure à celle qu'elle connaît.
-- Le titre et le résumé du livre vivent ici, **pas** dans `manuscript.yaml`.
 
 ## 5. Manuscrit
 
-### 5.1 Documents : `manuscript/<id>.md`
+Chaque tome a son dossier `books/<tome>/`, listé dans la clé `books` du fichier `.passage`.
 
-- Tous les documents du manuscrit sont **à plat** dans `manuscript/`, quel que soit leur niveau (partie, chapitre, scène).
-- Nom de fichier = **identifiant neutre et immuable** : 8 caractères `[a-z0-9]` aléatoires (ex. `s7b2e1f0.md`). Le nom ne porte ni ordre ni titre : déplacer ou renommer une scène ne renomme jamais le fichier.
+### 5.1 Documents : `books/<tome>/<id>.md`
+
+- Tous les documents d'un tome sont **à plat** dans son dossier, quel que soit leur niveau (partie, chapitre, scène).
+- Nom de fichier = **identifiant neutre et immuable** : 8 caractères `[a-z0-9]` aléatoires (ex. `s7b2e1f0.md`), jamais un nombre pour YAML (`12345678`, `1234e567`). Il n'est pas répété dans l'en-tête. Le nom ne porte ni ordre ni titre : déplacer ou renommer une scène ne renomme jamais le fichier.
+- Un nom lisible (`chapter1.md`, projets plus anciens) est un identifiant comme un autre : `chapter1`. Le fichier n'est pas renommé. Sont refusés les chemins (`/`, `\`, `..`), les noms commençant par un point ou bordés d'espaces et les caractères de contrôle.
 - Tout document peut avoir du texte **et** des enfants (comme Scrivener).
 
 Frontmatter :
@@ -117,18 +121,21 @@ Alice ferma la porte à clef.
 | --------- | ----------- | --------------------------------------------- |
 | `title`   | oui         | Titre affiché dans l'arborescence.            |
 | `type`    | oui         | `part`, `chapter`, `scene` ou `text` (libre). |
-| `status`  | non         | Une valeur de `project.yaml > statuses`.      |
+| `status`  | non         | Une valeur de `statuses` (§4).                |
 | `pov`     | non         | Référence d'entité (`<type>.<id>`).           |
 | `summary` | non         | Résumé (vue « fiches »).                      |
 | `labels`  | non         | Liste de chaînes.                             |
+
+Aujourd'hui, l'application ne lit que `title` et `type` (`part`, `chapter`, `scene`) ; les autres champs sont des **propositions**, conservées telles quelles à l'enregistrement. Un document sans `title` est affiché sous le nom de son fichier.
 
 Les dates de création/modification ne sont **pas** stockées : Git les fournit.
 
 ### 5.2 Structure : `manuscript.yaml`
 
-Ne contient **que** l'ordre et l'imbrication, une entrée par ligne, pour des diffs lisibles et des fusions faciles.
+`books/<tome>/manuscript.yaml` ne contient **que** le titre du tome, l'ordre et l'imbrication, une entrée par ligne, pour des diffs lisibles et des fusions faciles.
 
 ```yaml
+title: Tome 1
 story:
   - id: a1b2c3d4 # Intro
   - id: k3f9a2c1 # Partie 1
@@ -143,17 +150,20 @@ trash:
 
 Règles :
 
-- Chaque `id` correspond à `manuscript/<id>.md` et apparaît **une seule fois** (dans `story` ou `trash`).
+- Clés dans cet ordre : `title`, `story`, `trash`, puis les clés inconnues de l'application, qu'elle conserve (y compris dans une entrée, entre `id` et `children`). Une liste vide s'écrit `[]`, `children` est alors omis.
+- Chaque `id` correspond à `books/<tome>/<id>.md` et apparaît **une seule fois** (dans `story` ou `trash`).
 - Les commentaires `# Titre` sont **régénérés** par l'application à chaque écriture ; ils ne font pas foi.
+- **Lecture tolérante** : un identifiant invalide ou en double est ignoré, ses enfants prenant sa place ; un élément illisible est conservé à l'écriture. L'ancienne clé `structuration` (`- chapter1.md` ou `- chapter1.md: [...]`) est lue comme `story`, et devient `story` à la prochaine écriture du fichier.
+- Implémenté : lecture et sérialisation (`src/shared/manuscript.ts`). Les trois règles suivantes sont des **propositions**, l'interface ne modifiant pas encore la structure et n'affichant ni la corbeille ni ces sections.
 - **Suppression douce** : supprimer un document le déplace dans `trash`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite (Git garde de toute façon l'historique).
-- **Documents non classés** : un `.md` présent dans `manuscript/` mais absent du manifeste est affiché dans une section « Non classés ». Jamais ignoré, jamais supprimé.
+- **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés ». Jamais ignoré, jamais supprimé.
 - **Entrée orpheline** : un `id` du manifeste sans fichier est affiché comme erreur, non supprimé automatiquement.
 
-### 5.3 Fusion de `manuscript.yaml`
+### 5.3 Fusion de `manuscript.yaml` (proposition)
 
 Seule l'application écrit ce fichier. En cas de conflit Git, elle ne laisse pas de marqueurs de conflit à l'utilisateur :
 
-1. Lire les trois versions : base, locale, distante (`git show :1:`, `:2:`, `:3:manuscript.yaml`).
+1. Lire les trois versions : base, locale, distante (`git show :1:`, `:2:`, `:3:books/<tome>/manuscript.yaml`).
 2. Fusion structurelle à trois voies **par identifiant** : ajouts des deux côtés conservés, déplacements et suppressions non contradictoires appliqués.
 3. Seuls les cas réellement contradictoires (même document déplacé à deux endroits différents, par exemple) sont présentés à l'utilisateur pour arbitrage.
 4. Écriture du résultat canonique, puis vérification des non-classés.
@@ -174,6 +184,11 @@ Seule l'application écrit ce fichier. En cas de conflit Git, elle ne laisse pas
 | Petites capitales                                | `[texte]{.smallcaps}`                     |
 | Référence d'entité                               | `[texte]{ref=… alias=…}` (§8)             |
 
+Notes et spans (petites capitales, références) sont conservés à l'enregistrement, mais encore affichés en texte brut ; leur rendu et leur saisie sont des **propositions**.
+
+- Étiquettes de notes, noms et valeurs d'attributs : lettres et chiffres, séparés par des tirets ou un `_` ; une valeur peut contenir des points, ou être entre guillemets. Attributs séparés par une espace. Tout autre crochet est du texte, écrit `\[`.
+- Une définition de note commence un paragraphe et tient en un seul paragraphe ; les définitions sont séparées par une ligne vide.
+
 Hors périmètre v1 : titres dans le corps (les titres viennent de la structure), listes, tableaux, HTML brut, liens web, images dans le texte.
 
 ### 6.2 Typographie
@@ -189,11 +204,11 @@ Une même saisie produit **toujours** le même fichier, octet pour octet.
   - Découpe par un algorithme **maison, déterministe et versionné** (fin de phrase `.`, `!`, `?`, `…` suivis d'une espace, avec liste d'abréviations : `M.`, `Mme`, `Dr`, etc.). Pas `Intl.Segmenter`, dont le comportement peut changer d'une version de Chromium à l'autre et créer des diffs parasites.
   - Pas de coupure si la suite commence par une minuscule (`« Viens ! » dit-il.`), ni après une lettre seule suivie d'un point (`J. R. R. Tolkien`), ni devant ce qui serait lu comme un bloc Markdown en début de ligne (`- `, `1. `, `#`, `>`…).
   - Règles et liste d'abréviations : `src/shared/markdown/sentences.ts` (version 1).
-  - Pas de coupure à l'intérieur d'une référence ou d'un span.
+  - Pas de coupure à l'intérieur d'une référence ou d'un span, ni devant `[^1]:`. Un appel de note ou une fin de span collés à la ponctuation finale (`Fin.[^1] Suite.`) n'empêchent pas la coupure.
 - Paragraphes séparés par exactement une ligne vide.
 - Espaces et sauts de ligne en bordure de paragraphe retirés.
 - Échappements Markdown minimaux (seulement si nécessaire à l'aller-retour).
-- Frontmatter : ordre des clés fixe (celui du tableau §5.1), champs vides omis.
+- Frontmatter : ordre des clés et champs inconnus conservés. **Proposition** : ordre fixe (celui du tableau §5.1), champs vides omis.
 - YAML : style bloc, chaînes non quotées quand c'est possible, indentation 2 espaces.
 
 **Invariants testés en continu** sur un corpus de fichiers :
@@ -201,15 +216,30 @@ Une même saisie produit **toujours** le même fichier, octet pour octet.
 - `parse(serialize(doc)) == doc`
 - `serialize(parse(md)) == md` pour tout `md` canonique
 
-## 7. Entités
+## 7. Notes et entités
 
-Un fichier par entité : `entities/<dossier du type>/<id>.yaml`.
+Une note est un fichier Markdown : `notes/<catégorie>/<nom>.md`. Une entité (personnage, lieu…) n'est pas un autre type de fichier : c'est une note dont l'en-tête porte un `id` et, à terme, des alias.
+
+```markdown
+---
+id: alice
+title: Alice Dupont
+---
+
+Fille aînée des Dupont, 17 ans au début du roman.
+```
+
+- Chaque sous-dossier de `notes/` est une catégorie. Son `config.yaml` en donne le titre (`title`, ou `name` dans les projets plus anciens) ; à défaut, c'est le nom du dossier.
+- Nom de fichier **lisible et immuable** (`main-character.md`) : renommer la note ne change que son `title`. Les fichiers des projets existants ne sont pas renommés.
+- `id` : `[a-z0-9-]+`, **immuable** après création. Dans un nouveau projet, c'est le nom du fichier sans extension. L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`. L'application ne s'en sert pas encore.
+
+**Proposition** (les références et les alias ne sont pas implémentés) :
 
 ```yaml
 id: alice
+title: Alice Dupont
 firstname: Alice
 lastname: Dupont
-description: Fille aînée des Dupont, 17 ans au début du roman.
 aliases:
   - id: mother-nickname
     value:
@@ -223,15 +253,16 @@ aliases:
     context: Narration, avant le chapitre 12 (avant sa majorité).
 ```
 
-- `id` : obligatoire, `[a-z0-9-]+`, **immuable** après création ; le nom du fichier doit lui correspondre (incohérence signalée). L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`.
-- Le type est déduit du dossier (`project.yaml > entityTypes`). Une entité est désignée par `<type>.<id>`, ex. `chars.alice`.
-- Champs libres autorisés (`firstname`, `description`, etc.).
+- Une entité est désignée par `<type>.<id>`, ex. `chars.alice`, où `<type>` est un préfixe choisi pour la catégorie dans son `config.yaml` (clé à définir), ou à défaut le nom de son dossier.
+- Champs libres autorisés (`firstname`, etc.).
 - **Alias** : `id` (unique dans l'entité), `value`, `context` (facultatif, affiché comme indication, jamais bloquant).
 - **Valeurs multilingues** : une valeur est soit une chaîne (langue du projet), soit une table `{ <langue>: <texte> }`.
 - **Alias implicites** : tout champ scalaire de premier niveau (`firstname`, `lastname`…) est utilisable comme alias, sans contexte.
 - Les alias se stockent **en minuscules naturelles** (« la jeune fille ») ; la majuscule de début de phrase est appliquée automatiquement.
 
-## 8. Références d'entités
+## 8. Références d'entités (proposition)
+
+Seule la syntaxe (§8.1) est prise en compte aujourd'hui : elle est conservée à l'enregistrement.
 
 ### 8.1 Syntaxe
 
@@ -264,10 +295,10 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 - **Insertion** : `@` ouvre une autocomplétion des entités et de leurs alias (avec contexte) ; ou sélection d'un texte → « Lier à… » (annotation libre).
 - **Survol** : carte de l'entité.
 - **Renommage** (modification d'une valeur d'alias) : l'application met à jour tous les caches, puis présente la liste des occurrences pour **revue par l'auteur** (élisions « de / d' », accords, etc.). La relecture humaine fait le reste ; pas de correction grammaticale automatique au-delà de la majuscule.
-- **Caches périmés** (ex. après une fusion modifiant un YAML) : détectés par l'index, mise à jour proposée.
+- **Caches périmés** (ex. après une fusion modifiant une note) : détectés par l'index, mise à jour proposée.
 - **Référence cassée** (entité ou alias inexistant) : signalée, le texte en cache reste affiché. Rien n'est supprimé.
 
-## 9. Collaboration et Git
+## 9. Collaboration et Git (proposition)
 
 ### 9.1 Vocabulaire de l'interface
 
@@ -285,14 +316,17 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 - Messages de version générés par l'application (modifiables) ; un renommage d'entité = une version dédiée (« Renommage : Alice → Alicia »).
 - Conflits sur `.md` : présentés dans une interface dédiée à la prose (la découpe une phrase par ligne limite leur portée).
 - Conflits sur `manuscript.yaml` : fusion structurelle (§5.3).
-- Conflits sur les YAML d'entités : fusion par clé, arbitrage des seuls champs en conflit.
+- Conflits sur l'en-tête des notes : fusion par clé, arbitrage des seuls champs en conflit.
 
 ## 10. Invariants de validation (à l'ouverture d'un projet)
 
-1. `project.yaml` présent et `passage` connu.
-2. Chaque `id` du manifeste apparaît une fois et a son fichier ; sinon, erreur affichée.
-3. Chaque `.md` hors manifeste est listé dans « Non classés ».
-4. Chaque entité : `id` = nom de fichier, ids d'alias uniques.
+1. Le `format` du fichier `.passage` n'est pas supérieur à celui que l'application connaît ; sinon, le projet n'est pas ouvert.
+
+**Proposition** (pas encore vérifié) :
+
+2. Chaque `id` d'un `manuscript.yaml` apparaît une fois et a son fichier ; sinon, erreur affichée.
+3. Chaque `.md` d'un tome absent de son `manuscript.yaml` est listé dans « Non classés ».
+4. Chaque entité : `id` unique dans sa catégorie, ids d'alias uniques.
 5. Chaque référence : entité et alias résolus ; caches à jour ; sinon, avertissement.
 
 ## 11. Questions ouvertes (hors v0.1)

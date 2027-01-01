@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
 	cp,
 	mkdir,
@@ -13,10 +12,22 @@ import {
 import { basename, dirname, join } from "node:path";
 
 import {
+	createDocumentId,
+	documentFile,
+	type ManuscriptEntry,
+	parseManuscript,
+	stringifyManuscript,
+} from "@shared/manuscript";
+import {
+	documentTitle,
 	parseMarkdown,
 	stringifyMarkdown,
 } from "@shared/markdown/front-matter";
-import { PROJECT_EXTENSION } from "@shared/project";
+import {
+	BOOKS_DIRECTORY,
+	MANUSCRIPT_FILE,
+	PROJECT_EXTENSION,
+} from "@shared/project";
 import { app, ipcMain } from "electron";
 import type { ParseKeys } from "i18next";
 import { type Document, parseDocument, visit } from "yaml";
@@ -102,9 +113,8 @@ async function checkNewProject({
 }
 
 // ${clé} : valeur fournie à la création, ${t:clé} : traduction dans la langue
-// courante, ${uuid} : nouvel UUID à chaque occurrence. Syntaxe choisie pour
-// rester un scalaire YAML que les formateurs ne réécrivent pas (contrairement
-// à {{clé}}, lu comme un objet).
+// courante. Syntaxe choisie pour rester un scalaire YAML que les formateurs ne
+// réécrivent pas (contrairement à {{clé}}, lu comme un objet).
 const PLACEHOLDER = /\$\{(t:)?([\w.]+)\}/g;
 
 function fill(content: string, values: Record<string, string>): string {
@@ -112,7 +122,6 @@ function fill(content: string, values: Record<string, string>): string {
 		PLACEHOLDER,
 		(match, translate: string | undefined, key: string) => {
 			if (translate) return i18n.t(key as ParseKeys);
-			if (key === "uuid") return randomUUID();
 			return key in values ? values[key] : match;
 		},
 	);
@@ -166,6 +175,38 @@ async function fillPlaceholders(
 }
 
 /**
+ * Donne un identifiant neutre aux documents d'un tome du modèle, qui y portent
+ * un nom lisible.
+ */
+async function assignDocumentIds(bookDir: string): Promise<void> {
+	const manuscriptFile = join(bookDir, MANUSCRIPT_FILE);
+	const content = await readFile(manuscriptFile, "utf8");
+	const manuscript = parseManuscript(content);
+	const titles = new Map<string, string>();
+
+	const assign = async (
+		entries: ManuscriptEntry[],
+	): Promise<ManuscriptEntry[]> => {
+		const assigned: ManuscriptEntry[] = [];
+		for (const entry of entries) {
+			let id = createDocumentId();
+			while (titles.has(id)) id = createDocumentId();
+			const file = join(bookDir, documentFile(id));
+			await rename(join(bookDir, documentFile(entry.id)), file);
+			const { meta } = parseMarkdown(await readFile(file, "utf8"));
+			titles.set(id, documentTitle(file, meta));
+			assigned.push({ id, children: await assign(entry.children) });
+		}
+		return assigned;
+	};
+	const story = await assign(manuscript.story);
+	await writeFile(
+		manuscriptFile,
+		stringifyManuscript({ ...manuscript, story }, titles, content),
+	);
+}
+
+/**
  * Supprime un dossier vide, s'il existe : Windows refuse de renommer vers un
  * dossier existant. Échoue s'il contient quelque chose, rien n'est perdu.
  */
@@ -196,6 +237,10 @@ async function createProject(
 		});
 		await rename(join(staging, TEMPLATE_ENTRY), join(staging, projectFileName));
 		await fillPlaceholders(staging, { title: input.title.trim() });
+		const booksDir = join(staging, BOOKS_DIRECTORY);
+		for (const book of await readdir(booksDir)) {
+			await assignDocumentIds(join(booksDir, book));
+		}
 		await removeEmptyDirectory(targetPath);
 		await rename(staging, targetPath);
 	} catch (error) {

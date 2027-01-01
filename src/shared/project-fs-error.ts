@@ -1,6 +1,7 @@
 export const PROJECT_FS_ERROR_CODES = [
 	"noProject",
 	"invalidProjectFile",
+	"newerFormat",
 	"invalidPath",
 	"invalidContent",
 	"alreadyExists",

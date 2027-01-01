@@ -1,6 +1,7 @@
 import type { BlockContent, PhrasingContent, Root, RootContent } from "mdast";
 
-import { canonicalInlines } from "./canonical-inlines";
+import { canonicalInlines, flatText } from "./canonical-inlines";
+import { findPandocSyntax } from "./pandoc-syntax";
 import { markdownProcessor } from "./processor";
 import type { PmNode } from "./prosemirror";
 
@@ -10,7 +11,10 @@ type MarkHandler = (children: PhrasingContent[]) => PhrasingContent;
 // Inverses des handlers de to-doc.ts.
 const blockHandlers: Record<string, BlockHandler> = {
 	paragraph: (node) => {
-		const children = phrasing(canonicalInlines(node.content ?? []), []);
+		const children = phrasing(
+			isolateSyntax(canonicalInlines(node.content ?? [])),
+			[],
+		);
 		// Un paragraphe vide n'a pas d'équivalent Markdown.
 		return children.length > 0 ? [{ type: "paragraph", children }] : [];
 	},
@@ -40,6 +44,38 @@ function blocks(nodes: PmNode[]): RootContent[] {
 		const handler = blockHandlers[node.type];
 		if (!handler) throw new Error(`Nœud ProseMirror inconnu : ${node.type}`);
 		return handler(node);
+	});
+}
+
+/** Sépare du texte la syntaxe Pandoc, à écrire sans l'échapper. */
+function isolateSyntax(nodes: PmNode[]): PmNode[] {
+	const isSyntax = new Set<number>();
+	for (const { start, end } of findPandocSyntax(nodes.map(flatText).join(""))
+		.literals) {
+		for (let i = start; i < end; i++) isSyntax.add(i);
+	}
+	if (isSyntax.size === 0) return nodes;
+
+	let offset = 0;
+	return nodes.flatMap((node) => {
+		const start = offset;
+		offset += flatText(node).length;
+		if (node.type !== "text") return [node];
+
+		const text = node.text ?? "";
+		const pieces: PmNode[] = [];
+		let from = 0;
+		for (let i = 1; i <= text.length; i++) {
+			const current = isSyntax.has(start + from);
+			if (i < text.length && isSyntax.has(start + i) === current) continue;
+			pieces.push({
+				...node,
+				type: current ? "pandocSyntax" : "text",
+				text: text.slice(from, i),
+			});
+			from = i;
+		}
+		return pieces;
 	});
 }
 
@@ -103,6 +139,9 @@ function runEnd(nodes: PmNode[], start: number, mark: string): number {
 
 function leaf(node: PmNode): PhrasingContent {
 	if (node.type === "text") return { type: "text", value: node.text ?? "" };
+	if (node.type === "pandocSyntax") {
+		return { type: "pandocSyntax", value: node.text ?? "" };
+	}
 	if (node.type === "hardBreak") return { type: "break" };
 	throw new Error(`Nœud ProseMirror inconnu : ${node.type}`);
 }

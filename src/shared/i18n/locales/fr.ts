@@ -66,6 +66,8 @@ export const fr = {
 		fsErrors: {
 			noProject: "Aucun projet n'est ouvert dans cette fenêtre",
 			invalidProjectFile: "Ce fichier n'est pas un projet Passage",
+			newerFormat:
+				"Ce projet a été créé avec une version plus récente de Passage. Mettez Passage à jour pour l'ouvrir.",
 			invalidPath: "Cet emplacement n'est pas valide",
 			invalidContent: "Ce contenu n'est pas valide",
 			alreadyExists: "Un élément du même nom existe déjà",

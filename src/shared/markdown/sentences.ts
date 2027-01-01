@@ -3,6 +3,13 @@
 // fichier. Tout changement de règle réécrit les fichiers des projets existants
 // et doit donc s'accompagner d'une nouvelle version dans la spec.
 
+import {
+	findPandocSyntax,
+	NOTE_CALL,
+	NOTE_DEFINITION,
+	SPAN_END,
+} from "./pandoc-syntax";
+
 /** Mots suivis d'un point qui ne finit pas la phrase, sans leur point. */
 const ABBREVIATIONS = new Set(
 	[
@@ -14,10 +21,13 @@ const ABBREVIATIONS = new Set(
 	].flat(),
 );
 
-// Ponctuation finale, guillemets ou parenthèses qui la suivent, puis espaces
-// ordinaires : une espace insécable ne se coupe pas.
-const SENTENCE_END =
-	/([.!?…]+)((?:["”’')\]]|[ \u00A0\u202F]*»)*)( +)(?=[^ .!?…»”)\],;:])/gu;
+// Ponctuation finale, ce qui la suit sans commencer une phrase (guillemets,
+// parenthèses, appel de note, fin de span), puis espaces ordinaires : une
+// espace insécable ne se coupe pas.
+const SENTENCE_END = new RegExp(
+	`([.!?…]+)((?:${NOTE_CALL}|${SPAN_END}|["”’')\\]]|[ \\u00A0\\u202F]*»)*)( +)(?=[^ .!?…»”)\\],;:])`,
+	"gu",
+);
 
 // Une suite en minuscule continue la phrase : « Viens ! » dit-il.
 const CONTINUATION = /^[\s«“"‘'([—–-]*\p{Ll}/u;
@@ -34,9 +44,13 @@ type Range = { start: number; end: number };
 /** Espaces qui séparent deux phrases, dans l'ordre du texte. */
 export function sentenceBreaks(text: string): Range[] {
 	const breaks: Range[] = [];
+	const { spans } = findPandocSyntax(text);
 	for (const match of text.matchAll(SENTENCE_END)) {
 		const [whole, punctuation, , spaces] = match;
 		const end = match.index + whole.length;
+		if (spans.some((span) => span.start < end && end < span.end)) continue;
+		// En début de ligne, ce serait une nouvelle définition de note.
+		if (NOTE_DEFINITION.test(text.slice(end))) continue;
 		const next = text.slice(end, end + 20);
 		if (CONTINUATION.test(next) || BLOCK_MARKER.test(next)) continue;
 		if (punctuation === "." && isAbbreviation(text.slice(0, match.index))) {
