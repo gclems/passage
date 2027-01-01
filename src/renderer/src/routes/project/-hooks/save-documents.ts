@@ -12,6 +12,7 @@ import {
 	resetDrafts,
 	writeDraft,
 } from "@/routes/project/-hooks/drafts";
+import { useActiveDocumentStore } from "@/stores/active-document";
 import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
 
 // Une opération à la fois : deux écritures croisées du même fichier pourraient
@@ -139,6 +140,40 @@ export function postponeConflict(path: string): void {
 	const { conflicts, setConflict } = useOpenDocumentsStore.getState();
 	const conflict = conflicts[path];
 	if (conflict) setConflict(path, { ...conflict, postponed: true });
+}
+
+/**
+ * Envoie le fichier d'un document à la corbeille de l'OS, puis le ferme. À
+ * appeler dans la file (enqueue). Renvoie false, sans rien supprimer, si le
+ * document a un texte qui ne peut pas être enregistré d'abord.
+ */
+export async function trashDocumentFile(path: string): Promise<boolean> {
+	const isPathUnsaved = () => unsavedPaths().includes(path);
+	if (isPathUnsaved()) await savePaths([path], true);
+	if (isPathUnsaved()) return false;
+
+	// Fermé d'abord : rien ne doit être saisi pendant la suppression.
+	const { activeDocument, setActiveDocument } =
+		useActiveDocumentStore.getState();
+	if (activeDocument === path) setActiveDocument(null);
+	try {
+		await window.api.projectFs.delete(path);
+	} catch (error) {
+		if (
+			activeDocument === path &&
+			useActiveDocumentStore.getState().activeDocument === null
+		) {
+			setActiveDocument(path);
+		}
+		throw error;
+	}
+	// Un texte saisi entre-temps reste ouvert, et sera copié dans un brouillon.
+	if (!isPathUnsaved()) {
+		useOpenDocumentsStore.getState().removeDocument(path);
+		failing.delete(path);
+		await removeDraft(path);
+	}
+	return true;
 }
 
 function unsavedPaths(): string[] {

@@ -1,0 +1,46 @@
+import { useCallback } from "react";
+
+import { MissingEntryError } from "@shared/manuscript-operations";
+import { projectFsErrorCode } from "@shared/project-fs-error";
+import { useTranslation } from "react-i18next";
+import { Toast } from "shanty-ui";
+
+import {
+	DocumentHeaderError,
+	ManuscriptFormatError,
+} from "@/routes/project/-hooks/manuscript-files";
+
+/**
+ * Attend une opération de structure et signale son échec. La fonction renvoie
+ * le résultat de l'opération, ou null si elle a échoué.
+ */
+export function useRunStructure(): <T>(
+	operation: Promise<T>,
+) => Promise<T | null> {
+	const { t } = useTranslation();
+	const { add } = Toast.useToastManager();
+
+	return useCallback(
+		async (operation) => {
+			try {
+				return await operation;
+			} catch (error) {
+				console.error(error);
+				let reason = t(`project.fsErrors.${projectFsErrorCode(error)}`);
+				if (error instanceof ManuscriptFormatError) {
+					reason = t("project.structure.errors.invalidManuscript");
+				} else if (error instanceof DocumentHeaderError) {
+					reason = t("project.structure.errors.invalidHeader");
+				} else if (error instanceof MissingEntryError) {
+					reason = t("project.structure.errors.outdated");
+				}
+				add({
+					type: "error",
+					title: t("project.structure.errors.failed", { reason }),
+				});
+				return null;
+			}
+		},
+		[t, add],
+	);
+}

@@ -79,6 +79,63 @@ export const fr = {
 		},
 		categories: {
 			manuscript: "Manuscrit",
+			unclassified: "Non classés ({{total}})",
+			trash: "Corbeille ({{total}})",
+		},
+		structure: {
+			types: {
+				part: "Partie",
+				chapter: "Chapitre",
+				scene: "Scène",
+			},
+			newTitles: {
+				part: "Nouvelle partie",
+				chapter: "Nouveau chapitre",
+				scene: "Nouvelle scène",
+			},
+			actions: "Actions sur « {{title}} »",
+			addChapterInside: "Ajouter un chapitre dedans",
+			addSceneInside: "Ajouter une scène dedans",
+			addAfter: {
+				part: "Ajouter une partie après",
+				chapter: "Ajouter un chapitre après",
+				scene: "Ajouter une scène après",
+			},
+			rename: "Renommer",
+			titleField: "Titre du document",
+			titleRequired: "Le titre ne peut pas être vide",
+			moveUp: "Monter",
+			moveDown: "Descendre",
+			indent: "Mettre dans l'élément précédent",
+			outdent: "Sortir de l'élément parent",
+			moveToTrash: "Mettre à la corbeille",
+			missing: "Fichier introuvable",
+			removeMissing: "Retirer de la liste",
+			restore: "Restaurer « {{title}} »",
+			classify: "Ajouter « {{title}} » au manuscrit",
+			unsupportedName: "Ce nom de fichier n'est pas pris en charge",
+			expand: "Déplier",
+			collapse: "Replier",
+			invalidManuscript:
+				"Le fichier manuscript.yaml de ce tome est illisible. Corrigez-le pour retrouver sa structure ; les textes ne sont pas touchés.",
+			emptyTrash: {
+				action: "Vider la corbeille…",
+				title: "Vider la corbeille ?",
+				description_one:
+					"{{count}} document sera retiré du projet, et son fichier envoyé à la corbeille de votre ordinateur.",
+				description_other:
+					"{{count}} documents seront retirés du projet, et leurs fichiers envoyés à la corbeille de votre ordinateur.",
+				confirm: "Vider la corbeille",
+				failed:
+					"Ces documents n'ont pas pu être supprimés et restent dans la corbeille : {{titles}}",
+			},
+			errors: {
+				failed: "Impossible de modifier le manuscrit : {{reason}}",
+				invalidManuscript:
+					"manuscript.yaml est invalide, ou contient des éléments que Passage ne peut pas réécrire sans perte. Il n'a pas été modifié.",
+				invalidHeader: "L'en-tête du document est invalide",
+				outdated: "La structure du tome a changé entre-temps",
+			},
 		},
 		unsaved: "Modifications non enregistrées",
 		conflict: {

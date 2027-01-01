@@ -1,0 +1,61 @@
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useTranslation } from "react-i18next";
+import { cn } from "shanty-ui";
+
+import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
+import { useActiveDocumentStore } from "@/stores/active-document";
+
+/** Titre d'un document, qui l'ouvre dans l'éditeur. */
+function DocumentButton({
+	path,
+	title,
+	missing = false,
+}: {
+	path: string;
+	title: string;
+	missing?: boolean;
+}) {
+	const isActive = useActiveDocumentStore(
+		(state) => state.activeDocument === path,
+	);
+	const setActiveDocument = useActiveDocumentStore(
+		(state) => state.setActiveDocument,
+	);
+
+	return (
+		<button
+			type="button"
+			className={cn(
+				"flex min-w-0 flex-1 items-center gap-x-1 text-left",
+				isActive && "font-semibold",
+			)}
+			disabled={missing}
+			onClick={() => setActiveDocument(path)}
+		>
+			<span className={cn("truncate", missing && "line-through opacity-70")}>
+				{title}
+			</span>
+			<UnsavedMark path={path} />
+			{missing && <MissingMark />}
+		</button>
+	);
+}
+
+/** Signale un document listé dont le fichier n'existe pas. */
+function MissingMark() {
+	const { t } = useTranslation();
+
+	return (
+		<span
+			role="img"
+			aria-label={t("project.structure.missing")}
+			title={t("project.structure.missing")}
+			className="shrink-0 text-destructive"
+		>
+			<HugeiconsIcon icon={Alert02Icon} size={16} />
+		</span>
+	);
+}
+
+export { DocumentButton, MissingMark };

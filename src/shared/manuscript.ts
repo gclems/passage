@@ -8,6 +8,7 @@ import {
 	parse,
 	parseDocument,
 	Scalar,
+	visit,
 	YAMLMap,
 } from "yaml";
 
@@ -64,6 +65,14 @@ export function documentFile(id: string): string {
 	return `${id}.md`;
 }
 
+/**
+ * Deux identifiants de même clé peuvent désigner le même fichier, sur un disque
+ * qui ignore la casse ou la forme Unicode des accents (macOS, Windows).
+ */
+export function documentKey(id: string): string {
+	return id.normalize("NFC").toLowerCase();
+}
+
 /** Élément tel qu'écrit dans le fichier. */
 type Item = {
 	/** null : ne désigne aucun document possible. */
@@ -75,12 +84,13 @@ type Item = {
 	node: unknown;
 };
 
-function readId(node: unknown): string | null {
+/** legacy : ancienne forme, où un document est désigné par son fichier. */
+function readId(node: unknown, legacy: boolean): string | null {
 	if (!isScalar(node)) return null;
 	// Un nombre garde sa forme écrite : 00012345 n'est pas 12345.
 	const text = typeof node.value === "string" ? node.value : node.source;
 	if (text === undefined || node.value === null) return null;
-	const id = text.replace(/\.md$/, "");
+	const id = legacy ? text.replace(/\.md$/, "") : text;
 	return isDocumentId(id) ? id : null;
 }
 
@@ -105,14 +115,14 @@ function aliasResolver(doc: Document, onAlias?: () => void): Resolve {
 function readItem(source: unknown, resolve: Resolve): Item[] {
 	const node = resolve(source);
 	if (!isMap(node) || node.items.length === 0) {
-		return [{ id: readId(node), children: [], extras: [], node }];
+		return [{ id: readId(node, true), children: [], extras: [], node }];
 	}
 	if (node.has("id")) {
 		const rest = node.clone() as YAMLMap;
 		rest.delete("children");
 		return [
 			{
-				id: readId(resolve(node.get("id", true))),
+				id: readId(resolve(node.get("id", true)), false),
 				children: readItems(node.get("children", true), resolve),
 				extras: rest.items.filter(({ key }) => !isKey(key, "id")),
 				node: rest,
@@ -127,7 +137,7 @@ function readItem(source: unknown, resolve: Resolve): Item[] {
 	const extras = node.items.filter((pair, index) => !isDocument(pair, index));
 	return node.items.filter(isDocument).map(({ key, value }, index) => {
 		const item = {
-			id: readId(resolve(key)),
+			id: readId(resolve(key), true),
 			children: readItems(value, resolve),
 			extras: index === 0 ? extras : [],
 		};
@@ -197,6 +207,23 @@ export function parseManuscript(content: string): Manuscript {
 		story: toEntries(story, seen),
 		trash: toEntries(trash, seen),
 	};
+}
+
+/**
+ * Titres écrits en commentaire à côté des identifiants. Ils peuvent être
+ * périmés : à n'utiliser que pour un document dont le fichier est illisible.
+ */
+export function readTitleComments(content: string): Map<string, string> {
+	const titles = new Map<string, string>();
+	visit(readDocument(content), {
+		Pair(_, { key, value }) {
+			if (!isKey(key, "id") || !isScalar(value)) return;
+			const id = readId(value, false);
+			const title = value.comment?.trim();
+			if (id !== null && title) titles.set(id, title);
+		},
+	});
+	return titles;
 }
 
 /** Clés inconnues d'un document listé plusieurs fois. */
