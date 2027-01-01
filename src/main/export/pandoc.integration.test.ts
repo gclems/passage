@@ -160,7 +160,7 @@ describe.skipIf(!archive)(`avec Pandoc ${PANDOC_VERSION}`, () => {
 			await truncate(executable, size);
 			await expect(
 				exporter.convert(book, "docx", signal),
-			).rejects.toMatchObject({ code: "pandocUnusable" });
+			).rejects.toMatchObject({ code: "pandocDamaged" });
 			expect(await exporter.isInstalled()).toBe(false);
 			await exporter.install(signal, () => undefined);
 			expect((await convert("docx")).has("word/document.xml")).toBe(true);

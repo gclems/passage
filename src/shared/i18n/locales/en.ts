@@ -261,8 +261,10 @@ export const en = {
 				diskFull: "There is not enough disk space.",
 				permissionDenied:
 					"Passage does not have permission to write to this location.",
+				pandocDamaged:
+					"Pandoc was damaged and has been deleted. Try again: Passage will offer to download it again.",
 				pandocUnusable:
-					"Pandoc does not work: it is damaged, or blocked by an antivirus. Try again: Passage will offer to download it again.",
+					"Pandoc could not run. An antivirus may be blocking it, or the computer may be out of memory. Wait a moment or close other programs, then try again.",
 				conversionFailed: "Pandoc could not create the file.",
 				timeout: "Creating the file took too long.",
 				fileInUse:

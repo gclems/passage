@@ -12,6 +12,7 @@ import type { Exporter } from "./exporter";
 import {
 	type Download,
 	installPandoc,
+	isPandocDamaged,
 	isPandocInstalled,
 	pandocExecutable,
 } from "./install-pandoc";
@@ -88,13 +89,21 @@ export function createPandocExporter({
 					timeoutMs,
 				});
 			} catch (error) {
-				if (error instanceof ExportError && error.code === "pandocUnusable") {
-					// Abîmé ou incomplet : le prochain essai le téléchargera à nouveau.
+				if (
+					error instanceof ExportError &&
+					error.code === "pandocUnusable" &&
+					// Sain, il reste : la cause peut être passagère (antivirus, mémoire).
+					(await isPandocDamaged(directory, release))
+				) {
+					// Le prochain essai le téléchargera à nouveau.
 					await rm(directory, {
 						recursive: true,
 						force: true,
 						maxRetries: 3,
 					}).catch((cleanupError) => console.error(cleanupError));
+					throw new ExportError("pandocDamaged", error.message, {
+						cause: error,
+					});
 				}
 				throw error;
 			}

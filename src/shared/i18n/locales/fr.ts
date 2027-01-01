@@ -267,8 +267,10 @@ export const fr = {
 				diskFull: "L'espace disque est insuffisant.",
 				permissionDenied:
 					"Passage n'a pas l'autorisation d'écrire à cet emplacement.",
+				pandocDamaged:
+					"Pandoc était abîmé et a été supprimé. Réessayez : Passage proposera de le télécharger à nouveau.",
 				pandocUnusable:
-					"Pandoc ne fonctionne pas : il est abîmé, ou bloqué par un antivirus. Réessayez : Passage proposera de le télécharger à nouveau.",
+					"Pandoc n'a pas pu fonctionner. Un antivirus le bloque peut-être, ou la mémoire de l'ordinateur est insuffisante. Patientez un instant ou fermez d'autres logiciels, puis réessayez.",
 				conversionFailed: "Pandoc n'a pas pu créer le fichier.",
 				timeout: "La création du fichier a pris trop de temps.",
 				fileInUse:

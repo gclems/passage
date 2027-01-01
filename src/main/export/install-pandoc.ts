@@ -4,9 +4,11 @@ import {
 	mkdir,
 	open,
 	readdir,
+	readFile,
 	rename,
 	rm,
 	stat,
+	writeFile,
 } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -22,6 +24,9 @@ const STALL_MS = 30_000;
 // Sous Windows, un antivirus retient un moment un exécutable tout juste écrit.
 const RENAME_DELAYS_MS = [100, 300, 1000, 2000];
 const RETRIED = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+/** Taille et empreinte de l'exécutable, relevées à l'installation. */
+const FINGERPRINT_FILE = "fingerprint.json";
 
 /** Comme fetch. Dans l'application : net.fetch, qui suit le proxy du système. */
 export type Download = (
@@ -86,6 +91,10 @@ export async function installPandoc(options: InstallOptions): Promise<void> {
 				join(content, basename(license)),
 			);
 		}
+		await writeFile(
+			join(content, FINGERPRINT_FILE),
+			await readFingerprint(pandocExecutable(content, release)),
+		);
 		signal.throwIfAborted();
 		await moveInstallation(content, pandocExecutable(directory, release));
 	} finally {
@@ -203,5 +212,38 @@ export async function isPandocInstalled(
 		return (await stat(pandocExecutable(directory, release))).isFile();
 	} catch {
 		return false;
+	}
+}
+
+/** Contenu de FINGERPRINT_FILE pour cet exécutable. */
+async function readFingerprint(executable: string): Promise<string> {
+	const file = await open(executable);
+	try {
+		const { size } = await file.stat();
+		const hash = createHash("sha256");
+		for await (const chunk of file.createReadStream({ autoClose: false })) {
+			hash.update(chunk);
+		}
+		return JSON.stringify({ size, sha256: hash.digest("hex") });
+	} finally {
+		await file.close();
+	}
+}
+
+/**
+ * true si l'exécutable a disparu, ou n'est plus celui qui a été installé. Une
+ * lecture refusée (antivirus…) ne prouve rien : false.
+ */
+export async function isPandocDamaged(
+	directory: string,
+	release: PandocRelease,
+): Promise<boolean> {
+	try {
+		const installed = await readFile(join(directory, FINGERPRINT_FILE), "utf8");
+		const current = await readFingerprint(pandocExecutable(directory, release));
+		return current !== installed;
+	} catch (error) {
+		console.error(error);
+		return (error as NodeJS.ErrnoException).code === "ENOENT";
 	}
 }

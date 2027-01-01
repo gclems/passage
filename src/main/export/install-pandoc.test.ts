@@ -16,10 +16,25 @@ import {
 	type Download,
 	type InstallOptions,
 	installPandoc,
+	isPandocDamaged,
 	isPandocInstalled,
 } from "./install-pandoc";
 import type { PandocRelease } from "./pandoc-release";
 import { makeTarGz } from "./test-archives";
+
+/** Fichier dont l'ouverture est refusée, comme par un antivirus. */
+const locked = vi.hoisted(() => ({ path: "" }));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs/promises")>();
+	return {
+		...fs,
+		open: (...args: Parameters<typeof fs.open>) =>
+			args[0] === locked.path
+				? Promise.reject(Object.assign(new Error("open"), { code: "EBUSY" }))
+				: fs.open(...args),
+	};
+});
 
 const ARCHIVE = makeTarGz([
 	{ name: "p/bin/pandoc", content: "exécutable" },
@@ -38,6 +53,7 @@ let root: string;
 let directory: string;
 
 beforeEach(async () => {
+	locked.path = "";
 	root = join(await mkdtemp(join(tmpdir(), "passage-pandoc-")), "pandoc");
 	directory = join(root, "3.15");
 });
@@ -72,7 +88,11 @@ it("télécharge, vérifie et installe l'exécutable et sa licence", async () =>
 	const onInstall = vi.fn();
 	await install({ onDownload, onInstall });
 	expect(await isPandocInstalled(directory, release)).toBe(true);
-	expect((await readdir(directory)).sort()).toEqual(["COPYING", "pandoc"]);
+	expect((await readdir(directory)).sort()).toEqual([
+		"COPYING",
+		"fingerprint.json",
+		"pandoc",
+	]);
 	expect(await readFile(join(directory, "pandoc"), "utf8")).toBe("exécutable");
 	expect(await readdir(root)).toEqual(["3.15"]);
 	expect(onDownload).toHaveBeenLastCalledWith(ARCHIVE.length);
@@ -161,4 +181,19 @@ it("accepte deux installations en même temps", async () => {
 	await Promise.all([install(), install()]);
 	expect(await readdir(root)).toEqual(["3.15"]);
 	expect(await isPandocInstalled(directory, release)).toBe(true);
+});
+
+it("ne croit abîmé qu'un exécutable absent ou différent", async () => {
+	vi.spyOn(console, "error").mockImplementation(() => undefined);
+	await install();
+	const executable = join(directory, "pandoc");
+	expect(await isPandocDamaged(directory, release)).toBe(false);
+	await writeFile(executable, "altéré");
+	expect(await isPandocDamaged(directory, release)).toBe(true);
+	// Illisible : on n'en sait rien.
+	locked.path = executable;
+	expect(await isPandocDamaged(directory, release)).toBe(false);
+	locked.path = "";
+	await rm(executable);
+	expect(await isPandocDamaged(directory, release)).toBe(true);
 });

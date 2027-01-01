@@ -1,15 +1,30 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createPandocExporter, runPandoc } from "./pandoc-exporter";
-import { findPandocRelease } from "./pandoc-release";
+import { findPandocRelease, PANDOC_VERSION } from "./pandoc-release";
+import { makeTarGz } from "./test-archives";
+
+/** Erreur que le système oppose au lancement. */
+const launch = vi.hoisted(() => ({ error: null as Error | null }));
+
+vi.mock("node:child_process", async (importOriginal) => {
+	const original = await importOriginal<typeof import("node:child_process")>();
+	const execFile = (...args: unknown[]) => {
+		if (launch.error) throw launch.error;
+		return (original.execFile as (...args: unknown[]) => unknown)(...args);
+	};
+	return { ...original, execFile };
+});
 
 let dir: string;
 
 beforeEach(async () => {
+	launch.error = null;
 	dir = await mkdtemp(join(tmpdir(), "passage-export-"));
 });
 
@@ -90,26 +105,66 @@ it("reconnaît un exécutable qui n'écrit rien ou qui plante", async () => {
 	}
 });
 
-it("supprime une installation qui ne démarre pas", async () => {
-	const release = findPandocRelease("linux", "x64");
-	if (!release) throw new Error("absent");
-	const root = join(dir, "pandoc");
-	await mkdir(join(root, "3.15"), { recursive: true });
-	await writeFile(join(root, "3.15", "pandoc"), "abîmé", { mode: 0o600 });
+/** Exporter dont le Pandoc installé a ce contenu. */
+async function installFake(content: string) {
+	const archive = makeTarGz([{ name: "p/pandoc", content }]);
 	const exporter = createPandocExporter({
-		release,
-		root,
+		release: {
+			url: "https://example.org/pandoc.tar.gz",
+			sha256: createHash("sha256").update(archive).digest("hex"),
+			size: archive.length,
+			archive: "tar.gz",
+			executable: "p/pandoc",
+			licenses: [],
+		},
+		root: dir,
 		resources: dir,
-		download: () => Promise.reject(new Error("inattendu")),
+		download: async () => new Response(Uint8Array.from(archive)),
 		getFallbackLanguage: () => "fr",
 	});
-	expect(await exporter.isInstalled()).toBe(true);
+	const { signal } = new AbortController();
+	await exporter.install(signal, () => undefined);
 	const book = { title: "T", authors: [], language: null, nodes: [] };
-	await expect(
-		exporter.convert(book, "docx", new AbortController().signal),
-	).rejects.toMatchObject({ code: "pandocUnusable" });
-	expect(await readdir(root)).toEqual([]);
-	expect(await exporter.isInstalled()).toBe(false);
+	return {
+		executable: join(dir, PANDOC_VERSION, "pandoc"),
+		isInstalled: exporter.isInstalled,
+		convert: () => exporter.convert(book, "docx", signal),
+	};
+}
+
+it("garde un Pandoc sain après une erreur passagère au lancement", async () => {
+	const pandoc = await installFake("sain");
+	launch.error = Object.assign(new Error("spawn EBUSY"), { code: "EBUSY" });
+	await expect(pandoc.convert()).rejects.toMatchObject({
+		code: "pandocUnusable",
+	});
+	expect(await pandoc.isInstalled()).toBe(true);
+});
+
+it.skipIf(process.platform === "win32")(
+	"garde un Pandoc sain arrêté par un signal",
+	async () => {
+		const pandoc = await installFake("#!/bin/sh\nkill -9 $$\n");
+		await expect(pandoc.convert()).rejects.toMatchObject({
+			code: "pandocUnusable",
+		});
+		expect(await pandoc.isInstalled()).toBe(true);
+	},
+);
+
+it.each([
+	["tronqué", (file: string) => writeFile(file, "sa")],
+	["altéré sans changer de taille", (file: string) => writeFile(file, "sein")],
+	["disparu", (file: string) => rm(file)],
+])("supprime un Pandoc %s", async (_, damage) => {
+	const pandoc = await installFake("sain");
+	await damage(pandoc.executable);
+	launch.error = Object.assign(new Error("spawn EFTYPE"), { code: "EFTYPE" });
+	await expect(pandoc.convert()).rejects.toMatchObject({
+		code: "pandocDamaged",
+	});
+	expect(await readdir(dir)).toEqual([]);
+	expect(await pandoc.isInstalled()).toBe(false);
 });
 
 it("ne connaît que des archives officielles, avec leur empreinte", () => {
