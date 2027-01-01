@@ -8,22 +8,38 @@ type OpenDocument = {
 	saved: Node;
 };
 
+/** Contenu du disque qui diffère de celui sur lequel on écrivait. */
+type Conflict = {
+	/** Corps Markdown lu sur le disque. */
+	body: string;
+	/** true si l'utilisateur a choisi de trancher plus tard. */
+	postponed: boolean;
+};
+
 type OpenDocumentsState = {
 	/**
 	 * Documents ouverts depuis l'ouverture du projet, par chemin. Le contenu
 	 * modifié y survit au changement de document, jusqu'à l'enregistrement.
 	 */
 	documents: Record<string, OpenDocument>;
+	/**
+	 * Documents modifiés à la fois dans l'éditeur et hors de Passage, par
+	 * chemin : à trancher par l'utilisateur avant tout enregistrement.
+	 */
+	conflicts: Record<string, Conflict>;
 	setDocument: (path: string, document: OpenDocument) => void;
 	/** Nouveau contenu saisi dans l'éditeur. */
 	setDoc: (path: string, doc: Node) => void;
 	/** Contenu qui vient d'être écrit sur le disque. */
 	setSaved: (path: string, saved: Node) => void;
+	/** null : le conflit est réglé. */
+	setConflict: (path: string, conflict: Conflict | null) => void;
 	reset: () => void;
 };
 
 const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 	documents: {},
+	conflicts: {},
 	setDocument: (path, document) =>
 		set(({ documents }) => ({ documents: { ...documents, [path]: document } })),
 	setDoc: (path, doc) =>
@@ -49,7 +65,15 @@ const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 				},
 			};
 		}),
-	reset: () => set({ documents: {} }),
+	setConflict: (path, conflict) =>
+		set((state) => {
+			if (!conflict && !state.conflicts[path]) return state;
+			const { [path]: _, ...conflicts } = state.conflicts;
+			return {
+				conflicts: conflict ? { ...conflicts, [path]: conflict } : conflicts,
+			};
+		}),
+	reset: () => set({ documents: {}, conflicts: {} }),
 }));
 
 /**

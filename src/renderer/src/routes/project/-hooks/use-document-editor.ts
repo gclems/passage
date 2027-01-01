@@ -5,6 +5,7 @@ import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
+import { takeDiskVersion } from "@/routes/project/-hooks/save-documents";
 import type { ActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import {
 	adoptNode,
@@ -85,8 +86,24 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 		setDocument(path, { doc: editor.state.doc, saved: editor.state.doc });
 	}, [editor, path, body]);
 
+	// Contenu remplacé hors de l'éditeur : version du disque choisie à la suite
+	// d'un conflit. Passe par l'historique, pour pouvoir annuler ce choix.
+	useEffect(() => {
+		if (path === undefined) return;
+		return useOpenDocumentsStore.subscribe(({ documents }) => {
+			const doc = documents[path]?.doc;
+			if (!doc || editor.isDestroyed || doc.eq(editor.state.doc)) return;
+			editor.commands.setContent(doc.toJSON(), { emitUpdate: false });
+		});
+	}, [editor, path]);
+
 	function reset() {
 		if (editor.isDestroyed || path === undefined) return;
+		// Conflit laissé en suspens : le contenu de départ n'est plus sur le disque.
+		if (useOpenDocumentsStore.getState().conflicts[path]) {
+			takeDiskVersion(path);
+			return;
+		}
 		const current = useOpenDocumentsStore.getState().documents[path];
 		if (current) editor.commands.setContent(current.saved.toJSON());
 	}

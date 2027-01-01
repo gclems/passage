@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { ConflictDialog } from "@/routes/project/-components/conflict-dialog";
 import { Editor } from "@/routes/project/-components/editor/editor";
 import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar";
 import { ProjectError } from "@/routes/project/-components/project-error";
 import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
+import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
 import { useUnsavedGuard } from "@/routes/project/-hooks/use-unsaved-guard";
 import { useWorkspaceShortcuts } from "@/routes/project/-hooks/use-workspace-shortcuts";
@@ -23,6 +25,7 @@ function ProjectWorkspace(): React.JSX.Element {
 	useWorkspaceShortcuts();
 	useProjectFs(path);
 	useUnsavedGuard();
+	useExternalChanges();
 
 	return (
 		<div className="flex h-screen w-full overflow-hidden">
@@ -31,6 +34,7 @@ function ProjectWorkspace(): React.JSX.Element {
 				{error ? <ProjectError code={error} /> : <Editor />}
 			</main>
 			<ToolBar />
+			<ConflictDialog />
 		</div>
 	);
 }

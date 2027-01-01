@@ -79,6 +79,16 @@ export const fr = {
 			manuscript: "Manuscrit",
 		},
 		unsaved: "Modifications non enregistrées",
+		conflict: {
+			title: "« {{title}} » a été modifié hors de Passage",
+			description:
+				"Ce fichier a changé sur le disque alors que vous avez des modifications non enregistrées. Quelle version voulez-vous garder ?",
+			take: "Reprendre les changements externes",
+			takeHint: "Vos modifications non enregistrées seront remplacées.",
+			keep: "Garder ma version",
+			keepHint: "Le fichier sera écrasé par votre texte.",
+			later: "Décider plus tard",
+		},
 		editor: {
 			metadata: "Métadonnées",
 			save: "Tout enregistrer",
