@@ -69,7 +69,7 @@ function Editor() {
 			<div
 				className={cn(
 					"w-full shrink-0 px-12",
-					"max-w-7xl",
+					"max-w-[1280px]",
 					"flex items-center justify-between gap-x-2",
 				)}
 			>
@@ -166,7 +166,7 @@ function Editor() {
 				vertical
 				className={cn(
 					"min-h-0 flex-1",
-					"w-full max-w-7xl",
+					"w-full max-w-[1280px]",
 					"px-12",
 					"**:data-[slot=scroll-area-content]:flex",
 					"**:data-[slot=scroll-area-content]:min-h-full",

@@ -50,7 +50,7 @@ function Category({
 							animate={{ rotate: expanded ? 90 : 0 }}
 							transition={TRANSITION}
 						>
-							<HugeiconsIcon icon={ChevronRightIcon} />
+							<HugeiconsIcon icon={ChevronRightIcon} className="size-6" />
 						</motion.span>
 						<span className="truncate">{title}</span>
 					</h2>
