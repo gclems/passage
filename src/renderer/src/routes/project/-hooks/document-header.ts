@@ -3,6 +3,7 @@ import {
 	type DocumentFields,
 	readDocumentFields,
 	setDocumentField,
+	type TextField,
 } from "@shared/document-fields";
 import { parseMarkdown } from "@shared/markdown";
 
@@ -23,10 +24,34 @@ export class DocumentHeaderError extends Error {
 	}
 }
 
-/** Montre les métadonnées qu'on vient de lire ou d'écrire. */
+/** Choix fait dans la fiche, dont l'écriture attend dans la file. */
+type PendingChoice = {
+	path: string;
+	field: Exclude<TextField, "summary">;
+	value: string;
+};
+
+let pendingChoices: PendingChoice[] = [];
+
+/** Garde un choix affiché jusqu'à l'appel de la fonction renvoyée. */
+export function holdChoice(choice: PendingChoice): () => void {
+	pendingChoices.push(choice);
+	return () => {
+		pendingChoices = pendingChoices.filter((other) => other !== choice);
+	};
+}
+
+/**
+ * Montre les métadonnées qu'on vient de lire ou d'écrire. Les choix plus
+ * récents, pas encore écrits, restent affichés.
+ */
 export function showFields(path: string, fields: DocumentFields | null): void {
 	if (useActiveDocumentStore.getState().activeDocument !== path) return;
-	useDocumentFieldsStore.getState().setCurrent(path, fields);
+	const shown = fields && { ...fields };
+	for (const choice of pendingChoices) {
+		if (shown && choice.path === path) shown[choice.field] = choice.value;
+	}
+	useDocumentFieldsStore.getState().setCurrent(path, shown);
 }
 
 export function parseFields(content: string): DocumentFields | null {

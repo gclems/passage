@@ -12,6 +12,7 @@ import {
 } from "@/routes/project/-hooks/document-files";
 import {
 	DocumentHeaderError,
+	holdChoice,
 	parseFields,
 	showFields,
 } from "@/routes/project/-hooks/document-header";
@@ -32,28 +33,36 @@ export class FieldChangedError extends Error {
 	}
 }
 
-/** Modifie l'en-tête relu sur le disque. edit peut refuser par une erreur. */
+/**
+ * Modifie l'en-tête relu sur le disque, puis le montre. edit peut refuser par
+ * une erreur. release : à appeler avant, pour ne plus afficher le choix écrit.
+ */
 function editFields(
 	path: string,
 	field: TextField | "labels",
 	edit: (content: string, fields: DocumentFields) => string,
+	release: () => void = () => undefined,
 ): Promise<void> {
 	const { session } = useProjectTreeStore.getState();
 	return runOperation(async (checkOpen) => {
 		const content = await window.api.projectFs.readFile(path);
-		const fields = parseFields(content);
+		let fields = parseFields(content);
 		checkOpen();
-		showFields(path, fields);
-		if (!fields || fields.unreadable.includes(field)) {
-			throw new DocumentHeaderError(path);
+		try {
+			if (!fields || fields.unreadable.includes(field)) {
+				throw new DocumentHeaderError(path);
+			}
+			const written = edit(content, fields);
+			if (written === content) return;
+			await window.api.projectFs.writeFile(path, written);
+			fields = parseFields(written);
+		} finally {
+			release();
+			if (useProjectTreeStore.getState().session === session) {
+				showFields(path, fields);
+			}
 		}
-		const written = edit(content, fields);
-		if (written === content) return;
-		await window.api.projectFs.writeFile(path, written);
-		if (useProjectTreeStore.getState().session === session) {
-			showFields(path, parseFields(written));
-		}
-	});
+	}).finally(release);
 }
 
 /**
@@ -67,15 +76,19 @@ export function changeField(
 	previous: string,
 ): Promise<void> {
 	// Montré tout de suite : un second choix part alors du premier.
+	const release = holdChoice({ path, field, value });
 	const { current } = useDocumentFieldsStore.getState();
-	if (current?.path === path && current.fields) {
-		showFields(path, { ...current.fields, [field]: value });
-	}
-	return editFields(path, field, (content, fields) => {
-		if (fields[field] === value) return content;
-		if (fields[field] !== previous) throw new FieldChangedError();
-		return setDocumentField(content, field, value);
-	});
+	if (current?.path === path) showFields(path, current.fields);
+	return editFields(
+		path,
+		field,
+		(content, fields) => {
+			if (fields[field] === value) return content;
+			if (fields[field] !== previous) throw new FieldChangedError();
+			return setDocumentField(content, field, value);
+		},
+		release,
+	);
 }
 
 /** Ajoute une étiquette à celles du disque, sauf si elle y est déjà. */

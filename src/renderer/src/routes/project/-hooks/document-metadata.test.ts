@@ -101,6 +101,37 @@ describe("type, statut et point de vue", () => {
 		expect(useDocumentFieldsStore.getState().pending).toBe(0);
 	});
 
+	it("garde le dernier de plusieurs choix rapides", async () => {
+		await addLabel(PATH, "a");
+		const statuses: (string | undefined)[] = [];
+		const unsubscribe = useDocumentFieldsStore.subscribe(({ current }) =>
+			statuses.push(current?.fields?.status),
+		);
+		// Comme la fiche : chaque choix part de la valeur affichée, pendant que
+		// les précédents s'écrivent.
+		const changes: Promise<void>[] = [];
+		for (let step = 1; step <= 6; step++) {
+			const previous = shown()?.status ?? "";
+			expect(previous).toBe(step === 1 ? "draft" : `s${step - 1}`);
+			changes.push(changeField(PATH, "status", `s${step}`, previous));
+			await new Promise((resolve) => setTimeout(resolve, 1));
+		}
+		await Promise.all(changes);
+		unsubscribe();
+		expect(disk[PATH]).toContain("status: s6\n");
+		expect(statuses).toEqual([...statuses].sort());
+		expect(shown()?.status).toBe("s6");
+	});
+
+	it("revient à la valeur du disque si l'écriture échoue", async () => {
+		await addLabel(PATH, "a");
+		isLocked = true;
+		const change = changeField(PATH, "status", "final", "draft");
+		expect(shown()?.status).toBe("final");
+		await expect(change).rejects.toThrow();
+		expect(shown()?.status).toBe("draft");
+	});
+
 	it("n'écrase pas un changement externe du même champ", async () => {
 		disk[PATH] = file("status: publié");
 		await expect(changeField(PATH, "status", "final", "draft")).rejects.toThrow(

@@ -10,6 +10,7 @@ import {
 	parseDocument,
 	Scalar,
 	stringify,
+	visit,
 	type YAMLMap,
 } from "yaml";
 
@@ -32,6 +33,10 @@ export function setYamlText(
 	value: string | null,
 	{ eol = detectEol(source), order = [] }: Options = {},
 ): string {
+	const detached = detachAnchor(source, key);
+	if (detached !== source) {
+		return setYamlText(detached, key, value, { eol, order });
+	}
 	const doc = readMap(source);
 	const pair = findPair(doc, key);
 	if (value === null)
@@ -64,6 +69,10 @@ export function addToYamlList(
 	item: string,
 	{ eol = detectEol(source), order = [] }: Options = {},
 ): string {
+	const detached = detachAnchor(source, key);
+	if (detached !== source) {
+		return addToYamlList(detached, key, item, { eol, order });
+	}
 	const doc = readMap(source);
 	const expected = doc.clone();
 	const pair = findPair(doc, key);
@@ -150,6 +159,11 @@ export function removeFromYamlList(
 	const value = pair?.value;
 	const isItem = (node: unknown) => scalarText(doc, node) === item;
 	if (!pair || !value) return source;
+	const detached = detachAnchor(source, key);
+	if (detached !== source) {
+		const written = removeFromYamlList(detached, key, item, eol);
+		return written === detached ? source : written;
+	}
 	if (!isSeq(value)) {
 		return isItem(value) ? removeValue(source, doc, pair, eol) : source;
 	}
@@ -199,6 +213,47 @@ export function scalarText(doc: Document, node: unknown): string | null {
 /** Suit une référence YAML (*nom) jusqu'au nœud qu'elle désigne. */
 export function resolveNode(doc: Document, node: unknown): unknown {
 	return isAlias(node) ? node.resolve(doc) : node;
+}
+
+/**
+ * Si la valeur d'une clé est reprise ailleurs (« a: &nom x », « b: *nom »), la
+ * déplace là où elle est reprise en premier : changer la clé ne change alors
+ * pas les autres. Lève une erreur si ce n'est pas possible sans rien changer.
+ */
+function detachAnchor(source: string, key: string): string {
+	const doc = readMap(source);
+	const value = findPair(doc, key)?.value as Scalar | undefined;
+	const range = rangeOf(value);
+	if (!value?.anchor || !range) return source;
+	let first: [number, number] | undefined;
+	visit(doc, {
+		Alias(_, alias) {
+			if (alias.resolve(doc) !== value) return;
+			first = rangeOf(alias);
+			return visit.BREAK;
+		},
+	});
+	if (!first) return source;
+
+	const anchor = `&${value.anchor}`;
+	const before = source.slice(0, range[0]);
+	const anchorStart = before.lastIndexOf(anchor);
+	// Entre guillemets : valable partout, même dans une liste « [a, b] ».
+	const copy = `${anchor} ${JSON.stringify(value)}`;
+	const detached =
+		before.slice(0, anchorStart) +
+		before.slice(anchorStart + anchor.length).replace(/^[ \t]+/, "") +
+		source.slice(range[0], first[0]) +
+		copy +
+		source.slice(first[1]);
+	const actual = parseDocument(detached);
+	if (
+		actual.errors.length > 0 ||
+		JSON.stringify(actual) !== JSON.stringify(doc)
+	) {
+		throw new Error(`Référence YAML à ${key} impossible à déplacer`);
+	}
+	return detached;
 }
 
 function detectEol(source: string): string {
@@ -269,7 +324,7 @@ function commentOf(source: string, { key, value }: Pair): string | null {
 	// « | # note » : le commentaire est dans la valeur, avant le texte.
 	if (isBlockScalar(value)) return headerComment(value);
 	const before = /^:\s*(#[^\r\n]*)/.exec(source.slice(keyEnd, start))?.[1];
-	const after = /^[ \t]+(#[^\r\n]*)/.exec(source.slice(end))?.[1];
+	const after = /^[ \t]*(#[^\r\n]*)/.exec(source.slice(end))?.[1];
 	return before ?? (source[end - 1] === "\n" ? null : (after ?? null));
 }
 

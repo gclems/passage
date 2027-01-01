@@ -59,7 +59,12 @@ describe("champ texte", () => {
 		["summary: S", "status: final\nsummary: S"],
 		["type: |-\n  a\nx: 1", "type: |-\n  a\nstatus: final\nx: 1"],
 		["{type: a, x: 1}", "{ type: a, status: final, x: 1 }"],
-		["status: &s draft\nx: *s", "status: &s final\nx: *s"],
+		["status: &s draft\nx: 1", "status: &s final\nx: 1"],
+		// Une valeur reprise ailleurs n'y change pas.
+		[
+			"status: &s draft # n\nx: [*s, b]\ny: *s",
+			'status: final # n\nx: [&s "draft", b]\ny: *s',
+		],
 	])("écrit %j", (source, expected) => {
 		expect(setDocumentField(file(source), "status", "final")).toBe(
 			file(expected),
@@ -171,9 +176,28 @@ describe("étiquettes", () => {
 		["labels: []\nx: 1", "labels: [neuve]\nx: 1"],
 		["labels: a # c\nx: 1", "labels: # c\n  - a\n  - neuve\nx: 1"],
 		["labels:\nx: 1", "labels:\n  - neuve\nx: 1"],
+		["labels: # k\nx: 1", "labels: # k\n  - neuve\nx: 1"],
+		["labels: #k", "labels: #k\n  - neuve"],
+		["labels: &l [a]\nx: *l", 'labels: [a, neuve]\nx: &l ["a"]'],
 		["labels:\n  - {a: 1}\n  # fin", "labels:\n  - {a: 1}\n  - neuve\n  # fin"],
 	])("ajoute à %j", (source, expected) => {
 		expect(addDocumentLabel(file(source), "neuve")).toBe(file(expected));
+	});
+
+	it("garde le commentaire d'une liste vidée puis remplie", () => {
+		const content = file("labels: # mes étiquettes\n  - a\nx: 1");
+		const emptied = removeDocumentLabel(content, "a");
+		expect(emptied).toBe(file("labels: # mes étiquettes\nx: 1"));
+		expect(addDocumentLabel(emptied, "a")).toBe(content);
+	});
+
+	it("vide une valeur reprise ailleurs sans la perdre", () => {
+		expect(setDocumentField(file("status: &s a\nx: *s"), "status", "")).toBe(
+			file('x: &s "a"'),
+		);
+		const content = file("labels: &l\n  - a\nx: *l");
+		expect(removeDocumentLabel(content, "b")).toBe(content);
+		expect(removeDocumentLabel(content, "a")).toBe(file('x: &l ["a"]'));
 	});
 
 	it("ignore un doublon, à la casse et aux accents près", () => {
