@@ -2,13 +2,14 @@ import { useEffect } from "react";
 
 import { Sidebar } from "@/routes/project/-components/sidebar";
 import { Counter } from "@/routes/project/-components/tool-bar/counter";
+import { MetadataPanel } from "@/routes/project/-components/tool-bar/metadata-panel";
 import { SearchPanel } from "@/routes/project/-components/tool-bar/search-panel";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useLayoutStore } from "@/stores/layout";
 import { useSearchStore } from "@/stores/search";
 
-/** Compteur, ou recherche quand elle est ouverte. */
+/** Compteur et fiche du document affiché, ou recherche quand elle est ouverte. */
 function ToolBar({
 	books,
 	activeBook,
@@ -32,7 +33,10 @@ function ToolBar({
 			{isSearching ? (
 				<SearchPanel books={books} noteCategories={noteCategories} />
 			) : (
-				<Counter books={books} activeBook={activeBook} />
+				<div className="space-y-6">
+					<Counter books={books} activeBook={activeBook} />
+					<MetadataPanel books={books} noteCategories={noteCategories} />
+				</div>
 			)}
 		</Sidebar>
 	);

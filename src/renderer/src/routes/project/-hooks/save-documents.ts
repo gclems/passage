@@ -6,6 +6,7 @@ import {
 } from "@shared/markdown";
 import type { Node } from "@tiptap/pm/model";
 
+import { saveSummary } from "@/routes/project/-hooks/document-header";
 import {
 	removeAllDrafts,
 	removeDraft,
@@ -13,7 +14,12 @@ import {
 	writeDraft,
 } from "@/routes/project/-hooks/drafts";
 import { useActiveDocumentStore } from "@/stores/active-document";
-import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
+import { useDocumentFieldsStore } from "@/stores/document-fields";
+import {
+	isSummaryUnsaved,
+	isUnsaved,
+	useOpenDocumentsStore,
+} from "@/stores/open-documents";
 
 // Une opération à la fois : deux écritures croisées du même fichier pourraient
 // y laisser la plus ancienne, et une vérification pendant une écriture la
@@ -22,6 +28,9 @@ let queue: Promise<unknown> = Promise.resolve();
 
 // Documents dont le dernier enregistrement a échoué.
 const failing = new Set<string>();
+
+// De même pour leur résumé.
+const failingSummaries = new Set<string>();
 
 // Corps du disque déjà reconnu comme identique à un contenu enregistré : évite
 // de tout réanalyser à chaque enregistrement automatique.
@@ -33,6 +42,14 @@ export function enqueue<T>(task: () => Promise<T>): Promise<T> {
 	return result;
 }
 
+export type SummaryProblem = {
+	path: string;
+	/** conflict : le résumé a aussi changé sur le disque. */
+	reason: "conflict" | "failed";
+	/** true si l'enregistrement précédent n'avait pas eu ce problème. */
+	isNew: boolean;
+};
+
 export type SaveResult = {
 	/** Chemins des documents qui n'ont pas pu être écrits. */
 	failed: string[];
@@ -40,6 +57,8 @@ export type SaveResult = {
 	newlyFailed: string[];
 	/** Chemins des documents changés sur le disque, à trancher d'abord. */
 	conflicts: string[];
+	/** Résumés qui n'ont pas été écrits. */
+	summaries: SummaryProblem[];
 };
 
 /**
@@ -47,7 +66,7 @@ export type SaveResult = {
  * qui n'ont pas pu l'être restent modifiés.
  */
 export function saveDocuments(): Promise<SaveResult> {
-	return enqueue(() => savePaths(unsavedPaths()));
+	return enqueue(() => saveAll(false));
 }
 
 /**
@@ -55,7 +74,7 @@ export function saveDocuments(): Promise<SaveResult> {
  * a remis à plus tard.
  */
 export function autoSaveDocuments(): Promise<SaveResult> {
-	return enqueue(() => savePaths(unsavedPaths(), true));
+	return enqueue(() => saveAll(true));
 }
 
 /** Abandonne les modifications non enregistrées, avant de quitter le projet. */
@@ -70,8 +89,10 @@ export function discardDocuments(): Promise<void> {
 /** Oublie les documents du projet qu'on ferme, sans toucher au disque. */
 export function closeDocuments(): void {
 	useOpenDocumentsStore.getState().reset();
+	useDocumentFieldsStore.getState().reset();
 	resetDrafts();
 	failing.clear();
+	failingSummaries.clear();
 }
 
 /**
@@ -153,7 +174,13 @@ const isIn = (target: string) => (path: string) =>
 export async function saveBeforeTrash(target: string): Promise<boolean> {
 	const paths = unsavedPaths().filter(isIn(target));
 	if (paths.length > 0) await savePaths(paths, true);
-	return !unsavedPaths().some(isIn(target));
+	const summaries = unsavedSummaries().filter(isIn(target));
+	if (summaries.length > 0) await saveSummaries(summaries);
+	return !hasUnsavedIn(target);
+}
+
+function hasUnsavedIn(target: string): boolean {
+	return [...unsavedPaths(), ...unsavedSummaries()].some(isIn(target));
 }
 
 /**
@@ -167,7 +194,7 @@ export async function trashPath(
 	checkOpen: () => void,
 ): Promise<boolean> {
 	checkOpen();
-	if (unsavedPaths().some(isIn(target))) return false;
+	if (hasUnsavedIn(target)) return false;
 
 	// Fermé d'abord : rien ne doit être saisi pendant la suppression.
 	const { activeDocument, setActiveDocument } =
@@ -186,7 +213,7 @@ export async function trashPath(
 	checkOpen();
 	// Un texte saisi entre-temps reste ouvert, et sera copié dans un brouillon.
 	const { documents, removeDocument } = useOpenDocumentsStore.getState();
-	const unsaved = unsavedPaths();
+	const unsaved = [...unsavedPaths(), ...unsavedSummaries()];
 	await Promise.all(
 		Object.keys(documents)
 			.filter((path) => isIn(target)(path) && !unsaved.includes(path))
@@ -205,8 +232,45 @@ function unsavedPaths(): string[] {
 		.map(([path]) => path);
 }
 
+function unsavedSummaries(): string[] {
+	return Object.entries(useOpenDocumentsStore.getState().summaries)
+		.filter(([, summary]) => isSummaryUnsaved(summary))
+		.map(([path]) => path);
+}
+
+async function saveAll(isAuto: boolean): Promise<SaveResult> {
+	// D'abord : le texte est ensuite écrit avec l'en-tête relu.
+	const summaries = await saveSummaries(unsavedSummaries());
+	return { ...(await savePaths(unsavedPaths(), isAuto)), summaries };
+}
+
+async function saveSummaries(paths: string[]): Promise<SummaryProblem[]> {
+	const problems: SummaryProblem[] = [];
+	for (const path of paths) {
+		const { summaries } = useOpenDocumentsStore.getState();
+		const wasConflict = (summaries[path]?.conflict ?? null) !== null;
+		try {
+			if (!(await saveSummary(path))) {
+				problems.push({ path, reason: "conflict", isNew: !wasConflict });
+			}
+			failingSummaries.delete(path);
+		} catch (error) {
+			console.error(error);
+			const isNew = !failingSummaries.has(path);
+			problems.push({ path, reason: "failed", isNew });
+			failingSummaries.add(path);
+		}
+	}
+	return problems;
+}
+
 async function savePaths(paths: string[], isAuto = false): Promise<SaveResult> {
-	const result: SaveResult = { failed: [], newlyFailed: [], conflicts: [] };
+	const result: SaveResult = {
+		failed: [],
+		newlyFailed: [],
+		conflicts: [],
+		summaries: [],
+	};
 	await Promise.all(
 		paths.map(async (path) => {
 			try {

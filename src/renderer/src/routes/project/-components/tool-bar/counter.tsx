@@ -18,7 +18,7 @@ function Counter({
 	const selection = useSelectionCountStore((state) => state.selectionCount);
 
 	return (
-		<div className="space-y-6">
+		<div className="space-y-6 empty:hidden">
 			{document && (
 				<CountSection title={t("project.counter.document")} count={document} />
 			)}

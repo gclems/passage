@@ -74,12 +74,17 @@ authors: # facultatif
   - Clément Grihon
 books: # tomes dans l'ordre, par nom de dossier dans books/
   - book1
+statuses: # statuts proposés pour les documents (§5.1), facultatif
+  - draft
+  - revised
+  - final
 ```
 
 - `format` permet de migrer le format plus tard. L'application refuse d'ouvrir une version supérieure à celle qu'elle connaît, avant toute écriture. Absente ou invalide, la version n'empêche pas l'ouverture.
 - `title` est le titre du projet ; chaque tome a le sien dans son `manuscript.yaml`.
 - `language` est la langue du texte, à ne pas confondre avec celle de l'interface : césure, typographie (§6.2), correcteur (§6.5). Écrite à la création avec la langue de l'interface. Absente ou invalide, celle de l'interface est utilisée, sans que le fichier soit réécrit. L'auteur la change dans Fichier > Langue du texte ; une langue que le menu ne propose pas y est ajoutée tant que le projet l'utilise. Le fichier est relu juste avant l'écriture, son reste est conservé, et rien n'est écrit s'il est invalide.
 - `authors` : auteurs, dans l'ordre, repris dans les exports (§6.6). Un seul nom, sans liste, est accepté. L'application ne permet pas encore de les saisir.
+- `statuses` : statuts, dans l'ordre, écrits tels quels dans les documents. Absente ou vide, la liste est `draft`, `revised`, `final`. Ces trois noms sont affichés dans la langue de l'interface, les autres tels quels. L'application ne permet pas encore de modifier la liste.
 - **Proposition** (aucune de ces clés n'est lue aujourd'hui) :
 
 ```yaml
@@ -87,10 +92,6 @@ subtitle: null
 summary: >
   A story about the paradoxical nature of ice and fire,
   where opposites coexist and influence each other.
-statuses: # statuts disponibles pour les documents
-  - draft
-  - revised
-  - final
 ```
 
 ## 5. Manuscrit
@@ -111,7 +112,7 @@ Frontmatter :
 title: La porte fermée à clef
 type: scene
 status: draft
-pov: chars.alice
+pov: characters.alice
 summary: Alice s'enferme pour échapper à Léo.
 labels:
   - tension
@@ -125,11 +126,22 @@ Alice ferma la porte à clef.
 | `title`   | oui         | Titre affiché dans l'arborescence.            |
 | `type`    | oui         | `part`, `chapter`, `scene` ou `text` (libre). |
 | `status`  | non         | Une valeur de `statuses` (§4).                |
-| `pov`     | non         | Référence d'entité (`<type>.<id>`).           |
-| `summary` | non         | Résumé (vue « fiches »).                      |
+| `pov`     | non         | Note : `<dossier de sa catégorie>.<id>` (§7). |
+| `summary` | non         | Résumé, sur une ou plusieurs lignes.          |
 | `labels`  | non         | Liste de chaînes.                             |
 
-Aujourd'hui, l'application ne lit que `title` et `type` (`part`, `chapter`, `scene`) ; les autres champs sont des **propositions**, conservées telles quelles à l'enregistrement. Un document sans `title` est affiché sous le nom de son fichier.
+Un document sans `title` est affiché sous le nom de son fichier. Un `type` absent ou inconnu est gardé, et traité comme un chapitre.
+
+La fiche du document affiché, dans la barre de droite sous le compteur, permet de modifier ces champs, sauf le titre. Une note n'en a pas.
+
+- Le fichier est relu juste avant l'écriture, et seule la clé visée y change : le texte, les autres clés, les commentaires et les fins de ligne sont gardés au caractère près. Dans une forme YAML inhabituelle (en-tête entier entre accolades, par exemple), l'en-tête est réécrit sans rien perdre. Une nouvelle clé est placée selon l'ordre du tableau.
+- Un champ vidé est retiré, sauf si un commentaire le suit : la clé et le commentaire restent.
+- En-tête invalide : rien n'est écrit, et la fiche est en lecture seule. De même pour un champ dont la valeur n'a pas la forme attendue.
+- Changer le type ne déplace rien dans la structure.
+- Un statut absent de la liste, ou un point de vue dont la note est introuvable, est gardé et affiché tel quel.
+- Point de vue : les notes proposées sont celles du dossier `characters` (ou `chars`, `personnages`), à défaut toutes. Une note sans `id` utilisable ne peut pas être choisie.
+- Une étiquette que le document a déjà, à la casse et aux accents près, n'est pas ajoutée.
+- Le résumé est enregistré au fil de la saisie, avec les textes (`|-` s'il a plusieurs lignes). S'il a aussi changé sur le disque, les deux versions sont montrées et l'auteur choisit ; rien n'est écrit avant. Un type, un statut ou un point de vue changé ailleurs entre-temps n'est pas écrasé non plus : la nouvelle valeur est affichée. Ajouts et retraits d'étiquettes s'appliquent à la liste du disque.
 
 Les dates de création/modification ne sont **pas** stockées : Git les fournit.
 
@@ -230,7 +242,7 @@ Une même saisie produit **toujours** le même fichier, octet pour octet.
 - Paragraphes séparés par exactement une ligne vide.
 - Espaces et sauts de ligne en bordure de paragraphe retirés.
 - Échappements Markdown minimaux (seulement si nécessaire à l'aller-retour).
-- Frontmatter : ordre des clés et champs inconnus conservés. **Proposition** : ordre fixe (celui du tableau §5.1), champs vides omis.
+- Frontmatter : ordre des clés et champs inconnus conservés. Une clé ajoutée par l'application l'est dans l'ordre du tableau §5.1, et un champ vidé est omis. Un texte long reste sur sa ligne.
 - YAML : style bloc, chaînes non quotées quand c'est possible, indentation 2 espaces.
 
 **Invariants testés en continu** sur un corpus de fichiers :
@@ -302,7 +314,7 @@ Fille aînée des Dupont, 17 ans au début du roman.
 
 - Chaque sous-dossier de `notes/` est une catégorie. Son `config.yaml` en donne le titre (`title`, ou `name` dans les projets plus anciens) ; à défaut, c'est le nom du dossier. Renommer une catégorie ne change que ce titre : le dossier garde son nom, le reste de `config.yaml` est conservé. Une ancienne clé `name` devient `title`, ou prend la même valeur si les deux existent.
 - Nom de fichier **lisible et immuable** (`main-character.md`) : renommer la note ne change que son `title`. Les fichiers des projets existants ne sont pas renommés. À la création d'une note ou d'une catégorie, le nom est tiré du titre : `[a-z0-9-]+`, sans accents, 60 caractères au plus avant un éventuel `-2`, unique sans tenir compte de la casse, jamais un nom réservé par Windows.
-- `id` : `[a-z0-9-]+`, **immuable** après création. Dans un nouveau projet, et pour une note créée par l'application, c'est le nom du fichier sans extension. Il n'est pas ajouté à une note existante. L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`. L'application ne s'en sert pas encore.
+- `id` : `[a-z0-9-]+`, **immuable** après création. Dans un nouveau projet, et pour une note créée par l'application, c'est le nom du fichier sans extension. Il n'est pas ajouté à une note existante. L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`. Il sert à désigner la note dans `pov` (§5.1).
 - **Suppression** : après confirmation, la note ou le dossier entier de la catégorie part à la corbeille de l'OS. La confirmation d'une catégorie montre tout ce que son dossier contient ; rien n'est supprimé si ce contenu a changé depuis, ou si un texte n'a pas pu être enregistré d'abord.
 
 **Proposition** (les références et les alias ne sont pas implémentés) :

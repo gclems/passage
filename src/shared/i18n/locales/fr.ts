@@ -124,6 +124,7 @@ export const fr = {
 				part: "Partie",
 				chapter: "Chapitre",
 				scene: "Scène",
+				text: "Texte libre",
 			},
 			newTitles: {
 				part: "Nouvelle partie",
@@ -345,6 +346,47 @@ export const fr = {
 			inTitle: "Titre :",
 			unreadable:
 				"Ces éléments n'ont pas pu être cherchés, leur fichier est introuvable ou illisible :",
+		},
+		metadata: {
+			title: "Fiche de « {{title}} »",
+			type: "Type",
+			noType: "Non précisé, traité comme un chapitre",
+			unknownType: "{{type}} (inconnu, traité comme un chapitre)",
+			status: "Statut",
+			statuses: {
+				draft: "Brouillon",
+				revised: "Révisé",
+				final: "Final",
+			},
+			none: "Aucun",
+			pov: "Point de vue",
+			noteWithoutId: "{{title}} (identifiant absent, non valide ou en double)",
+			povNotFound:
+				"Aucune note n'a cet identifiant. La valeur est gardée telle quelle dans le fichier.",
+			summary: "Résumé",
+			labels: "Étiquettes",
+			addLabel: "Ajouter une étiquette",
+			labelHint: "Entrée pour ajouter",
+			removeLabel: "Retirer l'étiquette « {{label}} »",
+			invalidHeader:
+				"L'en-tête de ce document est invalide. Corrigez son fichier dans un éditeur de texte pour modifier sa fiche.",
+			unreadable:
+				"Ce champ a une forme que Passage ne sait pas modifier. Il est gardé tel quel dans le fichier.",
+			changed:
+				"Ce champ a changé hors de Passage. Sa nouvelle valeur est affichée",
+			labelFailed: "Impossible d'ajouter l'étiquette en cours de saisie",
+			summaryProblems: {
+				conflict:
+					"Le résumé de « {{title}} » a aussi changé hors de Passage. Choisissez la version à garder dans la fiche du document.",
+				failed:
+					"Impossible d'enregistrer le résumé de « {{title}} ». Votre texte est gardé dans la fiche du document.",
+			},
+			conflict: {
+				description: "Le résumé a aussi changé hors de Passage :",
+				empty: "(vide)",
+				take: "Reprendre celui-ci",
+				keep: "Garder le mien",
+			},
 		},
 		counter: {
 			document: "Document affiché",

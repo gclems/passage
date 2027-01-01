@@ -1,6 +1,11 @@
 import { useCallback } from "react";
 
 import {
+	type DocumentType,
+	readDocumentFields,
+	toDocumentType,
+} from "@shared/document-fields";
+import {
 	documentFile,
 	documentKey,
 	type ManuscriptEntry,
@@ -17,6 +22,7 @@ import { useProject } from "@/routes/project/-hooks/use-project";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
+/** Types proposés à la création. */
 export const NODE_TYPES = ["part", "chapter", "scene"] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -26,7 +32,8 @@ export type ManuscriptNode = {
 	id: string;
 	filePath: string;
 	title: string;
-	type: NodeType;
+	type: DocumentType;
+	labels: string[];
 	/** true si le fichier du document n'existe pas. */
 	missing: boolean;
 	/** Texte du fichier, sans son en-tête. null s'il est absent ou illisible. */
@@ -39,6 +46,7 @@ export type UnclassifiedDocument = {
 	id: string;
 	filePath: string;
 	title: string;
+	labels: string[];
 	/** Texte du fichier, sans son en-tête. null s'il est illisible. */
 	body: string | null;
 };
@@ -79,14 +87,14 @@ function readEntries(
 				const { meta, body } = parseMarkdown(
 					await window.api.projectFs.readFile(filePath),
 				);
-				const type = meta.get("type");
 				return {
 					...node,
 					title:
 						meta.errors.length > 0
 							? (comments.get(id) ?? documentTitle(filePath))
 							: documentTitle(filePath, meta),
-					type: NODE_TYPES.find((nodeType) => nodeType === type) ?? "chapter",
+					type: toDocumentType(meta.get("type")),
+					labels: readDocumentFields(meta)?.labels ?? [],
 					missing: false,
 					body,
 				};
@@ -96,6 +104,7 @@ function readEntries(
 					...node,
 					title: comments.get(id) ?? documentTitle(filePath),
 					type: "chapter",
+					labels: [],
 					missing: projectFsErrorCode(error) === "notFound",
 					body: null,
 				};
@@ -155,9 +164,21 @@ async function readUnclassified(
 					const { meta, body } = parseMarkdown(
 						await window.api.projectFs.readFile(filePath),
 					);
-					return { id, filePath, title: documentTitle(filePath, meta), body };
+					return {
+						id,
+						filePath,
+						title: documentTitle(filePath, meta),
+						labels: readDocumentFields(meta)?.labels ?? [],
+						body,
+					};
 				} catch {
-					return { id, filePath, title: documentTitle(filePath), body: null };
+					return {
+						id,
+						filePath,
+						title: documentTitle(filePath),
+						labels: [],
+						body: null,
+					};
 				}
 			}),
 	);

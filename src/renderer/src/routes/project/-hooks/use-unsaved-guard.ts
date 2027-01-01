@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { useBlocker } from "@tanstack/react-router";
 
-import { discardDocuments } from "@/routes/project/-hooks/save-documents";
+import { commitLabelInput } from "@/routes/project/-hooks/document-metadata";
+import {
+	discardDocuments,
+	enqueue,
+} from "@/routes/project/-hooks/save-documents";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
+import { useDocumentFieldsStore } from "@/stores/document-fields";
 import { hasUnsaved, useHasUnsaved } from "@/stores/open-documents";
 
 /**
@@ -15,13 +20,18 @@ import { hasUnsaved, useHasUnsaved } from "@/stores/open-documents";
 export function useUnsavedGuard(): void {
 	const save = useSaveDocuments();
 	const autoSave = useSaveDocuments({ auto: true });
-	const unsaved = useHasUnsaved();
+	const isPending = useDocumentFieldsStore((state) => state.pending > 0);
+	const unsaved = useHasUnsaved() || isPending;
 	const pending = useRef<Promise<boolean> | null>(null);
 
 	/** true si on peut quitter le projet. */
 	const confirmLeave = useCallback((): Promise<boolean> => {
 		// Une seule question à la fois, même si on demande deux fois à quitter.
 		pending.current ??= (async () => {
+			// En cas d'échec, elle revient dans son champ et compte comme modifiée.
+			await commitLabelInput().catch((error) => console.error(error));
+			// Une opération déjà demandée s'arrêterait à la fermeture du projet.
+			await enqueue(async () => undefined);
 			if (!hasUnsaved()) return true;
 			await autoSave();
 			if (!hasUnsaved()) return true;
