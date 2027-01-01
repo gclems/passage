@@ -6,7 +6,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
-import type { DraftFile, FsRoot } from "./project-fs";
+import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 
@@ -49,6 +49,8 @@ type Api = {
 		createFile: (path: string, content?: string) => Promise<void>;
 		/** Crée un dossier (et ses parents), échoue s'il existe déjà. */
 		createDirectory: (path: string) => Promise<void>;
+		/** Tout ce que contient un dossier, y compris ce que readTree ne montre pas. */
+		listDirectory: (path: string) => Promise<DirectoryEntry[]>;
 		/** Renomme ou déplace un fichier ou dossier, échoue si la cible existe. */
 		rename: (from: string, to: string) => Promise<void>;
 		/** Envoie un fichier ou dossier à la corbeille de l'OS. */

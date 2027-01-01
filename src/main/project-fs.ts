@@ -31,6 +31,7 @@ import {
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
 import { listDrafts, removeDraft, writeDraft } from "./drafts";
+import { listDirectory } from "./list-directory";
 import { addRecentProject } from "./recent-projects";
 import { TEMP_SUFFIX, writeAtomic } from "./write-atomic";
 
@@ -258,6 +259,9 @@ export function setupProjectFsIpc(): void {
 			throw new ProjectFsError("alreadyExists", String(path));
 		await mkdir(dir, { recursive: true });
 	});
+	handle("projectFs:listDirectory", (event, path: unknown) =>
+		listDirectory(resolveInRoot(event.sender, path)),
+	);
 	handle("projectFs:rename", async (event, from: unknown, to: unknown) => {
 		const source = resolveInRoot(event.sender, from);
 		const target = resolveInRoot(event.sender, to);

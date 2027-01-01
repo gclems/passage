@@ -128,11 +128,39 @@ export const en = {
 					"These documents stay in the trash, because a manuscript document has the same file name except for case or accents: {{titles}}",
 			},
 			errors: {
-				failed: "Unable to change the manuscript: {{reason}}",
+				failed: "Unable to make this change: {{reason}}",
 				invalidManuscript:
 					"manuscript.yaml is invalid, or has content that Passage cannot rewrite without loss. It was not changed.",
 				invalidHeader: "The document header is invalid",
 				outdated: "The book's structure has changed in the meantime",
+			},
+		},
+		notes: {
+			newNote: "New note",
+			newCategory: "New category",
+			noteTitle: "Note title",
+			categoryTitle: "Category title",
+			delete: "Delete…",
+			deleteNote: {
+				title: "Delete “{{title}}”?",
+				description: "Its file will be sent to your computer's trash.",
+				confirm: "Delete note",
+			},
+			deleteCategory: {
+				title: "Delete the “{{title}}” category?",
+				description_one:
+					"Its folder and the file it contains will be sent to your computer's trash:",
+				description_other:
+					"Its folder and the {{count}} files it contains will be sent to your computer's trash:",
+				confirm: "Delete category",
+			},
+			errors: {
+				invalidConfig:
+					"This category's config.yaml file is invalid. It was not changed.",
+				changed:
+					"The category's content has changed since you confirmed. Nothing was deleted.",
+				unsavedText:
+					"Unsaved or conflicting text would be lost. Nothing was deleted.",
 			},
 		},
 		unsaved: "Unsaved changes",

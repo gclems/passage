@@ -132,11 +132,40 @@ export const fr = {
 					"Ces documents restent dans la corbeille, car un document du manuscrit a le même nom de fichier, à la casse ou aux accents près : {{titles}}",
 			},
 			errors: {
-				failed: "Impossible de modifier le manuscrit : {{reason}}",
+				failed: "Modification impossible : {{reason}}",
 				invalidManuscript:
 					"manuscript.yaml est invalide, ou contient des éléments que Passage ne peut pas réécrire sans perte. Il n'a pas été modifié.",
 				invalidHeader: "L'en-tête du document est invalide",
 				outdated: "La structure du tome a changé entre-temps",
+			},
+		},
+		notes: {
+			newNote: "Nouvelle note",
+			newCategory: "Nouvelle catégorie",
+			noteTitle: "Titre de la note",
+			categoryTitle: "Titre de la catégorie",
+			delete: "Supprimer…",
+			deleteNote: {
+				title: "Supprimer « {{title}} » ?",
+				description:
+					"Son fichier sera envoyé à la corbeille de votre ordinateur.",
+				confirm: "Supprimer la note",
+			},
+			deleteCategory: {
+				title: "Supprimer la catégorie « {{title}} » ?",
+				description_one:
+					"Son dossier et le fichier qu'il contient seront envoyés à la corbeille de votre ordinateur :",
+				description_other:
+					"Son dossier et les {{count}} fichiers qu'il contient seront envoyés à la corbeille de votre ordinateur :",
+				confirm: "Supprimer la catégorie",
+			},
+			errors: {
+				invalidConfig:
+					"Le fichier config.yaml de cette catégorie est invalide. Il n'a pas été modifié.",
+				changed:
+					"Le contenu de la catégorie a changé depuis la confirmation. Rien n'a été supprimé.",
+				unsavedText:
+					"Un texte non enregistré ou en conflit serait perdu. Rien n'a été supprimé.",
 			},
 		},
 		unsaved: "Modifications non enregistrées",

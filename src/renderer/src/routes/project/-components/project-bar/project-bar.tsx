@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BookSelect } from "@/routes/project/-components/project-bar/book-select";
 import { Category } from "@/routes/project/-components/project-bar/category";
 import { ManuscriptPanel } from "@/routes/project/-components/project-bar/manuscript-panel";
-import { NotesPanel } from "@/routes/project/-components/project-bar/notes-panel";
+import { NotesSection } from "@/routes/project/-components/project-bar/notes-section";
 import { TrashPanel } from "@/routes/project/-components/project-bar/trash-panel";
 import { UnclassifiedPanel } from "@/routes/project/-components/project-bar/unclassified-panel";
 import { Sidebar } from "@/routes/project/-components/sidebar";
@@ -12,7 +12,6 @@ import {
 	useActiveBook,
 	useBooks,
 } from "@/routes/project/-hooks/use-books";
-import { useNotes } from "@/routes/project/-hooks/use-notes";
 import { useLayoutStore } from "@/stores/layout";
 
 function ProjectBar() {
@@ -22,8 +21,6 @@ function ProjectBar() {
 
 	const books = useBooks();
 	const activeBook = useActiveBook(books);
-
-	const noteCategories = useNotes();
 
 	return (
 		<Sidebar side="left" opened={opened} toggle={toggle}>
@@ -52,11 +49,7 @@ function ProjectBar() {
 						<TrashPanel key={activeBook.name} book={activeBook} />
 					</Category>
 				)}
-				{noteCategories.map((category) => (
-					<Category key={category.name} title={category.title}>
-						<NotesPanel notes={category.notes} />
-					</Category>
-				))}
+				<NotesSection />
 			</div>
 		</Sidebar>
 	);

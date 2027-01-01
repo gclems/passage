@@ -9,5 +9,14 @@ export type FsNode =
 /** Brouillon de reprise (.passage/recovery/<id>.json), contenu non vérifié. */
 export type DraftFile = { id: string; content: string };
 
+/** Élément d'un dossier, pour montrer tout ce qu'il contient. */
+export type DirectoryEntry = {
+	/** Chemin relatif au dossier, séparateur « / ». */
+	path: string;
+	isDirectory: boolean;
+	/** Change quand le fichier change, "" pour un dossier. */
+	version: string;
+};
+
 /** Dossier racine du projet. */
 export type FsRoot = Extract<FsNode, { kind: "directory" }>;

@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useTranslation } from "react-i18next";
 import { cn } from "shanty-ui";
 
+import type { TitleButtonProps } from "@/routes/project/-components/project-bar/editable-title";
 import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
 import { useActiveDocumentStore } from "@/stores/active-document";
 
@@ -11,10 +12,12 @@ function DocumentButton({
 	path,
 	title,
 	missing = false,
+	buttonProps,
 }: {
 	path: string;
 	title: string;
 	missing?: boolean;
+	buttonProps?: TitleButtonProps;
 }) {
 	const isActive = useActiveDocumentStore(
 		(state) => state.activeDocument === path,
@@ -32,6 +35,7 @@ function DocumentButton({
 			)}
 			disabled={missing}
 			onClick={() => setActiveDocument(path)}
+			{...buttonProps}
 		>
 			<span className={cn("truncate", missing && "line-through opacity-70")}>
 				{title}

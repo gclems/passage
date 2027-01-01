@@ -18,12 +18,15 @@ import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
 import { projectFsErrorCode } from "@shared/project-fs-error";
 
 import {
-	enqueue,
+	isMissing,
+	renameDocument,
+	runOperation,
+} from "@/routes/project/-hooks/document-files";
+import {
 	saveBeforeTrash,
-	trashDocumentFile,
+	trashPath,
 } from "@/routes/project/-hooks/save-documents";
 import type { NodeType } from "@/routes/project/-hooks/use-books";
-import { useProjectTreeStore } from "@/stores/project-tree";
 
 // Opérations sur les documents d'un tome. Chacune repart du manuscript.yaml du
 // disque, et passe par la même file que les enregistrements : rien ne peut
@@ -45,14 +48,6 @@ export class ManuscriptChangedError extends Error {
 	}
 }
 
-/** En-tête d'un document invalide : son titre ne peut pas être changé. */
-export class DocumentHeaderError extends Error {
-	constructor(path: string, cause: unknown) {
-		super(`En-tête invalide : ${path}`, { cause });
-		this.name = "DocumentHeaderError";
-	}
-}
-
 /** Contenu du manuscript.yaml d'un tome, vide s'il n'existe pas encore. */
 export async function readManuscriptFile(book: string): Promise<string> {
 	try {
@@ -60,41 +55,6 @@ export async function readManuscriptFile(book: string): Promise<string> {
 	} catch (error) {
 		if (projectFsErrorCode(error) === "notFound") return "";
 		throw error;
-	}
-}
-
-/** Titre sur une seule ligne, vide s'il n'y a rien à garder. */
-export function cleanTitle(title: string): string {
-	return title.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
-}
-
-/**
- * Exécute une opération dans la file, puis relit l'arbre : sous Linux, le
- * watcher rate les changements d'un fichier déjà remplacé. Elle appelle
- * checkOpen juste avant chaque écriture, qui sinon irait dans le projet suivant.
- */
-export async function runOperation<T>(
-	operation: (checkOpen: () => void) => Promise<T>,
-): Promise<T> {
-	const { session } = useProjectTreeStore.getState();
-	const isOpen = () => useProjectTreeStore.getState().session === session;
-	const checkOpen = () => {
-		if (!isOpen()) throw new Error("Le projet a été fermé");
-	};
-	try {
-		return await enqueue(() => {
-			checkOpen();
-			return operation(checkOpen);
-		});
-	} finally {
-		if (isOpen()) {
-			try {
-				const tree = await window.api.projectFs.readTree();
-				if (isOpen()) useProjectTreeStore.getState().setTree(tree);
-			} catch (error) {
-				console.error(error);
-			}
-		}
 	}
 }
 
@@ -239,29 +199,6 @@ export function createDocument(
 	});
 }
 
-/**
- * À appeler dans runOperation. Change le titre d'un document, dans son en-tête. Son texte, même en cours de
- * saisie, n'est pas concerné. Ne fait rien si le titre est vide.
- */
-export async function renameDocument(
-	path: string,
-	title: string,
-	checkOpen: () => void,
-): Promise<void> {
-	const clean = cleanTitle(title);
-	if (clean === "") return;
-	const content = await window.api.projectFs.readFile(path);
-	if (parseMarkdown(content).meta.get("title") === clean) return;
-	let written: string;
-	try {
-		written = setDocumentTitle(content, clean);
-	} catch (error) {
-		throw new DocumentHeaderError(path, error);
-	}
-	checkOpen();
-	await window.api.projectFs.writeFile(path, written);
-}
-
 /** Change le titre d'un document d'un tome, et son commentaire dans manuscript.yaml. */
 export function renameManuscriptDocument(
 	book: string,
@@ -315,15 +252,6 @@ export function removeMissingDocument(book: string, id: string): Promise<void> {
 	);
 }
 
-async function isMissing(path: string): Promise<boolean> {
-	try {
-		await window.api.projectFs.readFile(path);
-		return false;
-	} catch (error) {
-		return projectFsErrorCode(error) === "notFound";
-	}
-}
-
 export type EmptyTrashResult = {
 	/** Documents qui n'ont pas pu être supprimés, et restent dans la corbeille. */
 	failed: string[];
@@ -365,7 +293,7 @@ export function emptyTrash(
 					result.shared.push(id);
 					continue;
 				}
-				const isDeleted = await trashDocumentFile(path, checkOpen);
+				const isDeleted = await trashPath(path, checkOpen);
 				(isDeleted ? removed : result.failed).push(id);
 			} catch (error) {
 				// Projet fermé : ne plus rien lire ni supprimer.

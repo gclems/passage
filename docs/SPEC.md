@@ -229,9 +229,10 @@ title: Alice Dupont
 Fille aînée des Dupont, 17 ans au début du roman.
 ```
 
-- Chaque sous-dossier de `notes/` est une catégorie. Son `config.yaml` en donne le titre (`title`, ou `name` dans les projets plus anciens) ; à défaut, c'est le nom du dossier.
-- Nom de fichier **lisible et immuable** (`main-character.md`) : renommer la note ne change que son `title`. Les fichiers des projets existants ne sont pas renommés.
-- `id` : `[a-z0-9-]+`, **immuable** après création. Dans un nouveau projet, c'est le nom du fichier sans extension. L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`. L'application ne s'en sert pas encore.
+- Chaque sous-dossier de `notes/` est une catégorie. Son `config.yaml` en donne le titre (`title`, ou `name` dans les projets plus anciens) ; à défaut, c'est le nom du dossier. Renommer une catégorie ne change que ce titre : le dossier garde son nom, le reste de `config.yaml` est conservé. Une ancienne clé `name` devient `title`, ou prend la même valeur si les deux existent.
+- Nom de fichier **lisible et immuable** (`main-character.md`) : renommer la note ne change que son `title`. Les fichiers des projets existants ne sont pas renommés. À la création d'une note ou d'une catégorie, le nom est tiré du titre : `[a-z0-9-]+`, sans accents, 60 caractères au plus avant un éventuel `-2`, unique sans tenir compte de la casse, jamais un nom réservé par Windows.
+- `id` : `[a-z0-9-]+`, **immuable** après création. Dans un nouveau projet, et pour une note créée par l'application, c'est le nom du fichier sans extension. Il n'est pas ajouté à une note existante. L'id n'est pas le nom affiché : Alice renommée Alicia garde l'id `alice`. L'application ne s'en sert pas encore.
+- **Suppression** : après confirmation, la note ou le dossier entier de la catégorie part à la corbeille de l'OS. La confirmation d'une catégorie montre tout ce que son dossier contient ; rien n'est supprimé si ce contenu a changé depuis, ou si un texte n'a pas pu être enregistré d'abord.
 
 **Proposition** (les références et les alias ne sont pas implémentés) :
 

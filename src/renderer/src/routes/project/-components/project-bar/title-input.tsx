@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "shanty-ui";
 
-import { cleanTitle } from "@/routes/project/-hooks/manuscript-files";
+import { cleanTitle } from "@/routes/project/-hooks/document-files";
 
 /**
  * Champ de renommage en place. Entrée ou un clic ailleurs valide, Échap annule.
@@ -11,9 +11,12 @@ import { cleanTitle } from "@/routes/project/-hooks/manuscript-files";
  */
 function TitleInput({
 	title,
+	label,
 	onEnd,
 }: {
 	title: string;
+	/** Nom du champ, « Titre du document » par défaut. */
+	label?: string;
 	onEnd: (title: string | null, fromKeyboard: boolean) => void;
 }) {
 	const { t } = useTranslation();
@@ -33,7 +36,7 @@ function TitleInput({
 			ref={focusAndSelect}
 			type="text"
 			defaultValue={title}
-			aria-label={t("project.structure.titleField")}
+			aria-label={label ?? t("project.structure.titleField")}
 			aria-invalid={isEmpty}
 			placeholder={t("project.structure.titleRequired")}
 			className={cn(
@@ -47,6 +50,8 @@ function TitleInput({
 				if (event.nativeEvent.isComposing) return;
 				if (event.key === "Escape") end(null, true);
 				if (event.key !== "Enter") return;
+				// Sinon la touche cliquerait le bouton qui remplace le champ.
+				event.preventDefault();
 				if (cleanTitle(event.currentTarget.value) === "") setIsEmpty(true);
 				else end(event.currentTarget.value, true);
 			}}
