@@ -1,13 +1,14 @@
 import {
 	type Document,
+	isAlias,
 	isMap,
 	isScalar,
 	isSeq,
-	type Pair,
+	Pair,
 	parse,
 	parseDocument,
 	Scalar,
-	type YAMLMap,
+	YAMLMap,
 } from "yaml";
 
 // Structure d'un tome (manuscript.yaml, SPEC §5.2). On lit l'arbre YAML plutôt
@@ -42,16 +43,20 @@ export function createDocumentId(): string {
 }
 
 /**
- * Un nom lisible est accepté (anciens projets), pas un chemin ni un fichier
- * caché : l'identifiant désigne un fichier du dossier du tome.
+ * Un nom lisible est accepté, même dans un sous-dossier (« partie/ch »), pour
+ * les anciens projets. Il ne peut ni sortir du dossier du tome, ni désigner un
+ * fichier ou un dossier caché.
  */
 export function isDocumentId(id: string): boolean {
-	return (
-		id !== "" &&
-		id.trim() === id &&
-		!id.startsWith(".") &&
-		!/[/\\\p{Cc}]/u.test(id)
-	);
+	return id
+		.split("/")
+		.every(
+			(name) =>
+				name !== "" &&
+				name.trim() === name &&
+				!name.startsWith(".") &&
+				!/[\\\p{Cc}]/u.test(name),
+		);
 }
 
 /** Nom du fichier d'un document du manuscrit. */
@@ -66,6 +71,7 @@ type Item = {
 	children: Item[];
 	/** Clés de l'élément que Passage ne connaît pas. */
 	extras: Pair[];
+	/** L'élément sans ses enfants, à garder tel quel s'il est illisible. */
 	node: unknown;
 };
 
@@ -78,33 +84,66 @@ function readId(node: unknown): string | null {
 	return isDocumentId(id) ? id : null;
 }
 
-function readItem(node: unknown): Item {
-	if (!isMap(node)) return { id: readId(node), children: [], extras: [], node };
-	if (node.has("id")) {
-		return {
-			id: readId(node.get("id", true)),
-			children: readItems(node.get("children", true)),
-			extras: node.items.filter(
-				({ key }) => !isKey(key, "id") && !isKey(key, "children"),
-			),
-			node,
-		};
-	}
-	// Ancienne forme : « chapter1.md: [...] ».
-	const [first, ...extras] = node.items;
-	return {
-		id: readId(first?.key),
-		children: readItems(first?.value),
-		extras,
-		node,
+/** Suit une référence YAML (*nom) jusqu'au nœud qu'elle désigne. */
+type Resolve = (node: unknown) => unknown;
+
+// Au-delà, le fichier se répète ou se contient lui-même.
+const MAX_ALIASES = 100;
+
+function aliasResolver(doc: Document, onAlias?: () => void): Resolve {
+	let count = 0;
+	return (node) => {
+		if (!isAlias(node)) return node;
+		count++;
+		if (count > MAX_ALIASES) throw new Error("Trop de références YAML");
+		onAlias?.();
+		return node.resolve(doc);
 	};
 }
 
-function readItems(node: unknown): Item[] {
-	if (isSeq(node)) return node.items.map(readItem);
+/** Documents d'un élément de liste : un seul, sauf dans l'ancienne forme. */
+function readItem(source: unknown, resolve: Resolve): Item[] {
+	const node = resolve(source);
+	if (!isMap(node) || node.items.length === 0) {
+		return [{ id: readId(node), children: [], extras: [], node }];
+	}
+	if (node.has("id")) {
+		const rest = node.clone() as YAMLMap;
+		rest.delete("children");
+		return [
+			{
+				id: readId(resolve(node.get("id", true))),
+				children: readItems(node.get("children", true), resolve),
+				extras: rest.items.filter(({ key }) => !isKey(key, "id")),
+				node: rest,
+			},
+		];
+	}
+
+	// Ancienne forme : « chapter1.md: [...] », parfois plusieurs par tiret. Une
+	// autre clé, sans .md, est une clé inconnue du premier document.
+	const isDocument = ({ key }: Pair, index: number) =>
+		index === 0 || (isScalar(key) && /\.md$/.test(String(key.value)));
+	const extras = node.items.filter((pair, index) => !isDocument(pair, index));
+	return node.items.filter(isDocument).map(({ key, value }, index) => {
+		const item = {
+			id: readId(resolve(key)),
+			children: readItems(value, resolve),
+			extras: index === 0 ? extras : [],
+		};
+		if (item.extras.length === 0) return { ...item, node: key };
+		const rest = new YAMLMap();
+		rest.items.push(new Pair(key, new Scalar(null)), ...extras);
+		return { ...item, node: rest };
+	});
+}
+
+function readItems(source: unknown, resolve: Resolve): Item[] {
+	const node = resolve(source);
+	if (isSeq(node)) return node.items.flatMap((item) => readItem(item, resolve));
 	// Un seul élément, sans tiret.
 	if (isMap(node) || (isScalar(node) && node.value !== null)) {
-		return [readItem(node)];
+		return readItem(node, resolve);
 	}
 	return [];
 }
@@ -121,17 +160,19 @@ function readDocument(content: string): Document {
 
 type Sections = { title: string; story: Item[]; trash: Item[] };
 
-function readSections({ contents }: Document): Sections {
+function readSections(doc: Document, onAlias?: () => void): Sections {
+	const { contents } = doc;
 	if (!isMap(contents)) return { title: "", story: [], trash: [] };
+	const resolve = aliasResolver(doc, onAlias);
 	const title = contents.get("title");
 	return {
 		title: typeof title === "string" ? title : "",
 		story: [
-			...readItems(contents.get("story", true)),
+			...readItems(contents.get("story", true), resolve),
 			// Ancien nom de story.
-			...readItems(contents.get("structuration", true)),
+			...readItems(contents.get("structuration", true), resolve),
 		],
-		trash: readItems(contents.get("trash", true)),
+		trash: readItems(contents.get("trash", true), resolve),
 	};
 }
 
@@ -158,6 +199,20 @@ export function parseManuscript(content: string): Manuscript {
 	};
 }
 
+/** Clés inconnues d'un document listé plusieurs fois. */
+function mergeExtras({ id, extras }: Item, known: Pair[] = []): Pair[] {
+	const merged = [...known];
+	for (const pair of extras) {
+		const name = JSON.stringify(pair.key);
+		const same = merged.find(({ key }) => JSON.stringify(key) === name);
+		if (!same) merged.push(pair);
+		else if (JSON.stringify(same) !== JSON.stringify(pair)) {
+			throw new Error(`Document en double : ${id}, deux valeurs pour ${name}`);
+		}
+	}
+	return merged;
+}
+
 /**
  * Forme canonique d'un manuscript.yaml (SPEC §5.2).
  *
@@ -165,6 +220,10 @@ export function parseManuscript(content: string): Manuscript {
  * previous : contenu actuel du fichier, dont on garde les clés inconnues et
  * les éléments illisibles. Un document absent de manuscript, lui, n'est plus
  * listé : c'est à l'appelant de partir de la structure lue dans previous.
+ *
+ * Lève une erreur, plutôt que de perdre quelque chose, si previous est
+ * invalide, utilise des références YAML dans ses listes, ou donne deux valeurs
+ * à la même clé d'un document en double.
  */
 export function stringifyManuscript(
 	{ title, story, trash }: Manuscript,
@@ -176,14 +235,18 @@ export function stringifyManuscript(
 	// Écrire par-dessus perdrait ce que le fichier contient.
 	if (!isMap(doc.contents)) throw new Error("manuscript.yaml inattendu");
 	const root = doc.contents as YAMLMap;
-	const before = readSections(doc);
+	const before = readSections(doc, () => {
+		throw new Error(
+			"manuscript.yaml contient des références YAML (*nom) : écriture refusée",
+		);
+	});
 
 	const extras = new Map<string, Pair[]>();
 	const unreadable = { story: [] as unknown[], trash: [] as unknown[] };
 	const collect = (items: Item[], section: "story" | "trash") => {
 		for (const item of items) {
-			if (item.id === null) unreadable[section].push(withoutChildren(item));
-			else if (!extras.has(item.id)) extras.set(item.id, item.extras);
+			if (item.id === null) unreadable[section].push(item.node);
+			else extras.set(item.id, mergeExtras(item, extras.get(item.id)));
 			collect(item.children, section);
 		}
 	};
@@ -233,15 +296,4 @@ export function stringifyManuscript(
 	root.items.sort((a, b) => rank(a) - rank(b));
 	// Sans limite de largeur : une valeur longue reste sur sa ligne.
 	return doc.toString({ lineWidth: 0 });
-}
-
-/** Élément illisible sans ses enfants, qui sont listés à part. */
-function withoutChildren({ node, children }: Item): unknown {
-	if (!isMap(node) || children.length === 0) return node;
-	const copy = node.clone() as YAMLMap;
-	if (copy.has("id")) copy.delete("children");
-	// Ancienne forme : il reste le nom du fichier.
-	else if (copy.items.length === 1) return copy.items[0].key;
-	else copy.items[0].value = new Scalar(null);
-	return copy;
 }

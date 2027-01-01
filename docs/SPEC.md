@@ -98,7 +98,7 @@ Chaque tome a son dossier `books/<tome>/`, listé dans la clé `books` du fichie
 
 - Tous les documents d'un tome sont **à plat** dans son dossier, quel que soit leur niveau (partie, chapitre, scène).
 - Nom de fichier = **identifiant neutre et immuable** : 8 caractères `[a-z0-9]` aléatoires (ex. `s7b2e1f0.md`), jamais un nombre pour YAML (`12345678`, `1234e567`). Il n'est pas répété dans l'en-tête. Le nom ne porte ni ordre ni titre : déplacer ou renommer une scène ne renomme jamais le fichier.
-- Un nom lisible (`chapter1.md`, projets plus anciens) est un identifiant comme un autre : `chapter1`. Le fichier n'est pas renommé. Sont refusés les chemins (`/`, `\`, `..`), les noms commençant par un point ou bordés d'espaces et les caractères de contrôle.
+- Un nom lisible (`chapter1.md`, projets plus anciens) est un identifiant comme un autre : `chapter1`. Le fichier n'est pas renommé. Un ancien projet peut aussi désigner un fichier d'un sous-dossier du tome (`partie/ch`) ; l'application n'en crée jamais. Chaque nom entre deux `/` doit être valide : sont refusés les noms vides, commençant par un point (donc `.` et `..`) ou bordés d'espaces, `\` et les caractères de contrôle. Un chemin absolu est donc refusé aussi.
 - Tout document peut avoir du texte **et** des enfants (comme Scrivener).
 
 Frontmatter :
@@ -153,7 +153,7 @@ Règles :
 - Clés dans cet ordre : `title`, `story`, `trash`, puis les clés inconnues de l'application, qu'elle conserve (y compris dans une entrée, entre `id` et `children`). Une liste vide s'écrit `[]`, `children` est alors omis.
 - Chaque `id` correspond à `books/<tome>/<id>.md` et apparaît **une seule fois** (dans `story` ou `trash`).
 - Les commentaires `# Titre` sont **régénérés** par l'application à chaque écriture ; ils ne font pas foi.
-- **Lecture tolérante** : un identifiant invalide ou en double est ignoré, ses enfants prenant sa place ; un élément illisible est conservé à l'écriture. L'ancienne clé `structuration` (`- chapter1.md` ou `- chapter1.md: [...]`) est lue comme `story`, et devient `story` à la prochaine écriture du fichier.
+- **Lecture tolérante** : un identifiant invalide ou en double est ignoré, ses enfants prenant sa place ; un élément illisible est conservé à l'écriture. Les clés inconnues d'un document en double sont réunies. L'écriture est refusée si elles se contredisent, ou si les listes utilisent des références YAML (`*nom`), qui sont lues mais ne peuvent pas être réécrites sans perte. L'ancienne clé `structuration` (`- chapter1.md` ou `- chapter1.md: [...]`, y compris `partie/ch.md`) est lue comme `story`, et devient `story` à la prochaine écriture du fichier.
 - Implémenté : lecture et sérialisation (`src/shared/manuscript.ts`). Les trois règles suivantes sont des **propositions**, l'interface ne modifiant pas encore la structure et n'affichant ni la corbeille ni ces sections.
 - **Suppression douce** : supprimer un document le déplace dans `trash`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite (Git garde de toute façon l'historique).
 - **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés ». Jamais ignoré, jamais supprimé.
@@ -186,7 +186,7 @@ Seule l'application écrit ce fichier. En cas de conflit Git, elle ne laisse pas
 
 Notes et spans (petites capitales, références) sont conservés à l'enregistrement, mais encore affichés en texte brut ; leur rendu et leur saisie sont des **propositions**.
 
-- Étiquettes de notes, noms et valeurs d'attributs : lettres et chiffres, séparés par des tirets ou un `_` ; une valeur peut contenir des points, ou être entre guillemets. Attributs séparés par une espace. Tout autre crochet est du texte, écrit `\[`.
+- Étiquettes de notes, noms et valeurs d'attributs : lettres et chiffres, séparés par des tirets ou un `_` ; une valeur peut contenir des points, ou être entre guillemets doubles (`alias="l’été"`) avec alors tout caractère sauf `"`, `\`, `*`, `_`, `` ` ``, `<`, `>`, `&`, `{`, `}`, `[` et `]`. Attributs séparés par une espace. Tout autre crochet est du texte, écrit `\[`.
 - Une définition de note commence un paragraphe et tient en un seul paragraphe ; les définitions sont séparées par une ligne vide.
 
 Hors périmètre v1 : titres dans le corps (les titres viennent de la structure), listes, tableaux, HTML brut, liens web, images dans le texte.

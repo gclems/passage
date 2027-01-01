@@ -83,6 +83,10 @@ describe("Markdown canonique", () => {
 			"[A]{ref=chars.a_b alias=c_d}\n",
 		],
 		["valeur entre guillemets", '[A]{ref=chars.a alias="nom court"}\n'],
+		[
+			"ponctuation entre guillemets",
+			'[A]{ref=chars.a alias="l’été\u202F! (oui…) — d\'où"}\n',
+		],
 		["petites capitales", "Au [xix]{.smallcaps}e siècle.\n"],
 		["phrases dans un span", "Oui [Un. Deux. Trois]{.smallcaps}.\nFin.\n"],
 		[
@@ -152,6 +156,8 @@ describe("Markdown canonique", () => {
 		"[a]{*b*}",
 		"[a]{}",
 		"[a]{ref=_b_}",
+		'[a]{b="*c*"}',
+		'[a]{b="c&amp;d"}',
 		"[^ 1]",
 		"\\[^1]",
 		"\\[a]{.smallcaps}",
@@ -202,7 +208,7 @@ describe("aller-retour sur des documents aléatoires", () => {
 		};
 	}
 	const WORDS =
-		"Il|pleut|M.|Dr.|fin.|quoi !|« Viens ! »|— oui|l'|été|1. |- |#|>|*|_|[a]|&amp;|<b>|\\|`x`|===|+|…|\u00A0| |  |É.|(non.)|!|https://a.fr|[a]{.smallcaps}|[Alice]{ref=chars.a_b alias=c}|[^1]|[^1]:|[|]|]{.smallcaps}|{.b}|(a)|-".split(
+		'Il|pleut|M.|Dr.|fin.|quoi !|« Viens ! »|— oui|l\'|été|1. |- |#|>|*|_|[a]|&amp;|<b>|\\|`x`|===|+|…|\u00A0| |  |É.|(non.)|!|https://a.fr|[a]{.smallcaps}|[Alice]{ref=chars.a_b alias=c}|[^1]|[^1]:|[|]|]{.smallcaps}|{.b}|(a)|[b]{c="l’été ! (#)"}|-'.split(
 			"|",
 		);
 	const MARKS = [[], [], [], ["bold"], ["italic"], ["bold", "italic"]];

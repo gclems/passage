@@ -4,7 +4,9 @@
 // Un souligné isolé entre deux lettres n'est jamais lu comme de l'italique.
 const WORD = "[\\p{L}\\p{M}\\p{N}]+";
 const NAME = `${WORD}(?:(?:_|-+)${WORD})*`;
-const VALUE = `(?:${NAME}(?:\\.${NAME})*|"[\\p{L}\\p{M}\\p{N} .,:'/-]*")`;
+// Entre guillemets, tout sauf ce que Markdown lirait comme une mise en forme.
+const QUOTED = '"[^"\\\\*_`<>&{}[\\]\\r\\n\\uFFFC]*"';
+const VALUE = `(?:${NAME}(?:\\.${NAME})*|${QUOTED})`;
 const ATTRIBUTE = `(?:[.#]${NAME}|${NAME}=${VALUE})`;
 
 /** Appel de note : [^1]. */

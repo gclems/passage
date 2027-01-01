@@ -53,7 +53,14 @@ describe("identifiants", () => {
 		[".", false],
 		["..", false],
 		["../autre", false],
-		["a/b", false],
+		["partie/ch", true],
+		["a/../b", false],
+		["a/./b", false],
+		["/a", false],
+		["a/", false],
+		["a//b", false],
+		["a/.git/b", false],
+		["a/ b", false],
 		["a\\b", false],
 		["a\0b", false],
 		[".git", false],
@@ -88,6 +95,33 @@ describe("lecture de manuscript.yaml", () => {
 			story: [entry("chapter1", entry("scene1")), entry("chapter2")],
 			trash: [],
 		});
+	});
+
+	it("lit un ancien document rangé dans un sous-dossier", () => {
+		expect(
+			parseManuscript(
+				"structuration:\n  - partie/ch.md:\n      - s.md\n  - z.md\n",
+			).story,
+		).toEqual([entry("partie/ch", entry("s")), entry("z")]);
+	});
+
+	it("lit plusieurs documents sous le même tiret", () => {
+		expect(
+			parseManuscript(
+				"structuration:\n  - a.md:\n      - b.md\n    c.md:\n      - d.md\n    k: 1\n",
+			).story,
+		).toEqual([entry("a", entry("b")), entry("c", entry("d"))]);
+	});
+
+	it("suit les références YAML, sans boucler", () => {
+		expect(
+			parseManuscript(
+				"liste: &l\n  - id: b\nstory:\n  - id: a\n    children: *l\n",
+			).story,
+		).toEqual([entry("a", entry("b"))]);
+		expect(() =>
+			parseManuscript("story: &l\n  - id: a\n    children: *l\n"),
+		).toThrow();
 	});
 
 	it("garde la forme écrite d'un identifiant numérique", () => {
@@ -189,9 +223,13 @@ story:
   - id: ../a
     children:
       - id: b
-  - sous/c.md:
+  - ../c.md:
       - d.md
-  - sous/e.md
+  - ../e.md
+  - ../f.md:
+      - g.md
+    k: 1
+    h.md:
 `;
 		const written = stringifyManuscript(
 			parseManuscript(previous),
@@ -202,9 +240,13 @@ story:
 story:
   - id: b
   - id: d
+  - id: g
+  - id: h
   - id: ../a
-  - sous/c.md
-  - sous/e.md
+  - ../c.md
+  - ../e.md
+  - ../f.md: null
+    k: 1
 trash: []
 `);
 		expect(
@@ -212,7 +254,48 @@ trash: []
 		).toBe(written);
 	});
 
+	it("réécrit sans perte un ancien sous-dossier et plusieurs clés", () => {
+		const previous =
+			"structuration:\n  - partie/ch.md:\n      - s.md\n    k: 1\n    c.md:\n      - d.md\n";
+		const written = stringifyManuscript(
+			parseManuscript(previous),
+			new Map(),
+			previous,
+		);
+		expect(written).toBe(`story:
+  - id: partie/ch
+    k: 1
+    children:
+      - id: s
+  - id: c
+    children:
+      - id: d
+trash: []
+`);
+		expect(
+			stringifyManuscript(parseManuscript(written), new Map(), written),
+		).toBe(written);
+	});
+
+	it("réunit les clés inconnues d'un document en double", () => {
+		const previous =
+			"story:\n  - id: a\n    k: 1\n    l: [x]\n  - id: a\n    z: 2\n    l: [x]\n";
+		expect(
+			stringifyManuscript(parseManuscript(previous), new Map(), previous),
+		).toBe("story:\n  - id: a\n    k: 1\n    l: [ x ]\n    z: 2\ntrash: []\n");
+	});
+
 	it.each([
+		[
+			"référence YAML",
+			[entry("a")],
+			"liste: &l\n  - id: b\nstory:\n  - id: a\n    children: *l\n",
+		],
+		[
+			"document en double aux clés contradictoires",
+			[entry("a")],
+			"story:\n  - id: a\n    k: 1\n  - id: a\n    k: 2\n",
+		],
 		["identifiant invalide", [entry("../a")], ""],
 		["identifiant en double", [entry("a", entry("a"))], ""],
 		["fichier invalide", [], "story: ["],
