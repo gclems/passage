@@ -1,5 +1,6 @@
 allowBuilds:
   core-js-pure: true
+  dugite: true
   electron: true
   electron-winstaller: true
   esbuild: true

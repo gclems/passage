@@ -7,6 +7,7 @@ import { ProjectBar } from "@/routes/project/-components/project-bar/project-bar
 import { ProjectError } from "@/routes/project/-components/project-error";
 import { RecoveryDialog } from "@/routes/project/-components/recovery-dialog";
 import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
+import { VersionsDialog } from "@/routes/project/-components/versions/versions-dialog";
 import { useAutoSave } from "@/routes/project/-hooks/use-auto-save";
 import { useActiveBook, useBooks } from "@/routes/project/-hooks/use-books";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
@@ -54,6 +55,7 @@ function ProjectWorkspace(): React.JSX.Element {
 				noteCategories={noteCategories}
 			/>
 			<ExportDialog activeBook={activeBook} />
+			<VersionsDialog />
 			<ConflictDialog />
 			<RecoveryDialog />
 		</div>

@@ -116,6 +116,15 @@ function rootOf(sender: WebContents): string {
 	return projectOf(sender).root;
 }
 
+/** Dossier et fichier d'entrée du projet ouvert dans une fenêtre. */
+export function projectLocation(sender: WebContents): {
+	root: string;
+	file: string;
+} {
+	const { root, file } = projectOf(sender);
+	return { root, file };
+}
+
 /** Lecture des fichiers du projet ouvert dans une fenêtre, et d'eux seuls. */
 export function projectReader(sender: WebContents): {
 	readConfig: () => Promise<string>;

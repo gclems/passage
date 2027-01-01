@@ -66,7 +66,12 @@ export type SaveResult = {
  * qui n'ont pas pu l'être restent modifiés.
  */
 export function saveDocuments(): Promise<SaveResult> {
-	return enqueue(() => saveAll(false));
+	return enqueue(saveDocumentsInQueue);
+}
+
+/** saveDocuments, pour une opération déjà dans la file. */
+export function saveDocumentsInQueue(): Promise<SaveResult> {
+	return saveAll(false);
 }
 
 /**
@@ -100,30 +105,52 @@ export function closeDocuments(): void {
  * signale dans useOpenDocumentsStore les conflits des autres.
  */
 export function checkExternalChanges(): Promise<void> {
-	return enqueue(async () => {
-		// Un conflit dont le document n'est plus modifié n'a plus d'objet.
-		const { conflicts, setConflict } = useOpenDocumentsStore.getState();
-		const unsaved = unsavedPaths();
-		for (const path of Object.keys(conflicts)) {
-			if (!unsaved.includes(path)) setConflict(path, null);
-		}
-		const { documents } = useOpenDocumentsStore.getState();
-		await Promise.all(
-			Object.keys(documents).map(async (path) => {
-				try {
-					const content = await window.api.projectFs.readFile(path);
-					const { body } = parseMarkdown(content);
-					// Lu dans la file : aucune de nos écritures n'est en cours, et
-					// body ne peut pas être plus ancien que le contenu enregistré.
-					if (!detectConflict(path, body)) reloadIfClean(path, body);
-				} catch (error) {
-					// Fichier supprimé ou illisible : l'enregistrement le signalera.
-					console.error(error);
-				}
-			}),
-		);
-		await syncDrafts();
-	});
+	return enqueue(reloadDocuments);
+}
+
+/** checkExternalChanges, pour une opération déjà dans la file. */
+export async function reloadDocuments(): Promise<void> {
+	// Un conflit dont le document n'est plus modifié n'a plus d'objet.
+	const { conflicts, setConflict } = useOpenDocumentsStore.getState();
+	const unsaved = unsavedPaths();
+	for (const path of Object.keys(conflicts)) {
+		if (!unsaved.includes(path)) setConflict(path, null);
+	}
+	const { documents } = useOpenDocumentsStore.getState();
+	await Promise.all(
+		Object.keys(documents).map(async (path) => {
+			try {
+				const content = await window.api.projectFs.readFile(path);
+				const { body } = parseMarkdown(content);
+				// Lu dans la file : aucune de nos écritures n'est en cours, et
+				// body ne peut pas être plus ancien que le contenu enregistré.
+				if (!detectConflict(path, body)) reloadIfClean(path, body);
+			} catch (error) {
+				// Fichier supprimé ou illisible : l'enregistrement le signalera.
+				console.error(error);
+			}
+		}),
+	);
+	await syncDrafts();
+}
+
+/**
+ * Ferme des documents dont le fichier vient d'être retiré du projet. À appeler
+ * dans la file. Un texte non enregistré reste ouvert.
+ */
+export async function closeRemovedDocuments(paths: string[]): Promise<void> {
+	const { activeDocument, setActiveDocument } =
+		useActiveDocumentStore.getState();
+	const { documents, removeDocument } = useOpenDocumentsStore.getState();
+	const unsaved = [...unsavedPaths(), ...unsavedSummaries()];
+	for (const path of paths) {
+		if (unsaved.includes(path)) continue;
+		if (activeDocument === path) setActiveDocument(null);
+		if (!documents[path]) continue;
+		removeDocument(path);
+		failing.delete(path);
+		await removeDraft(path);
+	}
 }
 
 /** Règle un conflit en chargeant la version du disque dans l'éditeur. */
