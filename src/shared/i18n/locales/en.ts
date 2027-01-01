@@ -5,13 +5,28 @@ export const en = {
 		openProject: "Open Project…",
 		closeProject: "Close Project",
 		settings: "Settings…",
-		language: "Language",
+		language: "Interface Language",
+		textLanguage: "Text Language",
+		typography: "Automatic French Typography",
 	},
 	common: {
 		cancel: "Cancel",
 	},
+	contextMenu: {
+		noSuggestion: "No suggestions",
+		addToDictionary: "Add to Dictionary",
+		cut: "Cut",
+		copy: "Copy",
+		paste: "Paste",
+		selectAll: "Select All",
+	},
 	dialog: {
 		projectFiles: "Passage projects",
+		textLanguageFailed: {
+			message: "Unable to change the text language",
+			detail:
+				"The project's .passage file is invalid or cannot be written. It has not been changed.",
+		},
 		unsaved: {
 			message: "Save changes before closing?",
 			detail: "Your changes will be lost if you don't save them.",

@@ -21,12 +21,15 @@ import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
 import { useHasUnsaved } from "@/stores/open-documents";
+import { useTextSettingsStore } from "@/stores/text-settings";
 
 function Editor() {
 	const { t } = useTranslation();
 
 	const activeDocument = useActiveDocument();
 	const { editor, canReset, reset } = useDocumentEditor(activeDocument);
+
+	const language = useTextSettingsStore((state) => state.language);
 
 	const save = useSaveDocuments();
 	const hasUnsaved = useHasUnsaved();
@@ -144,6 +147,8 @@ function Editor() {
 							<Breadcrumbs />
 							<EditorContent
 								editor={editor}
+								// Hérité par le texte : césure, lecteurs d'écran.
+								lang={language ?? undefined}
 								className={cn(
 									"flex flex-1 flex-col",
 									"border border-border",

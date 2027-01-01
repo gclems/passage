@@ -68,19 +68,20 @@ Un fichier YAML à la racine du projet. C'est lui qu'on ouvre ; son dossier est 
 ```yaml
 format: 1 # version du format
 title: A tale of melted ice and cold fire
+language: fr # langue du texte (BCP 47)
 books: # tomes dans l'ordre, par nom de dossier dans books/
   - book1
 ```
 
 - `format` permet de migrer le format plus tard. L'application refuse d'ouvrir une version supérieure à celle qu'elle connaît, avant toute écriture. Absente ou invalide, la version n'empêche pas l'ouverture.
 - `title` est le titre du projet ; chaque tome a le sien dans son `manuscript.yaml`.
+- `language` est la langue du texte, à ne pas confondre avec celle de l'interface : césure, typographie (§6.2), correcteur (§6.5). Écrite à la création avec la langue de l'interface. Absente ou invalide, celle de l'interface est utilisée, sans que le fichier soit réécrit. L'auteur la change dans Fichier > Langue du texte ; une langue que le menu ne propose pas y est ajoutée tant que le projet l'utilise. Le fichier est relu juste avant l'écriture, son reste est conservé, et rien n'est écrit s'il est invalide.
 - **Proposition** (aucune de ces clés n'est lue aujourd'hui) :
 
 ```yaml
 subtitle: null
 authors:
   - Clément Grihon
-language: fr # langue de rédaction (BCP 47)
 summary: >
   A story about the paradoxical nature of ice and fire,
   where opposites coexist and influence each other.
@@ -194,7 +195,26 @@ Hors périmètre v1 : titres dans le corps (les titres viennent de la structure)
 ### 6.2 Typographie
 
 - Caractères stockés **littéralement** en Unicode, jamais en entités : tiret cadratin `—` (U+2014), guillemets `« »`, espace insécable (U+00A0), espace fine insécable (U+202F), points de suspension `…`.
-- La saisie typographique française (espaces fines avant `; : ! ?`, guillemets) est assistée par l'éditeur ; le fichier contient le résultat.
+- Si la langue du texte est le français, l'éditeur aide à la saisie ; le fichier contient le résultat :
+
+| Frappe                               | Résultat                                                                                       |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `;` `!` `?`                          | précédés d'une espace fine insécable (U+202F)                                                  |
+| `:`                                  | précédé d'une espace insécable (U+00A0)                                                        |
+| `"`                                  | `«` ou `»` selon ce qui précède, avec une espace insécable (U+00A0) à l'intérieur              |
+| `«` `»`                              | avec la même espace intérieure                                                                 |
+| `'`                                  | `’`                                                                                            |
+| `...`                                | `…`                                                                                            |
+| `--`                                 | `—`                                                                                            |
+| `- ` ou `-- ` en début de paragraphe | `—` suivi d'une espace insécable (U+00A0), pour un dialogue                                    |
+
+- Une espace ordinaire tapée avant un signe devient l'espace insécable voulue ; celle tapée après `«` ou un tiret de dialogue est retirée, puisqu'elle y est déjà. Une espace insécable déjà là n'est jamais doublée.
+- `"` s'ouvre en début de ligne, ou après une espace, un tiret, une apostrophe, une parenthèse ou un deux-points ; sinon il se ferme. Si un `«` est déjà ouvert dans le paragraphe, `"` le ferme, même après une espace, un deux-points ou un tiret collé (`« Mais je —"`) ; il n'ouvre alors que collé à une parenthèse, un crochet ou une apostrophe, en début de ligne, ou après un tiret suivi d'une espace. Des guillemets imbriqués ne sont donc pas reconnus (`"Le "Titanic" coule"`) : ceux de l'intérieur se tapent `“ ”`.
+- Pas d'espace en début de ligne, ni entre deux signes (`?!`, `!!`, `…?`), ni après une parenthèse ou un crochet ouvrant (`(!)`). Après un chiffre, `:` reste collé (`10:30`), sauf si une espace le suit (`En 1945 : `).
+- Rien ne change dans une adresse web, dans les attributs d'un span ou d'une référence (`{ref=…}`), ni dans une définition de note (`[^1]: …`).
+- Seule la frappe est concernée, jamais le texte existant, chargé ou collé. Chaque remplacement s'annule seul par Ctrl+Z, ou par Retour arrière juste après lui : on retrouve ce qu'on a tapé.
+- Réglage de l'application, actif par défaut : Fichier > Typographie française automatique.
+- Règles : `src/renderer/src/routes/project/-components/editor/typography-rules.ts`.
 
 ### 6.3 Sérialisation canonique
 
@@ -224,6 +244,13 @@ Mots et signes sont comptés sur le texte visible, de la même façon dans l'éd
 - **Mot** : suite de caractères sans espace (insécable comprise) ni tiret cadratin, contenant au moins une lettre ou un chiffre. `l'ami`, `aujourd'hui`, `peut-être` et `10 000` (espace insécable) sont un seul mot ; `«`, `!` et `—` seuls n'en sont pas.
 - **Signe** : tout caractère visible ou espace. Un saut de paragraphe ou de ligne, et les espaces en bordure, que l'enregistrement retire, n'en sont pas. Une lettre et son accent combinant en font un.
 - Le total d'un tome est celui de `story` : ni la corbeille, ni les non classés, ni les notes. Un texte non enregistré remplace celui du disque.
+
+### 6.5 Correcteur
+
+- Correcteur de Chromium, dans la langue du texte. Sous macOS, c'est le système qui choisit la langue.
+- Sa langue est commune à toute l'application : elle suit la **fenêtre active** si plusieurs projets ouverts ont des langues différentes. Une session par fenêtre séparerait aussi leurs réglages d'affichage enregistrés.
+- Sans dictionnaire pour cette langue, rien n'est souligné.
+- Sous Windows et Linux, Electron télécharge les dictionnaires depuis un serveur de Google à la première utilisation d'une langue. En cas d'échec, le texte n'est pas vérifié et aucune erreur n'est affichée.
 
 ## 7. Notes et entités
 

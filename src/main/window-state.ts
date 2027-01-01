@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 
+import { normalizeLanguage } from "@shared/language";
 import { app, BrowserWindow, ipcMain } from "electron";
 
 type WindowState = {
@@ -13,6 +14,8 @@ type WindowState = {
 	 * au chargement), jusqu'à ce que le renderer signale un projet.
 	 */
 	reservedPath: string | null;
+	/** Langue du texte du projet ouvert, signalée par le renderer. */
+	textLanguage: string | null;
 };
 
 // Indexé par l'id des webContents : le renderer signale ses navigations, le
@@ -27,7 +30,12 @@ function notify(): void {
 function stateOf(window: BrowserWindow): WindowState {
 	let state = states.get(window.webContents.id);
 	if (!state) {
-		state = { pathname: "/", projectPath: null, reservedPath: null };
+		state = {
+			pathname: "/",
+			projectPath: null,
+			reservedPath: null,
+			textLanguage: null,
+		};
 		states.set(window.webContents.id, state);
 		const id = window.webContents.id;
 		window.once("closed", () => {
@@ -40,6 +48,11 @@ function stateOf(window: BrowserWindow): WindowState {
 
 export function getPathname(window: BrowserWindow): string {
 	return stateOf(window).pathname;
+}
+
+/** Langue du texte du projet ouvert, null hors projet ou avant sa lecture. */
+export function getTextLanguage(window: BrowserWindow): string | null {
+	return stateOf(window).textLanguage;
 }
 
 /** Projet ouvert ou en cours d'ouverture dans la fenêtre, null sinon. */
@@ -63,7 +76,7 @@ export function findProjectWindow(path: string): BrowserWindow | null {
 	);
 }
 
-/** Appelé à chaque changement de page ou de fenêtre active. */
+/** Appelé à chaque changement de page, de langue du texte ou de fenêtre active. */
 export function onWindowStateChange(listener: () => void): void {
 	listeners.add(listener);
 }
@@ -81,6 +94,13 @@ export function setupWindowState(): void {
 			notify();
 		},
 	);
+
+	ipcMain.on("textLanguage:changed", (event, language: unknown) => {
+		const window = BrowserWindow.fromWebContents(event.sender);
+		if (!window) return;
+		stateOf(window).textLanguage = normalizeLanguage(language);
+		notify();
+	});
 
 	// Le menu est commun à toutes les fenêtres : il suit la fenêtre active.
 	app.on("browser-window-focus", notify);

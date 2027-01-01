@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { isFrench } from "@shared/language";
 import { markdownToDoc } from "@shared/markdown";
 import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ import {
 	useOpenDocumentsStore,
 } from "@/stores/open-documents";
 import { useSelectionCountStore } from "@/stores/selection-count";
+import { useTextSettingsStore } from "@/stores/text-settings";
 
 /**
  * Éditeur TipTap du document actif. Recréé à chaque changement de document,
@@ -31,6 +33,7 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 		{
 			extensions: editorExtensions({
 				placeholder: t("project.editor.placeholder"),
+				isTypographyEnabled,
 			}),
 			content: document ? initialContent(document) : undefined,
 			editable: document !== null,
@@ -114,6 +117,11 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 	}
 
 	return { editor, canReset, reset };
+}
+
+function isTypographyEnabled(): boolean {
+	const { language, typography } = useTextSettingsStore.getState();
+	return typography && language !== null && isFrench(language);
 }
 
 /**

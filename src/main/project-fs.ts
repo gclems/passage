@@ -17,7 +17,7 @@ import {
 } from "node:path";
 
 import { isProjectFile, PROJECT_FORMAT } from "@shared/project";
-import { parseProjectFormat } from "@shared/project-config";
+import { parseProjectFormat, setProjectLanguage } from "@shared/project-config";
 import {
 	ProjectFsError,
 	type ProjectFsErrorCode,
@@ -48,6 +48,8 @@ function isIgnored(name: string): boolean {
 
 type OpenProject = {
 	root: string;
+	/** Fichier d'entrée (.passage). */
+	file: string;
 	watcher: FSWatcher;
 	timer: NodeJS.Timeout | null;
 };
@@ -188,12 +190,43 @@ async function open(
 			close(id);
 		});
 	}
-	projects.set(id, { root, watcher, timer: null });
+	projects.set(id, {
+		root,
+		file: resolve(projectFile),
+		watcher,
+		timer: null,
+	});
 
 	const tree = await readTree(root);
 	// L'historique ne doit pas empêcher l'ouverture.
 	addRecentProject(resolve(projectFile)).catch((error) => console.error(error));
 	return tree;
+}
+
+/**
+ * Écrit la langue du texte dans le fichier .passage du projet ouvert, relu
+ * juste avant. Échoue sans rien écrire si ce fichier est invalide.
+ */
+export async function writeProjectLanguage(
+	sender: WebContents,
+	language: string,
+): Promise<void> {
+	const project = projects.get(sender.id);
+	if (!project) throw new ProjectFsError("noProject");
+	const content = await readFile(project.file, "utf8");
+	const written = setProjectLanguage(content, language);
+	if (written !== content) await writeAtomic(project.file, written);
+
+	// Sans attendre le watcher, qui peut manquer ce changement sous Linux.
+	// Une erreur ici n'est pas un échec : la langue est bien enregistrée.
+	try {
+		const tree = await readTree(project.root);
+		if (projects.get(sender.id) === project && !sender.isDestroyed()) {
+			sender.send("projectFs:changed", tree);
+		}
+	} catch (error) {
+		console.error(error);
+	}
 }
 
 // Codes système traduisibles pour l'utilisateur ; les autres donnent « unknown ».

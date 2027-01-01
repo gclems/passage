@@ -4,12 +4,15 @@ import { electronApp, is, optimizer } from "@electron-toolkit/utils";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 import icon from "../../resources/icon.png?asset";
+import { setupContextMenu } from "./context-menu";
 import { setupLocale } from "./locale";
 import { setupMenu } from "./menu";
 import { setupProjectOpening, startProjectOpening } from "./open-project";
 import { setupProjectIpc } from "./project";
 import { setupProjectFsIpc } from "./project-fs";
 import { setupRecentProjectsIpc } from "./recent-projects";
+import { setupSpellChecker } from "./spell-checker";
+import { setupTypography } from "./typography";
 import { setupUnsavedChanges } from "./unsaved-changes";
 import { setupWindowState } from "./window-state";
 
@@ -71,7 +74,10 @@ app.whenReady().then(async () => {
 
 	// Avant le menu et la fenêtre : tous deux ont besoin de la langue.
 	await setupLocale();
+	await setupTypography();
 	setupWindowState();
+	setupSpellChecker();
+	setupContextMenu();
 	setupUnsavedChanges();
 	setupMenu();
 	setupProjectIpc();

@@ -236,7 +236,10 @@ async function createProject(
 			filter: (src) => basename(src) !== ".gitkeep",
 		});
 		await rename(join(staging, TEMPLATE_ENTRY), join(staging, projectFileName));
-		await fillPlaceholders(staging, { title: input.title.trim() });
+		await fillPlaceholders(staging, {
+			title: input.title.trim(),
+			language: i18n.language,
+		});
 		const booksDir = join(staging, BOOKS_DIRECTORY);
 		for (const book of await readdir(booksDir)) {
 			await assignDocumentIds(join(booksDir, book));

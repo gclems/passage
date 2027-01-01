@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { type ManuscriptEntry, parseManuscript } from "@shared/manuscript";
 import { parseMarkdown } from "@shared/markdown/front-matter";
 import { projectFsErrorCode } from "@shared/project-fs-error";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { WebContents } from "electron";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NewProjectResult } from "../preload/project";
 
@@ -28,16 +29,25 @@ vi.mock("electron", () => ({
 	},
 	shell: {},
 }));
-vi.mock("./locale", () => ({ i18n: { t: (key: string) => `t ${key}` } }));
+vi.mock("./locale", () => ({
+	i18n: { t: (key: string) => `t ${key}`, language: "fr" },
+}));
 vi.mock("./recent-projects", () => ({ addRecentProject }));
 
 const { setupProjectIpc } = await import("./project");
-const { setupProjectFsIpc } = await import("./project-fs");
+const { setupProjectFsIpc, writeProjectLanguage } = await import(
+	"./project-fs"
+);
 setupProjectIpc();
 setupProjectFsIpc();
 
 const event = {
-	sender: { id: 1, once: () => undefined, isDestroyed: () => false },
+	sender: {
+		id: 1,
+		once: () => undefined,
+		isDestroyed: () => false,
+		send: vi.fn(),
+	},
 };
 const invoke = (channel: string, ...args: unknown[]) =>
 	handlers.get(channel)?.(event, ...args);
@@ -60,7 +70,16 @@ it("crée un projet au format attendu", async () => {
 		path: root,
 	})) as NewProjectResult;
 	if (!result.ok) throw new Error(JSON.stringify(result.errors));
-	expect(await readFile(result.projectPath, "utf8")).toContain("format: 1\n");
+	expect(await readFile(result.projectPath, "utf8")).toBe(
+		[
+			"format: 1",
+			'title: "Mon livre : essai"',
+			"language: fr",
+			"books:",
+			"  - book1",
+			"",
+		].join("\n"),
+	);
 
 	const project = join(root, "Mon livre essai");
 	const book = join(project, "books", "book1");
@@ -124,3 +143,53 @@ it.each(["format: 1\n", "title: A\n", "format: deux\n", "title: [\n"])(
 		);
 	},
 );
+
+describe("langue du texte", () => {
+	const write = (language: string) =>
+		writeProjectLanguage(event.sender as unknown as WebContents, language);
+
+	it("relit le fichier juste avant, et garde le reste", async () => {
+		const file = join(root, "a.passage");
+		await writeFile(file, "title: A\n");
+		await invoke("projectFs:open", file);
+		await writeFile(
+			file,
+			"# moi\r\ntitle: B # b\r\nlanguage: de\r\nx: [1]\r\n",
+		);
+		event.sender.send.mockClear();
+		await write("fr");
+		expect(await readFile(file, "utf8")).toBe(
+			"# moi\r\ntitle: B # b\r\nlanguage: fr\r\nx: [1]\r\n",
+		);
+		expect(event.sender.send).toHaveBeenCalledWith(
+			"projectFs:changed",
+			expect.objectContaining({ path: "" }),
+		);
+	});
+
+	it("n'écrit rien dans un fichier invalide", async () => {
+		const file = join(root, "a.passage");
+		await writeFile(file, "title: [\n");
+		await invoke("projectFs:open", file);
+		await expect(write("fr")).rejects.toThrow();
+		expect(await readFile(file, "utf8")).toBe("title: [\n");
+	});
+
+	it("n'échoue pas si seul l'arbre n'a pas pu être renvoyé", async () => {
+		const file = join(root, "a.passage");
+		await writeFile(file, "title: A\n");
+		await invoke("projectFs:open", file);
+		const log = vi.spyOn(console, "error").mockReturnValue(undefined);
+		event.sender.send.mockImplementationOnce(() => {
+			throw new Error("arbre illisible");
+		});
+		await write("fr");
+		expect(await readFile(file, "utf8")).toBe("language: fr\ntitle: A\n");
+		expect(log).toHaveBeenCalledOnce();
+		log.mockRestore();
+	});
+
+	it("échoue sans projet ouvert", async () => {
+		await expect(write("fr")).rejects.toThrow("noProject");
+	});
+});

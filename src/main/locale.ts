@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import {
 	FALLBACK_LOCALE,
 	i18nOptions,
@@ -11,7 +8,7 @@ import {
 import { app, BrowserWindow, ipcMain } from "electron";
 import i18next from "i18next";
 
-import { writeAtomic } from "./write-atomic";
+import { readSettings, writeSettings } from "./settings";
 
 // Le main process est la seule source de vérité pour la langue : le renderer
 // la lit au démarrage et est prévenu de chaque changement.
@@ -19,26 +16,6 @@ export const i18n = i18next.createInstance();
 i18n.init(i18nOptions(FALLBACK_LOCALE));
 
 const listeners = new Set<(locale: Locale) => void>();
-
-function settingsFile(): string {
-	return join(app.getPath("userData"), "settings.json");
-}
-
-async function readSettings(): Promise<Record<string, unknown>> {
-	try {
-		return JSON.parse(await readFile(settingsFile(), "utf8"));
-	} catch {
-		return {};
-	}
-}
-
-async function saveLocale(locale: Locale): Promise<void> {
-	const settings = await readSettings();
-	await writeAtomic(
-		settingsFile(),
-		JSON.stringify({ ...settings, locale }, null, "\t"),
-	);
-}
 
 export function getLocale(): Locale {
 	return i18n.language as Locale;
@@ -53,7 +30,7 @@ export async function setLocale(locale: Locale): Promise<void> {
 	if (locale === getLocale()) return;
 
 	await i18n.changeLanguage(locale);
-	await saveLocale(locale);
+	await writeSettings({ locale });
 	for (const listener of listeners) listener(locale);
 	for (const window of BrowserWindow.getAllWindows()) {
 		window.webContents.send("locale:changed", locale);

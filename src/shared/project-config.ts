@@ -1,6 +1,7 @@
 import { isMap, isScalar, parse, parseDocument } from "yaml";
 import * as z from "zod";
 
+import { normalizeLanguage } from "./language";
 import { setYamlText } from "./yaml-text";
 
 // Ces fichiers peuvent être édités à la main : une valeur absente ou mal formée
@@ -35,6 +36,8 @@ const projectConfig = tolerantObject({
 	title: text,
 	/** Tomes dans l'ordre, par nom de dossier dans books/. */
 	books: tolerantList(z.string()),
+	/** Langue du texte (BCP 47), null si absente ou invalide. */
+	language: z.unknown().optional().transform(normalizeLanguage),
 });
 
 // name : ancien nom de title.
@@ -47,6 +50,14 @@ export type ProjectConfig = z.output<typeof projectConfig>;
 /** Fichier d'entrée du projet (.passage). */
 export function parseProjectConfig(content: string): ProjectConfig {
 	return projectConfig.parse(parse(content));
+}
+
+/**
+ * Change la langue du texte dans le contenu d'un fichier .passage, dont le
+ * reste est gardé au caractère près. Lève une erreur si le YAML est invalide.
+ */
+export function setProjectLanguage(content: string, language: string): string {
+	return setYamlText(content, "language", language);
 }
 
 /** Titre d'une catégorie de notes (config.yaml), "" si absent. */

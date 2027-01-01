@@ -87,6 +87,12 @@ type Api = {
 	 * projet) au main process : état du menu, choix de la fenêtre où ouvrir un projet.
 	 */
 	notifyRouteChange: (pathname: string, projectPath: string | null) => void;
+	/** Signale au main la langue du texte du projet ouvert, null hors projet : menu, correcteur. */
+	notifyTextLanguage: (language: string | null) => void;
+	/** true si la typographie française est appliquée à la saisie. */
+	getTypography: () => Promise<boolean>;
+	/** Appelé quand ce réglage change. Renvoie la fonction de désabonnement. */
+	onTypographyChange: (callback: (enabled: boolean) => void) => () => void;
 	/** Langue courante de l'application. */
 	getLocale: () => Promise<Locale>;
 	/** Change la langue de toute l'application (menu natif compris) et l'enregistre. */
