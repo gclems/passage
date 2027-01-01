@@ -6,13 +6,28 @@ export const fr = {
 		openProject: "Ouvrir un projet…",
 		closeProject: "Fermer le projet",
 		settings: "Paramètres…",
-		language: "Langue",
+		language: "Langue de l'interface",
+		textLanguage: "Langue du texte",
+		typography: "Typographie française automatique",
 	},
 	common: {
 		cancel: "Annuler",
 	},
+	contextMenu: {
+		noSuggestion: "Aucune suggestion",
+		addToDictionary: "Ajouter au dictionnaire",
+		cut: "Couper",
+		copy: "Copier",
+		paste: "Coller",
+		selectAll: "Tout sélectionner",
+	},
 	dialog: {
 		projectFiles: "Projets Passage",
+		textLanguageFailed: {
+			message: "Impossible de changer la langue du texte",
+			detail:
+				"Le fichier .passage du projet est invalide ou ne peut pas être écrit. Il n'a pas été modifié.",
+		},
 		unsaved: {
 			message: "Enregistrer les modifications avant de fermer ?",
 			detail: "Si vous ne les enregistrez pas, elles seront perdues.",

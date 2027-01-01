@@ -2,8 +2,10 @@ import { expect, it } from "vitest";
 
 import {
 	parseNoteCategoryTitle,
+	parseProjectConfig,
 	parseProjectFormat,
 	setNoteCategoryTitle,
+	setProjectLanguage,
 } from "./project-config";
 
 it.each([
@@ -49,3 +51,28 @@ it.each(["title: [", "texte", "- a"])(
 		expect(() => setNoteCategoryTitle(content, "Neuf")).toThrow();
 	},
 );
+
+it.each([
+	["language: fr\n", "fr"],
+	["language: EN-gb # a\n", "en-GB"],
+	["language: no\n", "no"],
+	["language: oc\n", "oc"],
+	["title: A\n", null],
+	["language:\n", null],
+	["language: fr_FR\n", null],
+	["language: en français\n", null],
+	["language: [fr]\n", null],
+	["language: 12\n", null],
+])("langue de %j", (content, expected) => {
+	expect(parseProjectConfig(content).language).toBe(expected);
+});
+
+it.each([
+	["# a\nlanguage: fr # b\nx: 1\n", "# a\nlanguage: no # b\nx: 1\n"],
+	["title: A\nlanguage:\n  - fr\n", "title: A\nlanguage:\n  no\n"],
+	["title: A # b\n", "language: no\ntitle: A # b\n"],
+])("nouvelle langue dans %j", (content, expected) => {
+	const written = setProjectLanguage(content, "no");
+	expect(written).toBe(expected);
+	expect(parseProjectConfig(written).language).toBe("no");
+});

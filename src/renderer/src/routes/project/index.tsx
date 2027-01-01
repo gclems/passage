@@ -10,6 +10,7 @@ import { useAutoSave } from "@/routes/project/-hooks/use-auto-save";
 import { useActiveBook, useBooks } from "@/routes/project/-hooks/use-books";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
+import { useTextSettings } from "@/routes/project/-hooks/use-text-settings";
 import { useUnsavedGuard } from "@/routes/project/-hooks/use-unsaved-guard";
 import { useWorkspaceShortcuts } from "@/routes/project/-hooks/use-workspace-shortcuts";
 import { useProjectTreeStore } from "@/stores/project-tree";
@@ -30,6 +31,7 @@ function ProjectWorkspace(): React.JSX.Element {
 	useUnsavedGuard();
 	useExternalChanges();
 	useAutoSave();
+	useTextSettings();
 	const books = useBooks();
 	const activeBook = useActiveBook(books);
 

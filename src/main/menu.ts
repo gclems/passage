@@ -1,4 +1,5 @@
 import { LOCALE_NAMES, LOCALES } from "@shared/i18n";
+import { languageName, TEXT_LANGUAGES } from "@shared/language";
 import {
 	BrowserWindow,
 	dialog,
@@ -9,7 +10,13 @@ import {
 
 import { getLocale, i18n, onLocaleChange, setLocale } from "./locale";
 import { openProjectFile, pickProjectFile } from "./open-project";
-import { getPathname, onWindowStateChange } from "./window-state";
+import { writeProjectLanguage } from "./project-fs";
+import { isTypographyEnabled, setTypographyEnabled } from "./typography";
+import {
+	getPathname,
+	getTextLanguage,
+	onWindowStateChange,
+} from "./window-state";
 
 async function pickDirectory(window: BrowserWindow): Promise<string | null> {
 	const result = await dialog.showOpenDialog(window, {
@@ -24,13 +31,51 @@ async function openProject(window: BrowserWindow): Promise<void> {
 	if (path) openProjectFile(path);
 }
 
-// Reconstruit à chaque changement de page, de fenêtre active ou de langue.
+async function changeTextLanguage(
+	window: BrowserWindow,
+	language: string,
+): Promise<void> {
+	try {
+		await writeProjectLanguage(window.webContents, language);
+	} catch (error) {
+		console.error(error);
+		// La case cochée par le clic ne correspond à rien dans le fichier.
+		buildMenu();
+		if (window.isDestroyed()) return;
+		await dialog.showMessageBox(window, {
+			type: "error",
+			message: i18n.t("dialog.textLanguageFailed.message"),
+			detail: i18n.t("dialog.textLanguageFailed.detail"),
+		});
+	}
+}
+
+/** Langues du texte proposées, avec celle du projet si elle n'y est pas. */
+function textLanguageItems(
+	current: string | null,
+): MenuItemConstructorOptions[] {
+	const languages =
+		current === null || TEXT_LANGUAGES.includes(current)
+			? TEXT_LANGUAGES
+			: [current, ...TEXT_LANGUAGES];
+	return languages.map((language) => ({
+		label: languageName(language, getLocale()),
+		type: "radio",
+		checked: language === current,
+		click: (_item, window) => {
+			if (window instanceof BrowserWindow) changeTextLanguage(window, language);
+		},
+	}));
+}
+
+// Reconstruit à chaque changement de page, de langue du texte, de fenêtre active ou de langue.
 function buildMenu(): void {
 	const isMac = process.platform === "darwin";
 	const focused = BrowserWindow.getFocusedWindow();
 	const inProject = focused
 		? getPathname(focused).startsWith("/project")
 		: false;
+	const textLanguage = focused && inProject ? getTextLanguage(focused) : null;
 
 	const settingsItem: MenuItemConstructorOptions = {
 		label: i18n.t("menu.settings"),
@@ -106,6 +151,17 @@ function buildMenu(): void {
 						checked: locale === getLocale(),
 						click: () => setLocale(locale),
 					})),
+				},
+				{
+					label: i18n.t("menu.textLanguage"),
+					enabled: textLanguage !== null,
+					submenu: textLanguageItems(textLanguage),
+				},
+				{
+					label: i18n.t("menu.typography"),
+					type: "checkbox",
+					checked: isTypographyEnabled(),
+					click: ({ checked }) => setTypographyEnabled(checked),
 				},
 				{ type: "separator" },
 				isMac ? { role: "close" } : { role: "quit" },

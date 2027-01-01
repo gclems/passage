@@ -89,6 +89,17 @@ const api = {
 	},
 	notifyRouteChange: (pathname: string, projectPath: string | null): void =>
 		ipcRenderer.send("route:changed", pathname, projectPath),
+	notifyTextLanguage: (language: string | null): void =>
+		ipcRenderer.send("textLanguage:changed", language),
+	getTypography: (): Promise<boolean> => ipcRenderer.invoke("typography:get"),
+	onTypographyChange: (callback: (enabled: boolean) => void): (() => void) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			enabled: boolean,
+		): void => callback(enabled);
+		ipcRenderer.on("typography:changed", listener);
+		return () => ipcRenderer.removeListener("typography:changed", listener);
+	},
 	getLocale: (): Promise<Locale> => ipcRenderer.invoke("locale:get"),
 	setLocale: (locale: Locale): Promise<void> =>
 		ipcRenderer.invoke("locale:set", locale),

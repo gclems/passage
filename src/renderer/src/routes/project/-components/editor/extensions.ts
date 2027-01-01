@@ -10,6 +10,7 @@ import { Placeholder, UndoRedo } from "@tiptap/extensions";
 
 import { SceneBreak } from "@/routes/project/-components/editor/scene-break";
 import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-highlight";
+import { Typography } from "@/routes/project/-components/editor/typography";
 
 /**
  * Schéma de l'éditeur : strictement ce que le Markdown de Passage représente
@@ -18,8 +19,11 @@ import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-
  */
 export function editorExtensions({
 	placeholder,
+	isTypographyEnabled = () => false,
 }: {
 	placeholder: string;
+	/** Lu à chaque frappe : le réglage et la langue du texte peuvent changer. */
+	isTypographyEnabled?: () => boolean;
 }): Extensions {
 	return [
 		Document,
@@ -32,6 +36,7 @@ export function editorExtensions({
 		Blockquote,
 		UndoRedo,
 		SentenceHighlight,
+		Typography.configure({ isEnabled: isTypographyEnabled }),
 		Placeholder.configure({ placeholder }),
 	];
 }
