@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 
-import { findSpellCheckerLanguage, isFrench, languageName } from "./language";
+import {
+	findSpellCheckerLanguage,
+	isFrench,
+	languageName,
+	normalizeLanguage,
+} from "./language";
 
 it.each([
 	["fr", "fr"],
@@ -26,4 +31,16 @@ it("reconnaît le français, sans confondre le frison", () => {
 it("nomme une langue dans celle de l'interface", () => {
 	expect(languageName("en-GB", "fr")).toBe("Anglais britannique");
 	expect(languageName("fr", "en")).toBe("French");
+});
+
+it.each(["fr-x-perso", "fr-u-co-phonebk", "fr-t-en"])(
+	"garde le tag à extension %s, sans nom connu",
+	(language) => {
+		expect(normalizeLanguage(language)).toBe(language);
+		expect(languageName(language, "fr")).toBe(language);
+	},
+);
+
+it("garde un tag sans nom", () => {
+	expect(languageName("qxz", "fr")).toMatch(/^qxz$/i);
 });

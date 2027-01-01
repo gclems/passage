@@ -28,7 +28,10 @@ const NOTE_LABEL = new RegExp(`^${NOTE_CALL}$`, "u");
 const LINE_START = /(?:^|\uFFFC) ?$/;
 const HARD_SPACE = /[\u00A0\u202F]$/;
 // Ce qui précède un mot : un guillemet tapé ici s'ouvre.
-const BEFORE_WORD = /(?:^|[\s\uFFFC([{«“—–’'-])$/;
+const BEFORE_WORD = /(?:^|[\s\uFFFC([{«“—–’':-])$/;
+// La même chose dans une citation ouverte, où il la ferme le plus souvent :
+// après une espace (« mot ") ou un tiret d'interruption (« Mais je —").
+const BEFORE_NESTED_WORD = /(?:[\uFFFC([{“’']|[—–-]\s+)$/;
 // Pas d'espace entre ces signes et celui qui les suit : « ?! », « (!) ».
 const NO_SPACE_AFTER = /(?:[!?…;:([{«“]|\.\.)$/;
 const URL_SCHEME = /(?:^|[^\p{L}])(?:https?|ftp|file|mailto)$/iu;
@@ -66,14 +69,7 @@ const straightQuote: Rule = (context) => {
 	// Le précédent est resté droit (remplacement annulé) : celui-ci le ferme.
 	if (count(before, '"') % 2 === 1) return null;
 	const isOpen = count(before, "«") > count(before, "»");
-	if (!isOpen) {
-		return BEFORE_WORD.test(before)
-			? openingQuote(context)
-			: closingQuote(context);
-	}
-	// L'auteur a pu taper une espace avant le guillemet fermant.
-	const text = before.trimEnd();
-	return BEFORE_WORD.test(text) && !text.endsWith("«")
+	return (isOpen ? BEFORE_NESTED_WORD : BEFORE_WORD).test(before)
 		? openingQuote(context)
 		: closingQuote(context);
 };

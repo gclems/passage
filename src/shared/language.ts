@@ -31,10 +31,14 @@ export function isFrench(language: string): boolean {
 
 /** Nom d'une langue, dans la langue de l'interface. */
 export function languageName(language: string, locale: string): string {
-	const name =
-		new Intl.DisplayNames([locale], { type: "language" }).of(language) ??
-		language;
-	return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+	try {
+		const names = new Intl.DisplayNames([locale], { type: "language" });
+		const name = names.of(language) ?? language;
+		return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+	} catch {
+		// Tag valide mais à extension (« fr-x-perso »), refusé par DisplayNames.
+		return language;
+	}
 }
 
 /**

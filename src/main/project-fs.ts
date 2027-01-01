@@ -218,9 +218,14 @@ export async function writeProjectLanguage(
 	if (written !== content) await writeAtomic(project.file, written);
 
 	// Sans attendre le watcher, qui peut manquer ce changement sous Linux.
-	const tree = await readTree(project.root);
-	if (projects.get(sender.id) === project && !sender.isDestroyed()) {
-		sender.send("projectFs:changed", tree);
+	// Une erreur ici n'est pas un échec : la langue est bien enregistrée.
+	try {
+		const tree = await readTree(project.root);
+		if (projects.get(sender.id) === project && !sender.isDestroyed()) {
+			sender.send("projectFs:changed", tree);
+		}
+	} catch (error) {
+		console.error(error);
 	}
 }
 

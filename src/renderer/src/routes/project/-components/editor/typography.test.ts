@@ -3,7 +3,7 @@ import { getSchema } from "@tiptap/core";
 import { history, redo, undo } from "@tiptap/pm/history";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
 import { typographyPlugin } from "@/routes/project/-components/editor/typography";
@@ -93,6 +93,13 @@ describe("typographie à la frappe", () => {
 		['("oui")', "(«_oui_»)"],
 		['l\'"ami"', "l’«_ami_»"],
 		['""', "«_»"],
+		['"Mais je --"', "«_Mais je —_»"],
+		['"Mais je--" dit-il', "«_Mais je—_» dit-il"],
+		['"Oui -- "non"', "«_Oui — «_non_»"],
+		['Il dit:"Viens"', "Il dit_:«_Viens_»"],
+		['Il dit :"Viens"', "Il dit_:«_Viens_»"],
+		['Il dit: "Viens:"', "Il dit_: «_Viens_:_»"],
+		['"Le "Titanic" coule"', "«_Le_»Titanic_» coule_»"],
 		['- "Oui"', "—_«_Oui_»"],
 		["«Oui»", "«_Oui_»"],
 		["« Oui »", "«_Oui_»"],
@@ -175,6 +182,44 @@ describe("typographie à la frappe", () => {
 		editor.view.composing = true;
 		editor.insert("'");
 		expect(editor.text()).toBe("l'ami !'");
+	});
+});
+
+describe("touche morte", () => {
+	const compose = (after: string) => {
+		vi.useFakeTimers();
+		const editor = editorOf("");
+		editor.type("l");
+		editor.view.composing = true;
+		editor.insert("'");
+		editor.view.composing = false;
+		plugin.props.handleDOMEvents?.compositionend?.call(
+			plugin,
+			editor.view as unknown as EditorView,
+			{ data: "'" } as CompositionEvent,
+		);
+		editor.type(after);
+		vi.runAllTimers();
+		vi.useRealTimers();
+		return editor;
+	};
+
+	it("remplace le caractère composé", () => {
+		const editor = compose("");
+		expect(editor.text()).toBe("l’");
+		expect(editor.backspace()).toBe(true);
+		expect(editor.text()).toBe("l'");
+	});
+
+	it("le remplace aussi si la frappe a continué", () => {
+		const editor = compose("am");
+		expect(editor.text()).toBe("l’am");
+		expect(editor.backspace()).toBe(false);
+		editor.type("i");
+		expect(editor.text()).toBe("l’ami");
+		editor.undo();
+		editor.undo();
+		expect(editor.text()).toBe("l'am");
 	});
 });
 

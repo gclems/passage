@@ -209,6 +209,7 @@ Hors périmètre v1 : titres dans le corps (les titres viennent de la structure)
 | `- ` ou `-- ` en début de paragraphe | `—` suivi d'une espace insécable (U+00A0), pour un dialogue                                    |
 
 - Une espace ordinaire tapée avant un signe devient l'espace insécable voulue ; celle tapée après `«` ou un tiret de dialogue est retirée, puisqu'elle y est déjà. Une espace insécable déjà là n'est jamais doublée.
+- `"` s'ouvre en début de ligne, ou après une espace, un tiret, une apostrophe, une parenthèse ou un deux-points ; sinon il se ferme. Si un `«` est déjà ouvert dans le paragraphe, `"` le ferme, même après une espace, un deux-points ou un tiret collé (`« Mais je —"`) ; il n'ouvre alors que collé à une parenthèse, un crochet ou une apostrophe, en début de ligne, ou après un tiret suivi d'une espace. Des guillemets imbriqués ne sont donc pas reconnus (`"Le "Titanic" coule"`) : ceux de l'intérieur se tapent `“ ”`.
 - Pas d'espace en début de ligne, ni entre deux signes (`?!`, `!!`, `…?`), ni après une parenthèse ou un crochet ouvrant (`(!)`). Après un chiffre, `:` reste collé (`10:30`), sauf si une espace le suit (`En 1945 : `).
 - Rien ne change dans une adresse web, dans les attributs d'un span ou d'une référence (`{ref=…}`), ni dans une définition de note (`[^1]: …`).
 - Seule la frappe est concernée, jamais le texte existant, chargé ou collé. Chaque remplacement s'annule seul par Ctrl+Z, ou par Retour arrière juste après lui : on retrouve ce qu'on a tapé.

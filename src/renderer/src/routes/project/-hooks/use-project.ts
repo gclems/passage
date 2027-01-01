@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 
-import { isProjectFile } from "@shared/project";
+import { projectFileName } from "@shared/project";
 import { type ProjectConfig, parseProjectConfig } from "@shared/project-config";
+import { useSearch } from "@tanstack/react-router";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
 import { useProjectTreeStore } from "@/stores/project-tree";
@@ -12,14 +13,14 @@ import { useProjectTreeStore } from "@/stores/project-tree";
  */
 export function useProject(): ProjectConfig | null {
 	const tree = useProjectTreeStore((state) => state.tree);
+	const { path } = useSearch({ strict: false });
 
 	const load = useCallback(async () => {
-		const entry = tree?.children.find(
-			(node) => node.kind === "file" && isProjectFile(node.name),
-		);
-		if (!entry) return null;
-		return parseProjectConfig(await window.api.projectFs.readFile(entry.path));
-	}, [tree]);
+		if (!tree || !path) return null;
+		// Celui qu'on a ouvert : il peut y en avoir un autre à côté.
+		const file = projectFileName(path);
+		return parseProjectConfig(await window.api.projectFs.readFile(file));
+	}, [tree, path]);
 
 	return useAsyncValue<ProjectConfig | null>(load, null);
 }

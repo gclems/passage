@@ -32,6 +32,9 @@ export const Typography = Extension.create<{ isEnabled: () => boolean }>({
 });
 
 export function typographyPlugin(isEnabled: () => boolean): Plugin<boolean> {
+	// Caractère composé à traiter, et nombre de caractères tapés depuis.
+	let composed: { data: string; typedAfter: number } | null = null;
+
 	return new Plugin<boolean>({
 		key,
 		state: {
@@ -41,6 +44,7 @@ export function typographyPlugin(isEnabled: () => boolean): Plugin<boolean> {
 		},
 		props: {
 			handleTextInput(view, _from, _to, text, insert) {
+				if (composed && !view.composing) composed.typedAfter += text.length;
 				// Plusieurs caractères : suggestion du correcteur, dictée…
 				if (view.composing || text.length !== 1 || !isEnabled()) return false;
 				const inserted = insert();
@@ -63,10 +67,16 @@ export function typographyPlugin(isEnabled: () => boolean): Plugin<boolean> {
 				// document, qu'une fois la composition finie.
 				compositionend(view, { data }) {
 					if (data?.length !== 1) return false;
+					const current = { data, typedAfter: 0 };
+					composed = current;
 					setTimeout(() => {
+						if (composed === current) composed = null;
 						if (view.isDestroyed || view.composing || !isEnabled()) return;
-						const before = view.state.selection.$from.nodeBefore?.text;
-						if (before?.endsWith(data)) replaceTyped(view);
+						const { typedAfter } = current;
+						const before = view.state.selection.$from.nodeBefore?.text ?? "";
+						if (before.at(-1 - typedAfter) === data) {
+							replaceTyped(view, typedAfter);
+						}
 					});
 					return false;
 				},
@@ -75,22 +85,25 @@ export function typographyPlugin(isEnabled: () => boolean): Plugin<boolean> {
 	});
 }
 
-/** Remplace ce qui vient d'être tapé, en une étape d'annulation à part. */
-function replaceTyped(view: EditorView): void {
-	const tr = replacement(view.state);
+/**
+ * Remplace ce qui vient d'être tapé, typedAfter caractères avant le curseur, en
+ * une étape d'annulation à part.
+ */
+function replaceTyped(view: EditorView, typedAfter = 0): void {
+	const tr = replacement(view.state, typedAfter);
 	if (!tr) return;
 	view.dispatch(closeHistory(tr).scrollIntoView());
 	// La suite de la saisie ne doit pas s'annuler avec le remplacement.
 	view.dispatch(closeHistory(view.state.tr));
 }
 
-function replacement(state: EditorState): Transaction | null {
+function replacement(state: EditorState, typedAfter = 0): Transaction | null {
 	const { $from, empty } = state.selection;
 	const { parent, parentOffset } = $from;
 	if (!empty || !parent.isTextblock) return null;
 	// Un caractère par position.
 	const text = parent.textBetween(0, parent.content.size, undefined, "\uFFFC");
-	const edit = typographicEdit(text, parentOffset);
+	const edit = typographicEdit(text, parentOffset - typedAfter);
 	if (!edit) return null;
 
 	const start = $from.start();
@@ -99,7 +112,10 @@ function replacement(state: EditorState): Transaction | null {
 	// Une espace en trop, retirée, n'a pas à revenir par Retour arrière.
 	if (edit.insert === "") return state.tr.delete(from, to);
 	const marks = state.doc.nodeAt(to - 1)?.marks;
-	return state.tr
-		.replaceWith(from, to, state.schema.text(edit.insert, marks))
-		.setMeta(key, true);
+	return (
+		state.tr
+			.replaceWith(from, to, state.schema.text(edit.insert, marks))
+			// Retour arrière efface d'abord ce qui a été tapé depuis.
+			.setMeta(key, typedAfter === 0)
+	);
 }

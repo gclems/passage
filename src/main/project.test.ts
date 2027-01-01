@@ -175,6 +175,20 @@ describe("langue du texte", () => {
 		expect(await readFile(file, "utf8")).toBe("title: [\n");
 	});
 
+	it("n'échoue pas si seul l'arbre n'a pas pu être renvoyé", async () => {
+		const file = join(root, "a.passage");
+		await writeFile(file, "title: A\n");
+		await invoke("projectFs:open", file);
+		const log = vi.spyOn(console, "error").mockReturnValue(undefined);
+		event.sender.send.mockImplementationOnce(() => {
+			throw new Error("arbre illisible");
+		});
+		await write("fr");
+		expect(await readFile(file, "utf8")).toBe("language: fr\ntitle: A\n");
+		expect(log).toHaveBeenCalledOnce();
+		log.mockRestore();
+	});
+
 	it("échoue sans projet ouvert", async () => {
 		await expect(write("fr")).rejects.toThrow("noProject");
 	});

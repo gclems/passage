@@ -11,6 +11,12 @@ export function isProjectFile(path: string): boolean {
 	return path.toLowerCase().endsWith(`.${PROJECT_EXTENSION}`);
 }
 
+/** Nom du fichier d'entrée dans son dossier, racine du projet. */
+export function projectFileName(path: string): string {
+	// Hors de Windows, « \ » est un caractère comme un autre.
+	return path.split(path.startsWith("/") ? "/" : /[\\/]/).at(-1) ?? path;
+}
+
 /** Dossier des tomes, relatif à la racine du projet. */
 export const BOOKS_DIRECTORY = "books";
 
