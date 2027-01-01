@@ -12,6 +12,7 @@ import {
 import type { ActiveDocument } from "@/routes/project/-hooks/use-active-document";
 import {
 	adoptNode,
+	attachDocument,
 	useIsChangedSinceOpening,
 	useOpenDocumentsStore,
 } from "@/stores/open-documents";
@@ -57,16 +58,17 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 		// Au changement de document, useEditor a déjà détruit l'éditeur
 		// précédent, encore reçu ici jusqu'au rendu suivant.
 		if (editor.isDestroyed || path === undefined) return;
-		const { documents, setDocument } = useOpenDocumentsStore.getState();
-		const { doc } = editor.state;
-		const previous = documents[path];
-		setDocument(path, {
-			doc,
-			saved: previous ? adoptNode(previous.saved, editor.schema) : doc,
-			opened: previous ? adoptNode(previous.opened, editor.schema) : doc,
-		});
-		// Le fichier a pu changer sans qu'on le sache depuis la dernière fois.
-		if (previous) checkExternalChanges();
+		const doc = attachDocument(path, editor.state.doc);
+		if (!doc.eq(editor.state.doc)) {
+			// Hors historique : c'est le contenu de départ de cet éditeur.
+			editor
+				.chain()
+				.setMeta("addToHistory", false)
+				.setContent(doc.toJSON(), { emitUpdate: false })
+				.run();
+		}
+		// Le fichier a pu changer sans qu'on le sache depuis sa lecture.
+		checkExternalChanges();
 	}, [editor, path]);
 
 	// Contenu remplacé hors de l'éditeur : changement extérieur rechargé, conflit

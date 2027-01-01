@@ -97,6 +97,8 @@ export const en = {
 			ignoreHint: "This unsaved text will be permanently deleted.",
 			later: "Decide later",
 			restoreFailed: "Unable to restore: {{files}}",
+			restoreSkipped:
+				"Another unsaved text is kept for the next time the project is opened: {{files}}",
 		},
 		editor: {
 			metadata: "Metadata",

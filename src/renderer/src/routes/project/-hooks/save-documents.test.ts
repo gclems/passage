@@ -19,7 +19,11 @@ import {
 	saveDocuments,
 	takeDiskVersion,
 } from "@/routes/project/-hooks/save-documents";
-import { isUnsaved, useOpenDocumentsStore } from "@/stores/open-documents";
+import {
+	attachDocument,
+	isUnsaved,
+	useOpenDocumentsStore,
+} from "@/stores/open-documents";
 
 const PATH = "books/book1/scene1.md";
 const META = "---\ntitle: Scène\n---\n";
@@ -28,6 +32,7 @@ const schema = getSchema(editorExtensions({ placeholder: "" }));
 const node = (body: string) => schema.nodeFromJSON(markdownToDoc(body));
 const file = (body: string) => `${META}\n${body}`;
 
+const RESTORED = { failed: [], skipped: [] };
 const SAVED = { failed: [], newlyFailed: [], conflicts: [] };
 
 let disk: Record<string, string>;
@@ -196,6 +201,32 @@ describe("rechargement", () => {
 	});
 });
 
+describe("ouverture dans un éditeur", () => {
+	// Chaque éditeur a son propre schéma.
+	const stale = () =>
+		getSchema(editorExtensions({ placeholder: "" })).nodeFromJSON(
+			markdownToDoc("Départ.\n"),
+		);
+
+	it("n'écrase pas un fichier rechargé depuis la création de l'éditeur", async () => {
+		openDocument("Départ.\n");
+		const editorDoc = stale();
+		disk[PATH] = file("Ailleurs.\n");
+		await checkExternalChanges();
+		const shown = attachDocument(PATH, editorDoc);
+		expect(shown.textContent).toBe("Ailleurs.");
+		expect(shown.type.schema).toBe(editorDoc.type.schema);
+		expect(isUnsaved(store().documents[PATH])).toBe(false);
+		await autoSaveDocuments();
+		expect(disk[PATH]).toBe(file("Ailleurs.\n"));
+	});
+
+	it("garde les modifications en attente", () => {
+		expect(attachDocument(PATH, stale()).textContent).toBe("Ma version.");
+		expect(isUnsaved(store().documents[PATH])).toBe(true);
+	});
+});
+
 describe("enregistrement automatique", () => {
 	const type = (text: string) => store().setDoc(PATH, node(`${text}\n`));
 	let stop: () => void;
@@ -270,6 +301,25 @@ describe("enregistrement automatique", () => {
 		type("Encore");
 		expect((await autoSaveDocuments()).newlyFailed).toEqual([PATH]);
 	});
+
+	it.each([
+		["annulée", () => type("Départ.")],
+		["remplacée par la version du disque", () => takeDiskVersion(PATH)],
+	])(
+		"signale un nouvel échec si la modification a été %s",
+		async (_, settle) => {
+			writeError = new Error("plein");
+			await autoSaveDocuments();
+			disk[PATH] = file("Ailleurs.\n");
+			await checkExternalChanges();
+			disk[PATH] = file("Départ.\n");
+			settle();
+			expect(await autoSaveDocuments()).toEqual(SAVED);
+			type("Encore");
+			disk[PATH] = file(store().documents[PATH].saved.textContent);
+			expect((await autoSaveDocuments()).newlyFailed).toEqual([PATH]);
+		},
+	);
 
 	it("signale un conflit sans reposer la question remise à plus tard", async () => {
 		disk[PATH] = file("Ailleurs.\n");
@@ -352,7 +402,7 @@ describe("reprise", () => {
 		drafts = { a: draft() };
 		const found = await findRecoverableDrafts();
 		expect(found).toMatchObject([{ title: "Scène", missing: false }]);
-		expect(await restoreDrafts(found)).toEqual([]);
+		expect(await restoreDrafts(found)).toEqual(RESTORED);
 		const { doc, opened } = store().documents[PATH];
 		expect(doc.textContent).toBe("Repris.");
 		expect(opened.textContent).toBe("Départ.");
@@ -396,7 +446,8 @@ describe("reprise", () => {
 			a: draft({ text: "Ancien.\n" }),
 			b: draft({ date: "2026-10-02T10:00:00.000Z" }),
 		};
-		await restoreDrafts(await findRecoverableDrafts());
+		const result = await restoreDrafts(await findRecoverableDrafts());
+		expect(result).toEqual({ failed: [], skipped: [PATH] });
 		await autoSaveDocuments();
 		expect(disk[PATH]).toBe(file("Repris.\n"));
 		expect(draftTexts()).toEqual(["Ancien.\n"]);
@@ -407,7 +458,7 @@ describe("reprise", () => {
 		disk = {};
 		const found = await findRecoverableDrafts();
 		expect(found).toMatchObject([{ title: "scene1", missing: true }]);
-		expect(await restoreDrafts(found)).toEqual([]);
+		expect(await restoreDrafts(found)).toEqual(RESTORED);
 		await autoSaveDocuments();
 		expect(disk[PATH]).toBe("Repris.\n");
 	});

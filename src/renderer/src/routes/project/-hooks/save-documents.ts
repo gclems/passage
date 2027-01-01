@@ -256,14 +256,17 @@ function isSameBody(node: Node, body: string): boolean {
 
 /**
  * Copie dans un brouillon ce qui ne peut pas être écrit dans son fichier, et
- * supprime les brouillons des documents qui ne sont plus modifiés.
+ * supprime les brouillons des documents qui ne sont plus modifiés. Un nouvel
+ * échec de ceux-ci sera de nouveau signalé.
  */
 async function syncDrafts(): Promise<void> {
 	const { documents, conflicts } = useOpenDocumentsStore.getState();
 	await Promise.all(
 		Object.entries(documents).map(async ([path, document]) => {
-			if (!isUnsaved(document)) await removeDraft(path);
-			else if (conflicts[path] || failing.has(path)) {
+			if (!isUnsaved(document)) {
+				failing.delete(path);
+				await removeDraft(path);
+			} else if (conflicts[path] || failing.has(path)) {
 				await writeDraft(path, document);
 			}
 		}),

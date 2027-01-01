@@ -101,6 +101,8 @@ export const fr = {
 			ignoreHint: "Ces textes non enregistrés seront définitivement supprimés.",
 			later: "Décider plus tard",
 			restoreFailed: "Impossible de restaurer : {{files}}",
+			restoreSkipped:
+				"Un autre texte non enregistré est gardé pour la prochaine ouverture du projet : {{files}}",
 		},
 		editor: {
 			metadata: "Métadonnées",

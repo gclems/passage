@@ -82,6 +82,27 @@ const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 }));
 
 /**
+ * Inscrit le document qu'un éditeur vient d'ouvrir et renvoie le contenu qu'il
+ * doit afficher. Un document déjà ouvert garde celui du store : il a pu être
+ * rechargé ou restauré depuis la création de l'éditeur, dont l'ancien contenu
+ * passerait sinon pour une modification, enregistrée par-dessus le disque.
+ */
+function attachDocument(path: string, editorDoc: Node): Node {
+	const { documents, setDocument } = useOpenDocumentsStore.getState();
+	const previous = documents[path];
+	const { schema } = editorDoc.type;
+	const document = previous
+		? {
+				doc: adoptNode(previous.doc, schema),
+				saved: adoptNode(previous.saved, schema),
+				opened: adoptNode(previous.opened, schema),
+			}
+		: { doc: editorDoc, saved: editorDoc, opened: editorDoc };
+	setDocument(path, document);
+	return document.doc;
+}
+
+/**
  * Chaque éditeur a son propre schéma, et deux nœuds de schémas différents ne
  * sont jamais égaux : à appeler avant de comparer le contenu de deux éditeurs.
  */
@@ -122,6 +143,7 @@ function useHasUnsaved(): boolean {
 
 export {
 	adoptNode,
+	attachDocument,
 	hasUnsaved,
 	isUnsaved,
 	useHasUnsaved,

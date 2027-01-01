@@ -38,12 +38,23 @@ function RecoveryDialog() {
 
 	async function restore(): Promise<void> {
 		setDrafts([]);
-		const failed = await restoreDrafts(drafts);
-		if (failed.length === 0) return;
-		add({
-			type: "error",
-			title: t("project.recovery.restoreFailed", { files: failed.join(", ") }),
-		});
+		const { failed, skipped } = await restoreDrafts(drafts);
+		if (failed.length > 0) {
+			add({
+				type: "error",
+				title: t("project.recovery.restoreFailed", {
+					files: failed.join(", "),
+				}),
+			});
+		}
+		if (skipped.length > 0) {
+			add({
+				type: "warning",
+				title: t("project.recovery.restoreSkipped", {
+					files: [...new Set(skipped)].join(", "),
+				}),
+			});
+		}
 	}
 
 	function ignore(): void {

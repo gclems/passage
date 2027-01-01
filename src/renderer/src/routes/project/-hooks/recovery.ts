@@ -25,6 +25,13 @@ export type RecoverableDraft = Draft & {
 	missing: boolean;
 };
 
+export type RestoreResult = {
+	/** Chemins des documents qui n'ont pas pu être restaurés. */
+	failed: string[];
+	/** Chemins des documents déjà modifiés, dont le brouillon est gardé. */
+	skipped: string[];
+};
+
 const canonical = (body: string) => docToMarkdown(markdownToDoc(body));
 
 /**
@@ -60,22 +67,21 @@ export async function findRecoverableDrafts(): Promise<RecoverableDraft[]> {
  * Un fichier qui a changé entre-temps donne un conflit. Un document déjà
  * modifié n'est pas remplacé : s'il a plusieurs brouillons, seul le plus
  * récent est repris, les autres seront proposés à la prochaine ouverture.
- * Renvoie les chemins des documents qui n'ont pas pu être restaurés.
  */
-export async function restoreDrafts(drafts: Draft[]): Promise<string[]> {
-	const failed: string[] = [];
+export async function restoreDrafts(drafts: Draft[]): Promise<RestoreResult> {
+	const result: RestoreResult = { failed: [], skipped: [] };
 	await enqueue(async () => {
 		for (const draft of drafts) {
 			try {
-				await restoreDraft(draft);
+				if (!(await restoreDraft(draft))) result.skipped.push(draft.path);
 			} catch (error) {
 				console.error(error);
-				failed.push(draft.path);
+				result.failed.push(draft.path);
 			}
 		}
 	});
 	await checkExternalChanges();
-	return failed;
+	return result;
 }
 
 /** Supprime les brouillons que l'utilisateur ne veut pas reprendre. */
@@ -90,7 +96,8 @@ export async function ignoreDrafts(drafts: Draft[]): Promise<void> {
 	);
 }
 
-async function restoreDraft(draft: Draft): Promise<void> {
+/** false si le document est déjà modifié : le brouillon reste sur le disque. */
+async function restoreDraft(draft: Draft): Promise<boolean> {
 	const { path, base, text } = draft;
 	const file = await readDocument(path);
 	// Recréé avec le texte de départ, pour que le document puisse s'ouvrir.
@@ -98,7 +105,7 @@ async function restoreDraft(draft: Draft): Promise<void> {
 
 	const { documents, setDocument } = useOpenDocumentsStore.getState();
 	const current = documents[path];
-	if (current && isUnsaved(current)) return;
+	if (current && isUnsaved(current)) return false;
 
 	const schema =
 		current?.doc.type.schema ??
@@ -110,6 +117,7 @@ async function restoreDraft(draft: Draft): Promise<void> {
 		saved: toNode(base),
 		opened: current?.opened ?? toNode(file?.body ?? base),
 	});
+	return true;
 }
 
 /** null si le fichier n'existe pas. */
