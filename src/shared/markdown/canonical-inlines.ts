@@ -107,7 +107,8 @@ function mergeTexts(nodes: PmNode[]): PmNode[] {
 	return merged;
 }
 
-function flatText(node: PmNode): string {
+/** Texte du nœud, un caractère par position. */
+export function flatText(node: PmNode): string {
 	if (node.type !== "text") return HARD_BREAK;
 	return (node.text ?? "").replace(/[\t\r\n]/g, " ");
 }

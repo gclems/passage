@@ -2,7 +2,7 @@ import { useCallback } from "react";
 
 import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { NOTE_CATEGORY_FILE, NOTES_DIRECTORY } from "@shared/project";
-import { parseNoteCategoryConfig } from "@shared/project-config";
+import { parseNoteCategoryTitle } from "@shared/project-config";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
 import { useProjectTreeStore } from "@/stores/project-tree";
@@ -36,9 +36,9 @@ async function readNote(filePath: string): Promise<Note> {
 async function readCategory(dir: FsDirectory): Promise<NoteCategory> {
 	let title = "";
 	try {
-		title = parseNoteCategoryConfig(
+		title = parseNoteCategoryTitle(
 			await window.api.projectFs.readFile(`${dir.path}/${NOTE_CATEGORY_FILE}`),
-		).name;
+		);
 	} catch {
 		// config.yaml absent ou illisible : on garde le nom du dossier.
 	}

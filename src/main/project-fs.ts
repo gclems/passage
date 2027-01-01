@@ -16,7 +16,8 @@ import {
 	resolve,
 } from "node:path";
 
-import { isProjectFile } from "@shared/project";
+import { isProjectFile, PROJECT_FORMAT } from "@shared/project";
+import { parseProjectFormat } from "@shared/project-config";
 import {
 	ProjectFsError,
 	type ProjectFsErrorCode,
@@ -148,6 +149,11 @@ async function open(
 	}
 	if (!(await stat(projectFile)).isFile()) {
 		throw new ProjectFsError("invalidProjectFile", projectFile);
+	}
+	// Avant toute autre action : on pourrait abîmer un format inconnu.
+	const format = parseProjectFormat(await readFile(projectFile, "utf8"));
+	if (format !== null && format > PROJECT_FORMAT) {
+		throw new ProjectFsError("newerFormat", `format ${format}`);
 	}
 
 	const root = dirname(resolve(projectFile));

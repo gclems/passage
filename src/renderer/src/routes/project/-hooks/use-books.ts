@@ -1,11 +1,12 @@
 import { useCallback } from "react";
 
+import {
+	documentFile,
+	type ManuscriptEntry,
+	parseManuscript,
+} from "@shared/manuscript";
 import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
-import {
-	type ManuscriptEntry,
-	parseManuscriptConfig,
-} from "@shared/project-config";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
 import { useProject } from "@/routes/project/-hooks/use-project";
@@ -45,14 +46,14 @@ async function readNode(filePath: string): Promise<ManuscriptNode> {
 	}
 }
 
-/** Nœuds d'une liste de structuration, avec leurs enfants. */
+/** Nœuds d'une liste de documents, avec leurs enfants. */
 function readEntries(
 	book: string,
 	entries: ManuscriptEntry[],
 ): Promise<ManuscriptNode[]> {
 	return Promise.all(
-		entries.map(async ({ file, children }) => {
-			const node = await readNode(bookPath(book, file));
+		entries.map(async ({ id, children }) => {
+			const node = await readNode(bookPath(book, documentFile(id)));
 			if (children.length === 0) return node;
 			return { ...node, children: await readEntries(book, children) };
 		}),
@@ -61,14 +62,14 @@ function readEntries(
 
 async function readBook(name: string): Promise<Book> {
 	try {
-		const { title, structuration } = parseManuscriptConfig(
+		const { title, story } = parseManuscript(
 			await window.api.projectFs.readFile(bookPath(name, MANUSCRIPT_FILE)),
 		);
 		return {
 			name,
 			// Titre de repli : le nom du dossier, si manuscript.yaml n'en donne pas.
 			title: title || name,
-			nodes: await readEntries(name, structuration),
+			nodes: await readEntries(name, story),
 		};
 	} catch {
 		// Tome listé mais absent ou illisible : on le montre quand même.
