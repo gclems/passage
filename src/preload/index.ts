@@ -7,7 +7,7 @@ import type {
 	NewProjectInput,
 	NewProjectResult,
 } from "./project";
-import type { DraftFile, FsRoot } from "./project-fs";
+import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
 
@@ -46,6 +46,8 @@ const api = {
 			ipcRenderer.invoke("projectFs:createFile", path, content),
 		createDirectory: (path: string): Promise<void> =>
 			ipcRenderer.invoke("projectFs:createDirectory", path),
+		listDirectory: (path: string): Promise<DirectoryEntry[]> =>
+			ipcRenderer.invoke("projectFs:listDirectory", path),
 		rename: (from: string, to: string): Promise<void> =>
 			ipcRenderer.invoke("projectFs:rename", from, to),
 		delete: (path: string): Promise<void> =>

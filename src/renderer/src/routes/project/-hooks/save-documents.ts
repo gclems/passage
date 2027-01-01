@@ -142,53 +142,60 @@ export function postponeConflict(path: string): void {
 	if (conflict) setConflict(path, { ...conflict, postponed: true });
 }
 
-const isPathUnsaved = (path: string) => unsavedPaths().includes(path);
+/** true si path est ce fichier ou ce dossier, ou s'il est dedans. */
+const isIn = (target: string) => (path: string) =>
+	path === target || path.startsWith(`${target}/`);
 
 /**
- * Enregistre un document avant sa suppression. À appeler dans la file
- * (enqueue). Renvoie false si son texte ne peut pas l'être.
+ * Enregistre un document, ou tous ceux d'un dossier, avant sa suppression. À
+ * appeler dans la file (enqueue). Renvoie false si un texte ne peut pas l'être.
  */
-export async function saveBeforeTrash(path: string): Promise<boolean> {
-	if (isPathUnsaved(path)) await savePaths([path], true);
-	return !isPathUnsaved(path);
+export async function saveBeforeTrash(target: string): Promise<boolean> {
+	const paths = unsavedPaths().filter(isIn(target));
+	if (paths.length > 0) await savePaths(paths, true);
+	return !unsavedPaths().some(isIn(target));
 }
 
 /**
- * Envoie le fichier d'un document à la corbeille de l'OS, puis le ferme. À
- * appeler dans la file, après saveBeforeTrash. Renvoie false, sans rien
- * supprimer, si du texte a été saisi depuis. checkOpen lève une erreur si le
- * projet a été fermé : le même chemin désignerait un fichier du suivant.
+ * Envoie un fichier ou un dossier à la corbeille de l'OS, puis ferme ses
+ * documents. À appeler dans la file, après saveBeforeTrash. Renvoie false, sans
+ * rien supprimer, si du texte a été saisi depuis. checkOpen lève une erreur si
+ * le projet a été fermé : le même chemin désignerait un fichier du suivant.
  */
-export async function trashDocumentFile(
-	path: string,
+export async function trashPath(
+	target: string,
 	checkOpen: () => void,
 ): Promise<boolean> {
 	checkOpen();
-	if (isPathUnsaved(path)) return false;
+	if (unsavedPaths().some(isIn(target))) return false;
 
 	// Fermé d'abord : rien ne doit être saisi pendant la suppression.
 	const { activeDocument, setActiveDocument } =
 		useActiveDocumentStore.getState();
-	if (activeDocument === path) setActiveDocument(null);
+	const isActive = activeDocument !== null && isIn(target)(activeDocument);
+	if (isActive) setActiveDocument(null);
 	try {
-		await window.api.projectFs.delete(path);
+		await window.api.projectFs.delete(target);
 	} catch (error) {
 		checkOpen();
-		if (
-			activeDocument === path &&
-			useActiveDocumentStore.getState().activeDocument === null
-		) {
-			setActiveDocument(path);
+		if (isActive && useActiveDocumentStore.getState().activeDocument === null) {
+			setActiveDocument(activeDocument);
 		}
 		throw error;
 	}
 	checkOpen();
 	// Un texte saisi entre-temps reste ouvert, et sera copié dans un brouillon.
-	if (!isPathUnsaved(path)) {
-		useOpenDocumentsStore.getState().removeDocument(path);
-		failing.delete(path);
-		await removeDraft(path);
-	}
+	const { documents, removeDocument } = useOpenDocumentsStore.getState();
+	const unsaved = unsavedPaths();
+	await Promise.all(
+		Object.keys(documents)
+			.filter((path) => isIn(target)(path) && !unsaved.includes(path))
+			.map((path) => {
+				removeDocument(path);
+				failing.delete(path);
+				return removeDraft(path);
+			}),
+	);
 	return true;
 }
 

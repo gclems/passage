@@ -1,5 +1,7 @@
-import { isMap, parse, parseDocument } from "yaml";
+import { isMap, isScalar, parse, parseDocument } from "yaml";
 import * as z from "zod";
+
+import { setYamlText } from "./yaml-text";
 
 // Ces fichiers peuvent être édités à la main : une valeur absente ou mal formée
 // prend sa valeur par défaut, sans faire perdre le reste. Seul un YAML
@@ -51,6 +53,31 @@ export function parseProjectConfig(content: string): ProjectConfig {
 export function parseNoteCategoryTitle(content: string): string {
 	const { title, name } = noteCategoryConfig.parse(parse(content));
 	return title || name;
+}
+
+/**
+ * Change le titre d'une catégorie de notes dans son config.yaml, dont le reste
+ * est gardé au caractère près. L'ancienne clé name devient title, ou prend la
+ * même valeur si les deux existent. Lève une erreur si le YAML est invalide.
+ */
+export function setNoteCategoryTitle(content: string, title: string): string {
+	const doc = parseDocument(content);
+	if (doc.errors.length > 0) throw doc.errors[0];
+	const pairs = isMap(doc.contents) ? doc.contents.items : [];
+	const find = (name: string) =>
+		pairs.find(({ key }) => isScalar(key) && key.value === name);
+	const name = find("name");
+	let written = content;
+	if (isScalar(name?.key) && isScalar(name.value)) {
+		const { range } = name.key;
+		if (typeof name.value.value === "string") {
+			if (find("title")) written = setYamlText(content, "name", title);
+			else if (range) {
+				written = `${content.slice(0, range[0])}title${content.slice(range[1])}`;
+			}
+		}
+	}
+	return setYamlText(written, "title", title);
 }
 
 /**

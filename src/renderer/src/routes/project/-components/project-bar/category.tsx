@@ -4,37 +4,58 @@ import { ChevronRightIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion } from "motion/react";
 
+import type { TitleButtonProps } from "@/routes/project/-components/project-bar/editable-title";
+
 const TRANSITION = { duration: 0.1, ease: "easeInOut" } as const;
 
+/**
+ * Section repliable. Son état peut être géré par l'appelant (expanded et
+ * onExpandedChange), et son titre entouré d'autres éléments (renderHeader).
+ */
 function Category({
 	title,
 	children,
+	expanded: controlled,
+	onExpandedChange,
+	renderHeader = (renderButton) => renderButton({}),
 }: {
 	title: string;
 	children?: React.ReactNode;
+	expanded?: boolean;
+	onExpandedChange?: (expanded: boolean) => void;
+	renderHeader?: (
+		renderButton: (props: Partial<TitleButtonProps>) => React.ReactNode,
+	) => React.ReactNode;
 }) {
-	const [expanded, setExpanded] = useState(false);
+	const [uncontrolled, setUncontrolled] = useState(false);
+	const expanded = controlled ?? uncontrolled;
 
 	return (
 		<div>
-			<button
-				type="button"
-				className="appearance-none"
-				aria-expanded={expanded}
-				onClick={() => setExpanded(!expanded)}
-			>
-				<h2 className="flex">
-					<motion.span
-						className="flex"
-						initial={false}
-						animate={{ rotate: expanded ? 90 : 0 }}
-						transition={TRANSITION}
-					>
-						<HugeiconsIcon icon={ChevronRightIcon} />
-					</motion.span>
-					{title}
-				</h2>
-			</button>
+			{renderHeader((props) => (
+				<button
+					type="button"
+					className="min-w-0 appearance-none"
+					aria-expanded={expanded}
+					onClick={() => {
+						setUncontrolled(!expanded);
+						onExpandedChange?.(!expanded);
+					}}
+					{...props}
+				>
+					<h2 className="flex">
+						<motion.span
+							className="flex shrink-0"
+							initial={false}
+							animate={{ rotate: expanded ? 90 : 0 }}
+							transition={TRANSITION}
+						>
+							<HugeiconsIcon icon={ChevronRightIcon} />
+						</motion.span>
+						<span className="truncate">{title}</span>
+					</h2>
+				</button>
+			))}
 			<AnimatePresence>
 				{expanded && (
 					<motion.div

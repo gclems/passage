@@ -5,11 +5,16 @@ import { projectFsErrorCode } from "@shared/project-fs-error";
 import { useTranslation } from "react-i18next";
 import { Toast } from "shanty-ui";
 
+import { DocumentHeaderError } from "@/routes/project/-hooks/document-files";
 import {
-	DocumentHeaderError,
 	ManuscriptChangedError,
 	ManuscriptFormatError,
 } from "@/routes/project/-hooks/manuscript-files";
+import {
+	CategoryChangedError,
+	CategoryConfigError,
+	UnsavedTextError,
+} from "@/routes/project/-hooks/note-files";
 
 /**
  * Attend une opération de structure et signale son échec. La fonction renvoie
@@ -37,6 +42,12 @@ export function useRunStructure(): <T>(
 					error instanceof ManuscriptChangedError
 				) {
 					reason = t("project.structure.errors.outdated");
+				} else if (error instanceof CategoryConfigError) {
+					reason = t("project.notes.errors.invalidConfig");
+				} else if (error instanceof CategoryChangedError) {
+					reason = t("project.notes.errors.changed");
+				} else if (error instanceof UnsavedTextError) {
+					reason = t("project.notes.errors.unsavedText");
 				}
 				add({
 					type: "error",
