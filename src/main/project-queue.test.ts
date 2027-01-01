@@ -43,3 +43,16 @@ it("continue après un échec, rendu à celui qui l'a demandé", async () => {
 	await expect(failed).rejects.toThrow("disque plein");
 	await expect(next).resolves.toBe("écrit");
 });
+
+it("garde l'ordre des demandes", async () => {
+	const order: number[] = [];
+	const numbers = Array.from({ length: 50 }, (_, index) => index);
+	await Promise.all(
+		numbers.map((index) =>
+			runExclusive(root, async () => {
+				order.push(index);
+			}),
+		),
+	);
+	expect(order).toEqual(numbers);
+});

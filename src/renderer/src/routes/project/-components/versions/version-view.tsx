@@ -254,7 +254,7 @@ function DocumentText({
 	);
 }
 
-/** Même rendu que l'éditeur, sans rien pouvoir y changer. */
+/** Même rendu que l'éditeur, taille comprise, sans rien pouvoir y changer. */
 function ReadOnlyText({ body }: { body: string }) {
 	const language = useTextSettingsStore((state) => state.language);
 	const editor = useEditor({
@@ -264,7 +264,7 @@ function ReadOnlyText({ body }: { body: string }) {
 		editorProps: {
 			attributes: {
 				class:
-					"select-text hyphens-auto font-editor text-lg leading-[1.7] outline-none",
+					"select-text hyphens-auto font-editor text-[18px] leading-[1.7] outline-none",
 			},
 		},
 	});
