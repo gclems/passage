@@ -140,7 +140,7 @@ function ManuscriptRow({
 					/>
 				</button>
 			) : (
-				<span className="w-4 shrink-0" />
+				<span className="w-[16px] shrink-0" />
 			)}
 			{isRenaming ? (
 				<TitleInput
