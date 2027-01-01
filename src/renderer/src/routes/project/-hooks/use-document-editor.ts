@@ -56,7 +56,7 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 					class: [
 						"flex-1 outline-none select-text",
 						// En pixels : ne suit pas la taille de l'interface.
-						"hyphens-auto font-editor text-[18px] leading-[1.7]",
+						"hyphens-auto font-editor text-[16px] leading-[1.7]",
 						"[font-variant-numeric:oldstyle-nums]",
 					].join(" "),
 				},

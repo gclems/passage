@@ -239,13 +239,18 @@ function FormatField({
 		<div className="space-y-4">
 			<RadioGroup
 				aria-label={t("project.export.format")}
+				className="gap-4"
 				value={format}
 				onValueChange={(value) => onChange(value as ExportFormat)}
 			>
 				{FORMATS.map((value) => (
 					<div key={value}>
-						<Radio value={value} label={t(`project.export.formats.${value}`)} />
-						<p className="pl-6 text-sm">
+						<Radio
+							value={value}
+							label={t(`project.export.formats.${value}`)}
+							className="font-medium text-[14px]"
+						/>
+						<p className="pl-6 text-xs">
 							{t(`project.export.formatHints.${value}`)}
 						</p>
 					</div>
