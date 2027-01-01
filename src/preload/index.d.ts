@@ -10,6 +10,7 @@ import type {
 import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
+import type { UpdateNotice } from "./updater";
 
 type Api = {
 	/** Ouvre le sélecteur de dossier, renvoie null si annulé. */
@@ -86,6 +87,19 @@ type Api = {
 		showInFolder: () => void;
 		/** Appelé au fil de l'export. Renvoie la fonction de désabonnement. */
 		onProgress: (callback: (progress: ExportProgress) => void) => () => void;
+	};
+	/** Mise à jour de l'application, cherchée et téléchargée par le main. */
+	updater: {
+		/** Nouvelle version à signaler, pour une fenêtre ouverte après son annonce. */
+		getNotice: () => Promise<UpdateNotice | null>;
+		/** Quitte Passage pour installer la version prête, puis le relance. Les fenêtres modifiées peuvent l'annuler. */
+		restart: () => void;
+		/** Retire l'avis de toutes les fenêtres. */
+		postpone: () => void;
+		/** Ouvre la page de la dernière version dans le navigateur. */
+		openReleasePage: () => void;
+		/** Appelé quand l'avis change, null s'il n'y a plus rien à signaler. Renvoie la fonction de désabonnement. */
+		onNotice: (callback: (notice: UpdateNotice | null) => void) => () => void;
 	};
 	/** Appelé quand l'export est demandé depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onExportOpen: (callback: () => void) => () => void;

@@ -29,6 +29,7 @@ Principes directeurs :
 | Architecture      | Accès système derrière des interfaces TS : `ProjectFs`, `GitService`, `Exporter` | Permet une future version web (relecteurs) ou un changement de plateforme.                                                                                                       |
 | Collaboration     | Asynchrone, via Git (branches, propositions, fusion)                             | Assumé : pas de temps réel type Google Docs.                                                                                                                                     |
 | Correcteur        | Correcteur Chromium au départ ; LanguageTool / Grammalecte envisagés             | Qualité du français.                                                                                                                                                             |
+| Mises à jour      | **`electron-updater`**, depuis les releases GitHub du dépôt public               | Aucun serveur ni jeton dans l'application (§12).                                                                                                                                 |
 
 ## 3. Arborescence d'un projet
 
@@ -420,3 +421,14 @@ Dans TipTap : une seule _mark_ `entityRef { target, alias? }`.
 - **Version web pour relecteurs** et hébergement (GitHub, GitLab, Gitea, serveur Passage ?).
 - **Modèles d'export** Pandoc (gabarits EPUB / PDF).
 - **Correcteur** : intégration LanguageTool / Grammalecte.
+
+## 12. Mises à jour de l'application
+
+- **Source** : la dernière release publiée sur GitHub (`gclems/passage`). L'application n'envoie aucun texte ni jeton.
+- **Recherche** : peu après le lancement, puis toutes les quatre heures, seulement dans une application empaquetée. Hors ligne ou en cas d'erreur, elle échoue sans message. « Rechercher les mises à jour… » (menu de l'application sur macOS, menu Aide ailleurs) donne toujours une réponse.
+- **Installation** : la nouvelle version se télécharge en arrière-plan, puis un avis propose « Redémarrer » ou « Plus tard ». Sans réponse, elle s'installe quand on quitte Passage, sans le relancer. Passage ne redémarre jamais de lui-même.
+- **Pas de perte de texte** : l'installateur ne démarre qu'une fois toutes les fenêtres fermées (`will-quit`), donc après la question sur les modifications non enregistrées. Si l'auteur annule, rien n'est installé et le redémarrage demandé est oublié.
+- Une fois une version prête, Passage n'en cherche plus d'autre avant le prochain lancement : un second téléchargement effacerait le premier.
+- **Formats** : l'installateur Windows (par utilisateur, sans droits d'administrateur) et l'AppImage, si son dossier est modifiable, se mettent à jour seuls. macOS refuse de remplacer une application non signée : Passage y signale seulement la nouvelle version et ouvre sa page de téléchargement. Il en va de même pour les autres formats Linux.
+- **Intégrité** : le fichier téléchargé doit avoir l'empreinte SHA-512 annoncée par la release, lue en HTTPS. Les applications ne sont pas signées par un certificat : la confiance repose sur le compte GitHub du dépôt.
+- **Publication** : à la main, par le workflow `release.yml` (cf. README). La release n'apparaît qu'avec tous ses fichiers.

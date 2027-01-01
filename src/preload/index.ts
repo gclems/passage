@@ -11,6 +11,7 @@ import type {
 import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
+import type { UpdateNotice } from "./updater";
 
 // Custom APIs for renderer
 const api = {
@@ -88,6 +89,23 @@ const api = {
 			): void => callback(progress);
 			ipcRenderer.on("exporter:progress", listener);
 			return () => ipcRenderer.removeListener("exporter:progress", listener);
+		},
+	},
+	updater: {
+		getNotice: (): Promise<UpdateNotice | null> =>
+			ipcRenderer.invoke("updater:getNotice"),
+		restart: (): void => ipcRenderer.send("updater:restart"),
+		postpone: (): void => ipcRenderer.send("updater:postpone"),
+		openReleasePage: (): void => ipcRenderer.send("updater:openReleasePage"),
+		onNotice: (
+			callback: (notice: UpdateNotice | null) => void,
+		): (() => void) => {
+			const listener = (
+				_event: Electron.IpcRendererEvent,
+				notice: UpdateNotice | null,
+			): void => callback(notice);
+			ipcRenderer.on("updater:notice", listener);
+			return () => ipcRenderer.removeListener("updater:notice", listener);
 		},
 	},
 	onExportOpen: (callback: () => void): (() => void) => {
