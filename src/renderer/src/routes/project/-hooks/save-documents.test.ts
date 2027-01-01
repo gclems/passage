@@ -33,7 +33,7 @@ const node = (body: string) => schema.nodeFromJSON(markdownToDoc(body));
 const file = (body: string) => `${META}\n${body}`;
 
 const RESTORED = { failed: [], skipped: [] };
-const SAVED = { failed: [], newlyFailed: [], conflicts: [] };
+const SAVED = { failed: [], newlyFailed: [], conflicts: [], summaries: [] };
 
 let disk: Record<string, string>;
 let drafts: Record<string, string>;

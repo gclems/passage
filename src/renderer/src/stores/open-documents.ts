@@ -1,3 +1,4 @@
+import { cleanSummary } from "@shared/document-fields";
 import type { Node } from "@tiptap/pm/model";
 import { create } from "zustand";
 
@@ -21,6 +22,18 @@ type Conflict = {
 	postponed: boolean;
 };
 
+/** Résumé en cours de saisie, dans le panneau des métadonnées. */
+type SummaryDraft = {
+	text: string;
+	/** Résumé du disque sur lequel on écrit. */
+	base: string;
+	/** Résumé du disque s'il a changé entre-temps : à trancher par l'auteur. */
+	conflict: string | null;
+};
+
+/** Étiquette en cours de saisie, pas encore ajoutée au document. */
+type LabelInput = { path: string; text: string };
+
 type OpenDocumentsState = {
 	/**
 	 * Documents ouverts depuis l'ouverture du projet, par chemin. Le contenu
@@ -32,6 +45,9 @@ type OpenDocumentsState = {
 	 * chemin : à trancher par l'utilisateur avant tout enregistrement.
 	 */
 	conflicts: Record<string, Conflict>;
+	/** Résumés saisis, par chemin de document, jusqu'à leur enregistrement. */
+	summaries: Record<string, SummaryDraft>;
+	labelInput: LabelInput | null;
 	setDocument: (path: string, document: OpenDocument) => void;
 	/** Nouveau contenu saisi dans l'éditeur. */
 	setDoc: (path: string, doc: Node) => void;
@@ -39,6 +55,9 @@ type OpenDocumentsState = {
 	setSaved: (path: string, saved: Node) => void;
 	/** null : le conflit est réglé. */
 	setConflict: (path: string, conflict: Conflict | null) => void;
+	/** null : oublie la saisie. */
+	setSummary: (path: string, summary: SummaryDraft | null) => void;
+	setLabelInput: (labelInput: LabelInput | null) => void;
 	/** Oublie un document dont le fichier vient d'être supprimé. */
 	removeDocument: (path: string) => void;
 	reset: () => void;
@@ -47,6 +66,8 @@ type OpenDocumentsState = {
 const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 	documents: {},
 	conflicts: {},
+	summaries: {},
+	labelInput: null,
 	setDocument: (path, document) =>
 		set(({ documents }) => ({ documents: { ...documents, [path]: document } })),
 	setDoc: (path, doc) =>
@@ -80,13 +101,26 @@ const useOpenDocumentsStore = create<OpenDocumentsState>()((set) => ({
 				conflicts: conflict ? { ...conflicts, [path]: conflict } : conflicts,
 			};
 		}),
+	setSummary: (path, summary) =>
+		set((state) => {
+			if (!summary && !state.summaries[path]) return state;
+			const { [path]: _, ...summaries } = state.summaries;
+			return {
+				summaries: summary ? { ...summaries, [path]: summary } : summaries,
+			};
+		}),
+	setLabelInput: (labelInput) => set({ labelInput }),
 	removeDocument: (path) =>
 		set((state) => {
 			const { [path]: _document, ...documents } = state.documents;
 			const { [path]: _conflict, ...conflicts } = state.conflicts;
-			return { documents, conflicts };
+			const { [path]: _summary, ...summaries } = state.summaries;
+			const labelInput =
+				state.labelInput?.path === path ? null : state.labelInput;
+			return { documents, conflicts, summaries, labelInput };
 		}),
-	reset: () => set({ documents: {}, conflicts: {} }),
+	reset: () =>
+		set({ documents: {}, conflicts: {}, summaries: {}, labelInput: null }),
 }));
 
 /**
@@ -124,6 +158,10 @@ function isUnsaved(document: OpenDocument): boolean {
 	return !document.doc.eq(document.saved);
 }
 
+function isSummaryUnsaved({ text, base }: SummaryDraft): boolean {
+	return cleanSummary(text) !== base;
+}
+
 /** true si le texte diffère de celui auquel « Réinitialiser » revient. */
 function useIsChangedSinceOpening(path: string | undefined): boolean {
 	return useOpenDocumentsStore((state) => {
@@ -132,17 +170,27 @@ function useIsChangedSinceOpening(path: string | undefined): boolean {
 	});
 }
 
-/** true si le document a des modifications non enregistrées. */
+/** true si le texte ou le résumé du document n'est pas enregistré. */
 function useIsUnsaved(path: string | undefined): boolean {
 	return useOpenDocumentsStore((state) => {
 		const document = path === undefined ? undefined : state.documents[path];
-		return document !== undefined && isUnsaved(document);
+		const summary = path === undefined ? undefined : state.summaries[path];
+		return (
+			(document !== undefined && isUnsaved(document)) ||
+			(summary !== undefined && isSummaryUnsaved(summary))
+		);
 	});
 }
 
 /** true si au moins un document a des modifications non enregistrées. */
-function hasUnsaved({ documents } = useOpenDocumentsStore.getState()): boolean {
-	return Object.values(documents).some(isUnsaved);
+function hasUnsaved(
+	{ documents, summaries, labelInput } = useOpenDocumentsStore.getState(),
+): boolean {
+	return (
+		Object.values(documents).some(isUnsaved) ||
+		Object.values(summaries).some(isSummaryUnsaved) ||
+		(labelInput !== null && labelInput.text.trim() !== "")
+	);
 }
 
 function useHasUnsaved(): boolean {
@@ -153,6 +201,7 @@ export {
 	adoptNode,
 	attachDocument,
 	hasUnsaved,
+	isSummaryUnsaved,
 	isUnsaved,
 	useHasUnsaved,
 	useIsChangedSinceOpening,

@@ -32,6 +32,9 @@ function tolerantObject<T extends z.ZodRawShape>(shape: T) {
 	);
 }
 
+/** Statuts d'un document quand le projet n'en donne pas. */
+export const DEFAULT_STATUSES = ["draft", "revised", "final"] as const;
+
 const projectConfig = tolerantObject({
 	title: text,
 	/** Tomes dans l'ordre, par nom de dossier dans books/. */
@@ -45,6 +48,13 @@ const projectConfig = tolerantObject({
 			tolerantList(z.string()),
 		)
 		.transform((names) => names.map((name) => name.trim()).filter(Boolean)),
+	/** Statuts proposés pour les documents, dans l'ordre. */
+	statuses: tolerantList(z.string()).transform((list) => {
+		const statuses = [...new Set(list.map((name) => name.trim()))].filter(
+			Boolean,
+		);
+		return statuses.length > 0 ? statuses : [...DEFAULT_STATUSES];
+	}),
 });
 
 // name : ancien nom de title.

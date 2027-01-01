@@ -76,3 +76,12 @@ it.each([
 	expect(written).toBe(expected);
 	expect(parseProjectConfig(written).language).toBe("no");
 });
+
+it.each([
+	["statuses:\n  - idée\n  - ' écrit '\n  - idée\n  - 1", ["idée", "écrit"]],
+	["title: A", ["draft", "revised", "final"]],
+	["statuses: []", ["draft", "revised", "final"]],
+	["statuses: null", ["draft", "revised", "final"]],
+])("statuts de %j", (content, expected) => {
+	expect(parseProjectConfig(content).statuses).toEqual(expected);
+});

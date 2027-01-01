@@ -22,6 +22,7 @@ const saved = (result: Partial<SaveResult> = {}): SaveResult => ({
 	failed: [],
 	newlyFailed: [],
 	conflicts: [],
+	summaries: [],
 	...result,
 });
 const run = (signal = new AbortController().signal) =>

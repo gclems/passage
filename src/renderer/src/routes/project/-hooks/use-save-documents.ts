@@ -1,8 +1,10 @@
 import { useCallback } from "react";
 
+import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { useTranslation } from "react-i18next";
 import { Toast } from "shanty-ui";
 
+import { commitLabelInput } from "@/routes/project/-hooks/document-metadata";
 import {
 	autoSaveDocuments,
 	saveDocuments,
@@ -22,7 +24,20 @@ export function useSaveDocuments({
 	const { add } = Toast.useToastManager();
 
 	return useCallback(async () => {
-		const { failed, newlyFailed, conflicts } = await (auto
+		// L'étiquette en cours de saisie attend, elle, la fin de la saisie.
+		const isLabelSaved =
+			auto ||
+			(await commitLabelInput().then(
+				() => true,
+				(error) => {
+					console.error(error);
+					return false;
+				},
+			));
+		if (!isLabelSaved) {
+			add({ type: "error", title: t("project.metadata.labelFailed") });
+		}
+		const { failed, newlyFailed, conflicts, summaries } = await (auto
 			? autoSaveDocuments()
 			: saveDocuments());
 		const reported = auto ? newlyFailed : failed;
@@ -32,7 +47,30 @@ export function useSaveDocuments({
 				title: t("project.editor.saveFailed", { files: reported.join(", ") }),
 			});
 		}
+		for (const { path, reason, isNew } of summaries) {
+			if (auto && !isNew) continue;
+			add({
+				type: "error",
+				title: t(`project.metadata.summaryProblems.${reason}`, {
+					title: await readTitle(path),
+				}),
+			});
+		}
 		// Les conflits ouvrent leur propre dialogue (ConflictDialog).
-		return failed.length === 0 && conflicts.length === 0;
+		return (
+			isLabelSaved &&
+			failed.length === 0 &&
+			conflicts.length === 0 &&
+			summaries.length === 0
+		);
 	}, [t, add, auto]);
+}
+
+async function readTitle(path: string): Promise<string> {
+	try {
+		const content = await window.api.projectFs.readFile(path);
+		return documentTitle(path, parseMarkdown(content).meta);
+	} catch {
+		return documentTitle(path);
+	}
 }
