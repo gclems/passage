@@ -22,6 +22,17 @@
 	--color-paper-foreground: var(--paper-foreground);
 }
 
+/* Toutes les tailles en rem en découlent : texte, espacements, boutons. Le texte
+   du manuscrit a la sienne (use-document-editor.ts).
+   xs et sm sont fixées, sinon elles tomberaient à 10 et 11 px. Hors de @theme :
+   chaque feuille de shanty-ui redéclare celles de Tailwind dans la couche theme,
+   et l'emporterait selon l'ordre de chargement. */
+html {
+	font-size: 13px;
+	--text-xs: 12px;
+	--text-sm: 13px;
+}
+
 @layer base {
 	html,
 	body,

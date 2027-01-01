@@ -29,7 +29,7 @@ function Root({ className, render, ...props }: Props) {
 const Icon = (props: ComponentProps<typeof HugeiconsIcon>) => {
 	return (
 		<div className="absolute top-1/2 left-4 -translate-y-1/2">
-			<HugeiconsIcon {...props} />
+			<HugeiconsIcon className="size-6" {...props} />
 		</div>
 	);
 };
@@ -56,7 +56,7 @@ const Subtitle = ({
 
 const Shortcut = ({ children }: { children: React.ReactNode }) => {
 	return (
-		<div className="absolute right-2 bottom-0.5 text-muted text-xs opacity-60">
+		<div className="absolute right-2 bottom-0.5 text-muted text-xs leading-none opacity-60">
 			{children}
 		</div>
 	);
