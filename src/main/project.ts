@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
+import { toReadableFileName } from "@shared/file-name";
 import {
 	createDocumentId,
 	documentFile,
@@ -52,23 +53,6 @@ const TEMPLATE_DIR = join(
 // Fichier d'entrée du modèle, renommé d'après le titre du livre à la création.
 const TEMPLATE_ENTRY = `project.${PROJECT_EXTENSION}`;
 
-const WINDOWS_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
-
-/** Transforme un titre en nom de dossier valide, en le gardant lisible. */
-function toFolderName(title: string): string {
-	let name = title
-		.normalize("NFC")
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: caractères interdits dans un nom de fichier
-		.replace(/[/\\:*?"<>|\x00-\x1F]/g, "")
-		.replace(/\s+/g, " ")
-		.trim()
-		.slice(0, 200)
-		.replace(/[\s.]+$/, "");
-
-	if (WINDOWS_RESERVED_NAMES.test(name)) name = `${name}_`;
-	return name;
-}
-
 async function isDirectory(path: string): Promise<boolean> {
 	try {
 		return (await stat(path)).isDirectory();
@@ -88,7 +72,7 @@ async function checkNewProject({
 		errors.push({ field: "path", code: "pathNotFound" });
 	}
 
-	const name = toFolderName(title);
+	const name = toReadableFileName(title);
 	if (name === "") {
 		errors.push({ field: "title", code: "invalidTitle" });
 	}

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { toFileName } from "./file-name";
+import { toFileName, toReadableFileName } from "./file-name";
 
 it.each([
 	["Alice Dupont", "alice-dupont"],
@@ -27,4 +27,15 @@ it("évite les noms pris, sans tenir compte de la casse", () => {
 it("borne la longueur sans tiret final", () => {
 	const name = toFileName(`${"a".repeat(59)} b`, [], "note");
 	expect(name).toBe("a".repeat(59));
+});
+
+it.each([
+	["L'été : suite ?", "L'été suite"],
+	["../..\\a/b", "....ab"],
+	["  Le  Chêne... ", "Le Chêne"],
+	["CON", "CON_"],
+	["aux.docx", "aux.docx_"],
+	["???", ""],
+])("nom lisible de %j : %j", (title, expected) => {
+	expect(toReadableFileName(title)).toBe(expected);
 });

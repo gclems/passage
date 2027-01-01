@@ -3,6 +3,7 @@ export const en = {
 	menu: {
 		file: "File",
 		openProject: "Open Project…",
+		export: "Export…",
 		closeProject: "Close Project",
 		settings: "Settings…",
 		language: "Interface Language",
@@ -203,6 +204,73 @@ export const en = {
 			restoreFailed: "Unable to restore: {{files}}",
 			restoreSkipped:
 				"Another unsaved text is kept for the next time the project is opened: {{files}}",
+		},
+		export: {
+			action: "Export…",
+			title: "Export “{{title}}”",
+			titleNoBook: "Export",
+			noBook: "This project has no book to export.",
+			format: "Format",
+			formats: {
+				docx: "Word (.docx)",
+				epub: "E-book (.epub)",
+			},
+			formatHints: {
+				docx: "To proofread, edit or send to a publisher.",
+				epub: "To read on an e-reader, a tablet or a phone.",
+			},
+			scope:
+				"All the texts in this book's manuscript, in order. Neither the trash nor unclassified documents.",
+			submit: "Export…",
+			retry: "Try again",
+			close: "Close",
+			stop: "Stop",
+			missing: {
+				description:
+					"The files of these documents are missing or unreadable. They will not be in the export:",
+				confirm: "Export without them",
+			},
+			pandoc: {
+				description:
+					"To export, Passage uses Pandoc, a free and open source program that is not on this computer yet.",
+				source:
+					"Passage will download its official version {{version}} ({{size}} MB) from Pandoc's page on github.com. Your texts are not sent. This is only needed once.",
+				confirm: "Download and export",
+			},
+			progress: {
+				download: "Downloading Pandoc: {{received}} of {{total}} MB",
+				install: "Verified, installing Pandoc…",
+				convert: "Creating the file…",
+				waiting: "Preparing the export…",
+			},
+			done: "“{{name}}” has been created.",
+			showInFolder: "Show in folder",
+			conflict:
+				"Nothing was exported: first choose which version to keep of the texts changed outside Passage.",
+			saveFailed: "Nothing was exported: these texts could not be saved.",
+			errors: {
+				invalidProject:
+					"This book's manuscript.yaml file, or the project's .passage file, cannot be read.",
+				emptyBook: "This book has no document to export.",
+				unsupportedPlatform:
+					"Pandoc does not exist for this type of computer: exporting is not possible here.",
+				network:
+					"Pandoc could not be downloaded. Check your internet connection, or your proxy, then try again.",
+				checksum:
+					"The downloaded file is not the expected official version of Pandoc. It was deleted without being used.",
+				diskFull: "There is not enough disk space.",
+				permissionDenied:
+					"Passage does not have permission to write to this location.",
+				pandocDamaged:
+					"Pandoc was damaged and has been deleted. Try again: Passage will offer to download it again.",
+				pandocUnusable:
+					"Pandoc could not run. An antivirus may be blocking it, or the computer may be out of memory. Wait a moment or close other programs, then try again.",
+				conversionFailed: "Pandoc could not create the file.",
+				timeout: "Creating the file took too long.",
+				fileInUse:
+					"The file to replace was not changed: it is open in another program, such as Word, or protected. Close it and try again, or choose another name.",
+				unknown: "An unexpected error occurred.",
+			},
 		},
 		editor: {
 			menu: "Menu",

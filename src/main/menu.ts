@@ -133,6 +133,14 @@ function buildMenu(): void {
 						]
 					: []),
 				{
+					label: i18n.t("menu.export"),
+					enabled: inProject,
+					click: (_item, window) => {
+						if (window instanceof BrowserWindow)
+							window.webContents.send("export:open");
+					},
+				},
+				{
 					label: i18n.t("menu.closeProject"),
 					accelerator: "CmdOrCtrl+Shift+W",
 					enabled: inProject,

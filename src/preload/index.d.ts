@@ -1,6 +1,7 @@
 import { ElectronAPI } from "@electron-toolkit/preload";
 import type { Locale } from "@shared/i18n";
 
+import type { ExportProgress, ExportRequest, ExportResult } from "./exporter";
 import type {
 	NewProjectCheck,
 	NewProjectInput,
@@ -71,6 +72,23 @@ type Api = {
 		/** Retire un projet (chemin de son fichier .passage) de l'historique. */
 		remove: (path: string) => Promise<void>;
 	};
+	/** Export d'un tome. Le main choisit le programme, ses arguments et la destination. */
+	exporter: {
+		/**
+		 * Exporte le tome tel qu'il est sur le disque, après avoir demandé où
+		 * l'enregistrer. Ne rejette pas : un échec est un résultat. Un seul export à
+		 * la fois par fenêtre.
+		 */
+		export: (request: ExportRequest) => Promise<ExportResult>;
+		/** Arrête l'export ou le téléchargement en cours. */
+		cancel: () => void;
+		/** Montre le dernier fichier exporté dans le gestionnaire de fichiers. */
+		showInFolder: () => void;
+		/** Appelé au fil de l'export. Renvoie la fonction de désabonnement. */
+		onProgress: (callback: (progress: ExportProgress) => void) => () => void;
+	};
+	/** Appelé quand l'export est demandé depuis le menu natif. Renvoie la fonction de désabonnement. */
+	onExportOpen: (callback: () => void) => () => void;
 	/** Signale au main si la fenêtre a des modifications non enregistrées : il retient alors sa fermeture. */
 	notifyUnsaved: (hasUnsaved: boolean) => void;
 	/** Demande quoi faire des modifications non enregistrées. */

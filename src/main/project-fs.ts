@@ -106,10 +106,25 @@ function close(id: number): void {
 	projects.delete(id);
 }
 
-function rootOf(sender: WebContents): string {
+function projectOf(sender: WebContents): OpenProject {
 	const project = projects.get(sender.id);
 	if (!project) throw new ProjectFsError("noProject");
-	return project.root;
+	return project;
+}
+
+function rootOf(sender: WebContents): string {
+	return projectOf(sender).root;
+}
+
+/** Lecture des fichiers du projet ouvert dans une fenêtre, et d'eux seuls. */
+export function projectReader(sender: WebContents): {
+	readConfig: () => Promise<string>;
+	readFile: (path: string) => Promise<string>;
+} {
+	return {
+		readConfig: async () => readFile(projectOf(sender).file, "utf8"),
+		readFile: async (path) => readFile(resolveInRoot(sender, path), "utf8"),
+	};
 }
 
 /**
@@ -211,8 +226,7 @@ export async function writeProjectLanguage(
 	sender: WebContents,
 	language: string,
 ): Promise<void> {
-	const project = projects.get(sender.id);
-	if (!project) throw new ProjectFsError("noProject");
+	const project = projectOf(sender);
 	const content = await readFile(project.file, "utf8");
 	const written = setProjectLanguage(content, language);
 	if (written !== content) await writeAtomic(project.file, written);

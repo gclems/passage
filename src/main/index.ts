@@ -5,6 +5,7 @@ import { app, BrowserWindow, ipcMain, shell } from "electron";
 
 import icon from "../../resources/icon.png?asset";
 import { setupContextMenu } from "./context-menu";
+import { setupExporter } from "./export";
 import { setupLocale } from "./locale";
 import { setupMenu } from "./menu";
 import { setupProjectOpening, startProjectOpening } from "./open-project";
@@ -83,6 +84,7 @@ app.whenReady().then(async () => {
 	setupProjectIpc();
 	setupProjectFsIpc();
 	setupRecentProjectsIpc();
+	setupExporter();
 	startProjectOpening(createWindow);
 
 	app.on("activate", () => {

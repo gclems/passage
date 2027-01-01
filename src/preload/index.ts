@@ -2,6 +2,7 @@ import { electronAPI } from "@electron-toolkit/preload";
 import type { Locale } from "@shared/i18n";
 import { contextBridge, ipcRenderer } from "electron";
 
+import type { ExportProgress, ExportRequest, ExportResult } from "./exporter";
 import type {
 	NewProjectCheck,
 	NewProjectInput,
@@ -72,6 +73,27 @@ const api = {
 			ipcRenderer.invoke("recentProjects:list"),
 		remove: (path: string): Promise<void> =>
 			ipcRenderer.invoke("recentProjects:remove", path),
+	},
+	exporter: {
+		export: (request: ExportRequest): Promise<ExportResult> =>
+			ipcRenderer.invoke("exporter:export", request),
+		cancel: (): void => ipcRenderer.send("exporter:cancel"),
+		showInFolder: (): void => ipcRenderer.send("exporter:showInFolder"),
+		onProgress: (
+			callback: (progress: ExportProgress) => void,
+		): (() => void) => {
+			const listener = (
+				_event: Electron.IpcRendererEvent,
+				progress: ExportProgress,
+			): void => callback(progress);
+			ipcRenderer.on("exporter:progress", listener);
+			return () => ipcRenderer.removeListener("exporter:progress", listener);
+		},
+	},
+	onExportOpen: (callback: () => void): (() => void) => {
+		const listener = (): void => callback();
+		ipcRenderer.on("export:open", listener);
+		return () => ipcRenderer.removeListener("export:open", listener);
 	},
 	notifyUnsaved: (hasUnsaved: boolean): void =>
 		ipcRenderer.send("unsaved:changed", hasUnsaved),
