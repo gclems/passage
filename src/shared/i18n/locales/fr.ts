@@ -326,7 +326,7 @@ export const fr = {
 				unsupportedRepository:
 					"L'historique de ce projet a été créé par un autre logiciel, sous une forme que Passage ne peut pas utiliser sans risque. Rien n'a été modifié.",
 				linkedFolder:
-					"Le dossier books ou notes de ce projet est un raccourci vers un autre dossier. Passage ne peut pas en garder de versions.",
+					"Un dossier ou un fichier de ce projet est un raccourci vers un autre endroit : il manquerait dans les versions. Rien n'a été modifié. Remplacez-le par le vrai dossier ou fichier, puis réessayez.",
 				damaged:
 					"Une partie de l'historique de ce projet manque ou est abîmée. Vos textes actuels ne sont pas touchés.",
 				versionNotFound: "Cette version ou ce document est introuvable.",

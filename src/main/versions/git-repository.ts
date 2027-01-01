@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
+import { entryType } from "../entry-type";
 import { tempPath } from "../write-atomic";
 import { runGit } from "./git-process";
 import { VersionFailure, withRetry } from "./version-error";
@@ -203,6 +204,17 @@ async function withTempDirectory<T>(
 	}
 }
 
+async function assertNoLinks(directory: string): Promise<void> {
+	for (const entry of await readdir(directory, { withFileTypes: true })) {
+		const path = join(directory, entry.name);
+		const type = await entryType(path, entry);
+		if (type.isSymbolicLink()) {
+			throw new VersionFailure("unsupportedRepository", path);
+		}
+		if (type.isDirectory()) await assertNoLinks(path);
+	}
+}
+
 /**
  * Refuse ce qui ferait lire ou écrire Git hors du dépôt : des liens, ou les
  * objets d'un autre dépôt (alternates), qui peut en désigner d'autres encore.
@@ -219,13 +231,7 @@ async function assertSelfContained(commonDir: string): Promise<void> {
 		}
 	}
 	const objects = join(commonDir, "objects");
-	// Un lien n'est pas suivi.
-	const entries = await readdir(objects, {
-		recursive: true,
-		withFileTypes: true,
-	});
-	const link = entries.find((entry) => entry.isSymbolicLink());
-	if (link) throw new VersionFailure("unsupportedRepository", link.name);
+	await assertNoLinks(objects);
 	const alternates = await readOrNull(join(objects, "info", "alternates"));
 	if (alternates?.trim()) {
 		throw new VersionFailure("unsupportedRepository", "alternates");

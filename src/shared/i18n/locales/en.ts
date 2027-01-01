@@ -319,7 +319,7 @@ export const en = {
 				unsupportedRepository:
 					"This project's history was created by another program, in a form Passage cannot use safely. Nothing was changed.",
 				linkedFolder:
-					"This project's books or notes folder is a shortcut to another folder. Passage cannot keep versions of it.",
+					"A folder or file in this project is a shortcut to another place: it would be missing from versions. Nothing was changed. Replace it with the real folder or file, then try again.",
 				damaged:
 					"Part of this project's history is missing or damaged. Your current texts are not affected.",
 				versionNotFound: "This version or document cannot be found.",

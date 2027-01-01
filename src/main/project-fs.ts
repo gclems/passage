@@ -31,6 +31,7 @@ import {
 
 import type { FsNode, FsRoot } from "../preload/project-fs";
 import { listDrafts, removeDraft, writeDraft } from "./drafts";
+import { entryType } from "./entry-type";
 import { listDirectory } from "./list-directory";
 import { runExclusive } from "./project-queue";
 import { addRecentProject } from "./recent-projects";
@@ -69,14 +70,15 @@ async function readChildren(root: string, dir: string): Promise<FsNode[]> {
 		if (isIgnored(entry.name)) continue;
 		const absolute = join(dir, entry.name);
 		const path = relative(root, absolute).split(/[\\/]/).join("/");
-		if (entry.isDirectory()) {
+		const type = await entryType(absolute, entry);
+		if (type.isDirectory()) {
 			nodes.push({
 				kind: "directory",
 				name: entry.name,
 				path,
 				children: await readChildren(root, absolute),
 			});
-		} else if (entry.isFile()) {
+		} else if (type.isFile()) {
 			nodes.push({ kind: "file", name: entry.name, path });
 		}
 	}

@@ -178,6 +178,18 @@ describe("créer une version", () => {
 		await expect(snapshot()).rejects.toMatchObject({ code: "linkedFolder" });
 	});
 
+	it.each(["books/b1", "books/b1/bbbbbbbb.md", "roman.passage"])(
+		"refuse %s s'il est un lien, plutôt que de le dire supprimé",
+		async (path) => {
+			const { id } = await snapshot();
+			const target = join(project.parent, "ailleurs");
+			renameSync(join(project.root, path), target);
+			symlinkSync(target, join(project.root, path));
+			await expect(snapshot()).rejects.toMatchObject({ code: "linkedFolder" });
+			expect(headOf()).toBe(id);
+		},
+	);
+
 	it("inscrit l'auteur, sans configuration ni nom utilisable au besoin", async () => {
 		await gitService.createSnapshot(project.root, {
 			title: "a\nb",

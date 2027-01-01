@@ -8,6 +8,7 @@ import {
 	NOTES_DIRECTORY,
 } from "@shared/project";
 
+import { entryType } from "../entry-type";
 import { TEMP_SUFFIX, writeAtomic } from "../write-atomic";
 import { VersionFailure, withRetry } from "./version-error";
 
@@ -30,6 +31,8 @@ const EXCLUDED_NAME = new RegExp(
 		"^~\\$",
 		"^~.*\\.tmp$",
 		"^\\.~lock\\.",
+		// Verrou d'Emacs, qui est un lien.
+		"^\\.#",
 	].join("|"),
 	"i",
 );
@@ -49,21 +52,26 @@ export function isProjectPath(path: string): boolean {
 		: DIRECTORIES.includes(names[0]);
 }
 
-/** Fichiers du projet sur le disque. Un lien n'est pas suivi. */
+/**
+ * Fichiers du projet sur le disque. Un lien n'est pas suivi : à la place d'un
+ * dossier ou d'un texte du projet, il est refusé, car ses textes passeraient
+ * pour supprimés.
+ */
 export async function listProjectFiles(root: string): Promise<string[]> {
 	const files: string[] = [];
 	const visit = async (dir: string): Promise<void> => {
 		const entries = await readdir(join(root, dir), { withFileTypes: true });
 		for (const entry of entries) {
 			const path = dir === "" ? entry.name : `${dir}/${entry.name}`;
-			if (dir === "" && DIRECTORIES.includes(path) && entry.isSymbolicLink()) {
-				// Ses textes passeraient pour supprimés.
+			if (!DIRECTORIES.includes(path) && !isProjectPath(path)) continue;
+			const type = await entryType(join(root, path), entry);
+			if (type.isSymbolicLink()) {
 				throw new VersionFailure("linkedFolder", path);
 			}
-			if (entry.isDirectory()) {
-				if (dir === "" && !DIRECTORIES.includes(path)) continue;
-				if (!EXCLUDED_NAME.test(entry.name)) await visit(path);
-			} else if (entry.isFile() && isProjectPath(path)) {
+			if (type.isDirectory()) {
+				// À la racine, seuls books/ et notes/ sont au projet.
+				if (dir !== "" || DIRECTORIES.includes(path)) await visit(path);
+			} else if (type.isFile() && isProjectPath(path)) {
 				files.push(path);
 			}
 		}
