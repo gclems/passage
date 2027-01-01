@@ -4,6 +4,7 @@ import { markdownToDoc } from "@shared/markdown";
 import { useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 
+import { countSelection } from "@/routes/project/-components/editor/count-node";
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
 import {
 	checkExternalChanges,
@@ -16,6 +17,7 @@ import {
 	useIsChangedSinceOpening,
 	useOpenDocumentsStore,
 } from "@/stores/open-documents";
+import { useSelectionCountStore } from "@/stores/selection-count";
 
 /**
  * Éditeur TipTap du document actif. Recréé à chaque changement de document,
@@ -37,6 +39,11 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 				useOpenDocumentsStore
 					.getState()
 					.setDoc(document.path, editor.state.doc);
+			},
+			onTransaction: ({ editor }) => {
+				useSelectionCountStore
+					.getState()
+					.setSelectionCount(countSelection(editor.state.selection));
 			},
 			editorProps: {
 				attributes: {
@@ -70,6 +77,13 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 		// Le fichier a pu changer sans qu'on le sache depuis sa lecture.
 		checkExternalChanges();
 	}, [editor, path]);
+
+	// Un autre document s'ouvre sans sélection.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: à chaque document
+	useEffect(
+		() => () => useSelectionCountStore.getState().setSelectionCount(null),
+		[path],
+	);
 
 	// Contenu remplacé hors de l'éditeur : changement extérieur rechargé, conflit
 	// tranché, brouillon restauré. Passe par l'historique, pour pouvoir annuler ce choix.

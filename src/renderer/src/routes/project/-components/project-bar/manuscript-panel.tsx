@@ -46,6 +46,7 @@ const ROOT_NODE: ManuscriptNode = {
 	title: "",
 	type: "part",
 	missing: false,
+	body: null,
 	children: [],
 };
 

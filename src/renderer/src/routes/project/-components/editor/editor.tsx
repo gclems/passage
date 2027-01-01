@@ -3,16 +3,11 @@ import type { ComponentProps } from "react";
 import {
 	CancelCircleHalfDotIcon,
 	FloppyDiskIcon,
-	HierarchySquare02Icon,
-	Link01Icon,
+	LeftToRightBlockQuoteIcon,
 	MenuSquareIcon,
-	TextAlignCenterIcon,
-	TextAlignLeftIcon,
-	TextAlignRightIcon,
+	SeparatorHorizontalIcon,
 	TextBoldIcon,
 	TextItalicIcon,
-	UnderlineIcon,
-	Unlink01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
@@ -36,11 +31,12 @@ function Editor() {
 	const save = useSaveDocuments();
 	const hasUnsaved = useHasUnsaved();
 
-	const marks = useEditorState({
+	const active = useEditorState({
 		editor,
 		selector: ({ editor }) => ({
 			bold: editor.isActive("bold"),
 			italic: editor.isActive("italic"),
+			blockquote: editor.isActive("blockquote"),
 		}),
 	});
 
@@ -65,7 +61,10 @@ function Editor() {
 			>
 				<ToolsGroup>
 					<Menu>
-						<Menu.Trigger render={<Button variant="outlined" />}>
+						<Menu.Trigger
+							aria-label={t("project.editor.menu")}
+							render={<Button variant="outlined" />}
+						>
 							<HugeiconsIcon icon={MenuSquareIcon} />
 						</Menu.Trigger>
 						<Menu.Popup>
@@ -76,10 +75,6 @@ function Editor() {
 					</Menu>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton
-						icon={HierarchySquare02Icon}
-						tooltip={t("project.editor.metadata")}
-					/>
 					<ToolButton
 						icon={FloppyDiskIcon}
 						tooltip={t("project.editor.save")}
@@ -95,41 +90,33 @@ function Editor() {
 				</ToolsGroup>
 				<ToolsGroup>
 					<ToolButton
-						icon={TextAlignLeftIcon}
-						tooltip={t("project.editor.alignLeft")}
-					/>
-					<ToolButton
-						icon={TextAlignCenterIcon}
-						tooltip={t("project.editor.alignCenter")}
-					/>
-					<ToolButton
-						icon={TextAlignRightIcon}
-						tooltip={t("project.editor.alignRight")}
-					/>
-				</ToolsGroup>
-				<ToolsGroup>
-					<ToolButton
 						icon={TextBoldIcon}
 						tooltip={t("project.editor.bold")}
 						onClick={() => editor.chain().focus().toggleBold().run()}
-						isActive={marks.bold}
+						isDisabled={!activeDocument}
+						isActive={active.bold}
 					/>
 					<ToolButton
 						icon={TextItalicIcon}
 						tooltip={t("project.editor.italic")}
 						onClick={() => editor.chain().focus().toggleItalic().run()}
-						isActive={marks.italic}
-					/>
-					<ToolButton
-						icon={UnderlineIcon}
-						tooltip={t("project.editor.underline")}
+						isDisabled={!activeDocument}
+						isActive={active.italic}
 					/>
 				</ToolsGroup>
 				<ToolsGroup>
-					<ToolButton icon={Link01Icon} tooltip={t("project.editor.link")} />
 					<ToolButton
-						icon={Unlink01Icon}
-						tooltip={t("project.editor.unlink")}
+						icon={LeftToRightBlockQuoteIcon}
+						tooltip={t("project.editor.blockquote")}
+						onClick={() => editor.chain().focus().toggleBlockquote().run()}
+						isDisabled={!activeDocument}
+						isActive={active.blockquote}
+					/>
+					<ToolButton
+						icon={SeparatorHorizontalIcon}
+						tooltip={t("project.editor.sceneBreak")}
+						onClick={() => editor.chain().focus().setHorizontalRule().run()}
+						isDisabled={!activeDocument}
 					/>
 				</ToolsGroup>
 			</div>
@@ -192,8 +179,10 @@ function ToolButton({
 	icon: ComponentProps<typeof HugeiconsIcon>["icon"];
 	onClick?: () => void;
 	isDisabled?: boolean;
+	/** Pour une bascule seulement. */
 	isActive?: boolean;
-	tooltip?: string;
+	/** Sert aussi d'étiquette accessible. */
+	tooltip: string;
 }) {
 	return (
 		<Tooltip
@@ -201,6 +190,8 @@ function ToolButton({
 			render={
 				<Button
 					square
+					aria-label={tooltip}
+					aria-pressed={isActive}
 					variant={isActive ? "contained" : "outlined"}
 					onClick={onClick}
 					disabled={isDisabled}

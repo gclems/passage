@@ -3,12 +3,12 @@ import Blockquote from "@tiptap/extension-blockquote";
 import Bold from "@tiptap/extension-bold";
 import Document from "@tiptap/extension-document";
 import HardBreak from "@tiptap/extension-hard-break";
-import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import Italic from "@tiptap/extension-italic";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 
+import { SceneBreak } from "@/routes/project/-components/editor/scene-break";
 import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-highlight";
 
 /**
@@ -28,7 +28,7 @@ export function editorExtensions({
 		Bold,
 		Italic,
 		HardBreak,
-		HorizontalRule,
+		SceneBreak,
 		Blockquote,
 		UndoRedo,
 		SentenceHighlight,

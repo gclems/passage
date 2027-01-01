@@ -30,8 +30,10 @@ function Sidebar({
 			}}
 			transition={TRANSITION}
 		>
+			{/* contain : le compteur change à chaque frappe, sans refaire la mise en
+			    page de l'éditeur, lente pour un long document. */}
 			<motion.div
-				className="h-screen w-full overflow-hidden"
+				className="h-screen w-full overflow-hidden contain-strict"
 				initial={false}
 				animate={{ opacity: opened ? 1 : 0 }}
 				transition={TRANSITION}

@@ -64,9 +64,10 @@
 		@apply my-[1em] border-l-2 border-border pl-6 italic;
 	}
 
-	/* Séparateur de scène, « * * * » dans le fichier. */
+	/* Séparateur de scène, « * * * » dans le fichier. Le navigateur donne à hr
+	   une hauteur nulle et rogne ce qui en dépasse. */
 	& hr {
-		@apply my-[1.5em] border-none text-center;
+		@apply my-[1.5em] h-auto overflow-visible border-none text-center;
 
 		&::after {
 			content: "* * *";
