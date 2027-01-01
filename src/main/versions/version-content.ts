@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { orderBooks } from "@shared/books";
 import {
 	documentFile,
 	documentKey,
@@ -245,9 +246,10 @@ function orderedBooks(
 			.filter((names) => names[0] === BOOKS_DIRECTORY && names.length > 2)
 			.map((names) => names[1]),
 	);
-	return [...new Set([...books, ...existing])].filter((book) =>
-		existing.has(book),
-	);
+	const folders = [...existing].map((name) => ({ name, hasFiles: true }));
+	return orderBooks([...books], folders)
+		.filter(({ missing }) => !missing)
+		.map(({ name }) => name);
 }
 
 /** Texte d'un document tel qu'il était dans une version. */

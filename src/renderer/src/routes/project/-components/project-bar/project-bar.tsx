@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { BookSelect } from "@/routes/project/-components/project-bar/book-select";
+import { BooksSection } from "@/routes/project/-components/project-bar/books-section";
 import { Category } from "@/routes/project/-components/project-bar/category";
 import { ManuscriptPanel } from "@/routes/project/-components/project-bar/manuscript-panel";
 import { NotesSection } from "@/routes/project/-components/project-bar/notes-section";
@@ -27,7 +27,7 @@ function ProjectBar({
 	return (
 		<Sidebar side="left" opened={opened} toggle={toggle}>
 			<div className="space-y-4">
-				<BookSelect books={books} activeBook={activeBook} />
+				<BooksSection books={books} activeBook={activeBook} />
 				<Category title={t("project.categories.manuscript")}>
 					{activeBook && (
 						<ManuscriptPanel key={activeBook.name} book={activeBook} />

@@ -5,6 +5,7 @@ import { projectFsErrorCode } from "@shared/project-fs-error";
 import { useTranslation } from "react-i18next";
 import { Toast } from "shanty-ui";
 
+import { UnsavedTextError } from "@/routes/project/-hooks/document-files";
 import { DocumentHeaderError } from "@/routes/project/-hooks/document-header";
 import { FieldChangedError } from "@/routes/project/-hooks/document-metadata";
 import {
@@ -14,7 +15,6 @@ import {
 import {
 	CategoryChangedError,
 	CategoryConfigError,
-	UnsavedTextError,
 } from "@/routes/project/-hooks/note-files";
 
 /**

@@ -69,7 +69,10 @@ async function findTargets(
 	]);
 }
 
-/** Un document d'un tome retiré du projet serait restauré sans se voir. */
+/**
+ * Un document d'un tome disparu reviendrait seul, sans la structure du tome. Un
+ * tome absent de l'ordre, lui, est affiché : son dossier suffit.
+ */
 async function assertBookExists(
 	root: string,
 	projectFile: string,
@@ -77,15 +80,13 @@ async function assertBookExists(
 ): Promise<void> {
 	const [directory, book] = path.split("/");
 	if (directory !== BOOKS_DIRECTORY) return;
-	let isListed = false;
 	try {
-		const config = await readFile(join(root, projectFile), "utf8");
-		isListed = parseProjectConfig(config).books.includes(book);
+		// Fichier d'entrée illisible : aucun tome n'est affiché.
+		parseProjectConfig(await readFile(join(root, projectFile), "utf8"));
 		await stat(join(root, bookPath(book, MANUSCRIPT_FILE)));
 	} catch {
-		isListed = false;
+		throw new VersionFailure("bookMissing", book);
 	}
-	if (!isListed) throw new VersionFailure("bookMissing", book);
 }
 
 /**

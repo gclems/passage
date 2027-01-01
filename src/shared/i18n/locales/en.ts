@@ -105,6 +105,10 @@ export const en = {
 				"This project was created with a newer version of Passage. Update Passage to open it.",
 			invalidPath: "This location is not valid",
 			invalidContent: "This content is not valid",
+			invalidConfig:
+				"The project's .passage file is invalid. It was not changed.",
+			contentChanged:
+				"The book's content has changed since you confirmed. Nothing was deleted.",
 			alreadyExists: "An item with the same name already exists",
 			notFound: "File or folder not found",
 			permissionDenied: "Passage is not allowed to access this location",
@@ -115,6 +119,24 @@ export const en = {
 			manuscript: "Manuscript",
 			unclassified: "Unsorted ({{total}})",
 			trash: "Trash ({{total}})",
+		},
+		books: {
+			title: "Books ({{total}})",
+			current: "Book: {{title}}",
+			new: "New book",
+			field: "Book title",
+			missing: "Folder not found",
+			missingHint:
+				"This book's folder cannot be found. If it was moved, put it back in the project's books folder; otherwise, you can remove the book from the list.",
+			unlisted: "(not in the order)",
+			unlistedHint:
+				"This book's folder is in the project, but not in the order of the books. It is shown last; moving it adds it to the order.",
+			delete: {
+				title: "Delete the book “{{title}}”?",
+				description:
+					"Its folder will be sent to your computer's trash with all its texts, including unsorted ones and those in its own trash.",
+				confirm: "Delete book",
+			},
 		},
 		structure: {
 			types: {

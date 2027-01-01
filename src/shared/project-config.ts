@@ -38,7 +38,10 @@ export const DEFAULT_STATUSES = ["draft", "revised", "final"] as const;
 const projectConfig = tolerantObject({
 	title: text,
 	/** Tomes dans l'ordre, par nom de dossier dans books/. */
-	books: tolerantList(z.string()),
+	books: tolerantList(
+		// « - 2024 » est un nombre pour YAML, mais bien un nom de dossier.
+		z.union([z.string(), z.number().transform(String)]),
+	),
 	/** Langue du texte (BCP 47), null si absente ou invalide. */
 	language: z.unknown().optional().transform(normalizeLanguage),
 	/** Auteurs, dans l'ordre : une liste, ou un seul nom. */

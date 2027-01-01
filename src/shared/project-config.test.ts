@@ -77,6 +77,12 @@ it.each([
 	expect(parseProjectConfig(written).language).toBe("no");
 });
 
+it("lit un tome au nom fait de chiffres", () => {
+	expect(parseProjectConfig("books:\n  - 2024\n  - b\n  - []\n").books).toEqual(
+		["2024", "b"],
+	);
+});
+
 it.each([
 	["statuses:\n  - idée\n  - ' écrit '\n  - idée\n  - 1", ["idée", "écrit"]],
 	["title: A", ["draft", "revised", "final"]],

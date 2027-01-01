@@ -200,6 +200,64 @@ export function removeFromYamlList(
 	return checked(source, written, expected, eol);
 }
 
+/**
+ * Range les éléments d'une liste par rang croissant, chacun avec ses
+ * commentaires. Un élément qui n'est pas un texte est mis à la fin.
+ */
+export function sortYamlList(
+	source: string,
+	key: string,
+	rank: (item: string) => number,
+	eol = detectEol(source),
+): string {
+	const doc = readMap(source);
+	const value = findPair(doc, key)?.value;
+	if (!isSeq(value)) return source;
+	const rankOf = (node: unknown) => {
+		const text = scalarText(doc, node);
+		return text === null ? Number.POSITIVE_INFINITY : rank(text);
+	};
+	const ranks = value.items.map(rankOf);
+	const order = ranks
+		.map((_, index) => index)
+		// Soustraire donnerait NaN pour deux infinis.
+		.sort((a, b) =>
+			ranks[a] === ranks[b] ? a - b : ranks[a] < ranks[b] ? -1 : 1,
+		);
+	if (order.every((from, to) => from === to)) return source;
+
+	const expected = doc.clone();
+	const items = listOf(expected, key);
+	items.splice(0, items.length, ...order.map((index) => items[index]));
+	const ranges = value.items.map((node) => rangeOf(node) ?? [0, 0]);
+	const [start, end] = rangeOf(value) ?? [0, 0];
+	if (value.flow) {
+		const text = source.slice(start, end);
+		if (/[\r\n]/.test(text)) return rewrite(source, expected, eol);
+		const sorted = order.map((index) => source.slice(...ranges[index]));
+		return checked(
+			source,
+			`${source.slice(0, start)}[${sorted.join(", ")}]${source.slice(end)}`,
+			expected,
+			eol,
+		);
+	}
+	// Un élément va de la fin du précédent à celle de sa ligne : les commentaires
+	// au-dessus de lui le suivent, sauf ceux du premier, qui peuvent parler de
+	// toute la liste.
+	const ends = ranges.map(([, end]) => lineEnd(source, end));
+	const first = lineStart(source, ranges[0][0]);
+	const lines = ends.map((end, index) => {
+		const line = source.slice(index === 0 ? first : ends[index - 1], end);
+		return line.endsWith("\n") ? line : line + eol;
+	});
+	const written =
+		source.slice(0, first) +
+		order.map((index) => lines[index]).join("") +
+		source.slice(ends[ends.length - 1]);
+	return checked(source, matchEnd(source, written, eol), expected, eol);
+}
+
 /** Valeur d'un nœud simple telle qu'on la lit, null si ce n'en est pas un. */
 export function scalarText(doc: Document, node: unknown): string | null {
 	const target = resolveNode(doc, node);

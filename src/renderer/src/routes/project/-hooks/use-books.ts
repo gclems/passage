@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { type BookEntry, listBookFolders, orderBooks } from "@shared/books";
 import {
 	type DocumentType,
 	readDocumentFields,
@@ -58,7 +59,11 @@ export type Book = {
 	nodes: ManuscriptNode[];
 	trash: ManuscriptNode[];
 	unclassified: UnclassifiedDocument[];
-	/** true si manuscript.yaml existe mais ne peut pas être lu. */
+	/** false si son dossier existe sans être dans l'ordre des tomes. */
+	listed: boolean;
+	/** true si son dossier n'existe pas. Le tome est alors aussi invalid. */
+	missing: boolean;
+	/** true si manuscript.yaml ne peut pas être lu. */
 	invalid: boolean;
 };
 
@@ -184,8 +189,12 @@ async function readUnclassified(
 	);
 }
 
-async function readBook(name: string, tree: FsRoot): Promise<Book> {
+async function readBook(
+	{ name, listed, missing }: BookEntry,
+	tree: FsRoot,
+): Promise<Book> {
 	try {
+		if (missing) throw new Error(`Dossier introuvable : ${name}`);
 		const content = await readManuscriptFile(name);
 		const { title, story, trash } = parseManuscript(content);
 		const comments = readTitleComments(content);
@@ -195,6 +204,8 @@ async function readBook(name: string, tree: FsRoot): Promise<Book> {
 			name,
 			// Titre de repli : le nom du dossier, si manuscript.yaml n'en donne pas.
 			title: title || name,
+			listed,
+			missing,
 			nodes,
 			trash: trashNodes,
 			unclassified: await readUnclassified(name, tree, [
@@ -209,6 +220,8 @@ async function readBook(name: string, tree: FsRoot): Promise<Book> {
 		return {
 			name,
 			title: name,
+			listed,
+			missing,
 			nodes: [],
 			trash: [],
 			unclassified: [],
@@ -218,8 +231,8 @@ async function readBook(name: string, tree: FsRoot): Promise<Book> {
 }
 
 /**
- * Tomes du projet dans l'ordre du fichier .passage, avec leur titre et leurs
- * nœuds. Relus à chaque nouvel arbre : le main en renvoie un à chaque
+ * Tomes du projet dans l'ordre du fichier .passage, suivis de ceux qu'il ne
+ * liste pas, avec leur titre et leurs nœuds. Relus à chaque nouvel arbre : le main en renvoie un à chaque
  * changement sur le disque, contenu des fichiers compris.
  */
 export function useBooks(): Book[] {
@@ -227,14 +240,14 @@ export function useBooks(): Book[] {
 	const names = useProject()?.books;
 	// useProject renvoie une nouvelle liste à chaque relecture : on compare le
 	// contenu pour ne pas relire les tomes deux fois par arbre.
-	const namesKey = names?.join("/") ?? null;
+	const namesKey = names ? JSON.stringify(names) : null;
 
 	const load = useCallback(() => {
 		if (!tree) return [];
 		// Fichier .passage illisible, peut-être en cours d'édition : on garde les tomes.
 		if (namesKey === null) return undefined;
-		const names = namesKey === "" ? [] : namesKey.split("/");
-		return Promise.all(names.map((name) => readBook(name, tree)));
+		const books = orderBooks(JSON.parse(namesKey), listBookFolders(tree));
+		return Promise.all(books.map((book) => readBook(book, tree)));
 	}, [tree, namesKey]);
 
 	return useAsyncValue<Book[]>(load, []);

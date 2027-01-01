@@ -215,10 +215,12 @@ function hasUnsavedIn(target: string): boolean {
  * documents. À appeler dans la file, après saveBeforeTrash. Renvoie false, sans
  * rien supprimer, si du texte a été saisi depuis. checkOpen lève une erreur si
  * le projet a été fermé : le même chemin désignerait un fichier du suivant.
+ * remove : façon de le supprimer.
  */
 export async function trashPath(
 	target: string,
 	checkOpen: () => void,
+	remove = () => window.api.projectFs.delete(target),
 ): Promise<boolean> {
 	checkOpen();
 	if (hasUnsavedIn(target)) return false;
@@ -229,7 +231,7 @@ export async function trashPath(
 	const isActive = activeDocument !== null && isIn(target)(activeDocument);
 	if (isActive) setActiveDocument(null);
 	try {
-		await window.api.projectFs.delete(target);
+		await remove();
 	} catch (error) {
 		checkOpen();
 		if (isActive && useActiveDocumentStore.getState().activeDocument === null) {

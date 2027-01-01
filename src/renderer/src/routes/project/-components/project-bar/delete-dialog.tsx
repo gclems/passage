@@ -12,7 +12,8 @@ function DeleteDialog({
 }: {
 	title: string;
 	description: string;
-	entries?: string[];
+	/** id : unique, deux documents peuvent avoir le même titre. */
+	entries?: { id: string; label: string }[];
 	confirmLabel: string;
 	onConfirm: () => void;
 	onClose: () => void;
@@ -32,8 +33,8 @@ function DeleteDialog({
 					<p>{description}</p>
 					{entries.length > 0 && (
 						<ul className="mt-2 max-h-60 list-disc overflow-auto pl-6">
-							{entries.map((entry) => (
-								<li key={entry}>{entry}</li>
+							{entries.map(({ id, label }) => (
+								<li key={id}>{label}</li>
 							))}
 						</ul>
 					)}

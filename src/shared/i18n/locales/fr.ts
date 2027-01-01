@@ -109,6 +109,10 @@ export const fr = {
 				"Ce projet a été créé avec une version plus récente de Passage. Mettez Passage à jour pour l'ouvrir.",
 			invalidPath: "Cet emplacement n'est pas valide",
 			invalidContent: "Ce contenu n'est pas valide",
+			invalidConfig:
+				"Le fichier .passage du projet est invalide. Il n'a pas été modifié.",
+			contentChanged:
+				"Le contenu du tome a changé depuis la confirmation. Rien n'a été supprimé.",
 			alreadyExists: "Un élément du même nom existe déjà",
 			notFound: "Fichier ou dossier introuvable",
 			permissionDenied:
@@ -120,6 +124,24 @@ export const fr = {
 			manuscript: "Manuscrit",
 			unclassified: "Non classés ({{total}})",
 			trash: "Corbeille ({{total}})",
+		},
+		books: {
+			title: "Tomes ({{total}})",
+			current: "Tome : {{title}}",
+			new: "Nouveau tome",
+			field: "Titre du tome",
+			missing: "Dossier introuvable",
+			missingHint:
+				"Le dossier de ce tome est introuvable. S'il a été déplacé, remettez-le dans le dossier books du projet ; sinon, vous pouvez retirer le tome de la liste.",
+			unlisted: "(hors de l'ordre)",
+			unlistedHint:
+				"Le dossier de ce tome est dans le projet, mais pas dans l'ordre des tomes. Il est affiché à la fin ; le déplacer l'y ajoute.",
+			delete: {
+				title: "Supprimer le tome « {{title}} » ?",
+				description:
+					"Son dossier sera envoyé à la corbeille de votre ordinateur, avec tous ses textes, y compris les non classés et ceux de sa corbeille.",
+				confirm: "Supprimer le tome",
+			},
 		},
 		structure: {
 			types: {

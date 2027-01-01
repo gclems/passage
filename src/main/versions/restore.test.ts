@@ -136,10 +136,17 @@ describe("restaurer un document", () => {
 	});
 
 	it("refuse un document dont le tome n'est plus dans le projet", async () => {
+		project.write("roman.passage", "format: 1\ntitle: x\n");
+		project.remove("books/b1");
+		expect(await restore(DINNER)).toMatchObject({ code: "bookMissing" });
+		expect(project.exists("books/b1")).toBe(false);
+	});
+
+	it("accepte un tome absent de l'ordre, qui est affiché", async () => {
 		project.write("roman.passage", "format: 1\ntitle: x\nbooks: []\n");
 		project.write(DINNER, "changé");
-		expect(await restore(DINNER)).toMatchObject({ code: "bookMissing" });
-		expect(project.read(DINNER)).toBe("changé");
+		expect(await restore(DINNER)).toMatchObject({ status: "done" });
+		expect(project.read(DINNER)).toBe(BASE_FILES[DINNER]);
 	});
 });
 
@@ -174,6 +181,30 @@ describe("restaurer le projet", () => {
 		expect(project.list()).toEqual(before);
 		expect(project.read(added)).toBe(doc("Ajout", "Trois."));
 		expect(await titles()).toHaveLength(4);
+	});
+
+	it("remet les tomes et leur ordre, puis l'état d'avant", async () => {
+		const config = (...books: string[]) =>
+			`format: 1\ntitle: T\nbooks:\n${books.map((name) => `  - ${name}\n`).join("")}`;
+		project.write("books/b2/manuscript.yaml", "title: Tome 2\n");
+		project.write("books/b2/aaaaaaaa.md", doc("Ailleurs", "Trois."));
+		project.write("roman.passage", config("b2", "b1"));
+		const both = await create("Deux tomes");
+		const before = project.list();
+
+		// Supprimé, ajouté et réordonné depuis.
+		project.remove("books/b2");
+		project.write("books/b3/manuscript.yaml", "title: Tome 3\n");
+		project.write("roman.passage", config("b1", "b3"));
+		await restore(null, both);
+		expect(project.list()).toEqual(before);
+		expect(project.exists("books/b3")).toBe(false);
+		expect(project.read("roman.passage")).toBe(config("b2", "b1"));
+
+		await restore(null, project.git("rev-parse", "HEAD^"));
+		expect(project.exists("books/b2")).toBe(false);
+		expect(project.read("books/b3/manuscript.yaml")).toBe("title: Tome 3\n");
+		expect(project.read("roman.passage")).toBe(config("b1", "b3"));
 	});
 
 	it("garde le nom du fichier d'entrée ouvert", async () => {
@@ -417,6 +448,22 @@ describe("contenu d'une version", () => {
 			["trash", "Tome 1", ["0 Jeté"]],
 			["category", "Personnages", ["0 Alice"]],
 		]);
+	});
+
+	it("range les tomes dans leur ordre, ceux hors de l'ordre à la fin", async () => {
+		for (const name of ["a0", "b2"]) {
+			project.write(
+				`books/${name}/manuscript.yaml`,
+				`title: ${name}\nstory:\n  - id: x\n`,
+			);
+			project.write(`books/${name}/x.md`, doc("X", "x"));
+		}
+		project.write("roman.passage", "books:\n  - b2\n  - perdu\n  - B1\n");
+		const id = await create("x");
+		const sections = await readVersionSections(gitService, project.root, id);
+		expect(
+			sections.filter(({ kind }) => kind === "book").map(({ title }) => title),
+		).toEqual(["b2", "Tome 1", "a0"]);
 	});
 
 	it("lit le texte d'un document, et lui seul", async () => {

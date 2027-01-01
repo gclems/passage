@@ -6,9 +6,12 @@ import { projectFsErrorCode } from "@shared/project-fs-error";
 import { stringify } from "yaml";
 
 import {
+	type DirectoryEntry,
+	inspectDirectory,
 	isMissing,
 	renameDocument,
 	runOperation,
+	UnsavedTextError,
 } from "@/routes/project/-hooks/document-files";
 import {
 	saveBeforeTrash,
@@ -17,10 +20,6 @@ import {
 
 // Opérations sur les notes et leurs catégories, dans la même file que les
 // enregistrements. Une catégorie est désignée par le nom de son dossier.
-
-type DirectoryEntry = Awaited<
-	ReturnType<Window["api"]["projectFs"]["listDirectory"]>
->[number];
 
 /** config.yaml invalide : le titre de la catégorie ne peut pas être changé. */
 export class CategoryConfigError extends Error {
@@ -35,14 +34,6 @@ export class CategoryChangedError extends Error {
 	constructor() {
 		super("Le contenu de la catégorie a changé");
 		this.name = "CategoryChangedError";
-	}
-}
-
-/** Un texte à supprimer n'a pas pu être enregistré d'abord. */
-export class UnsavedTextError extends Error {
-	constructor() {
-		super("Un texte n'a pas pu être enregistré");
-		this.name = "UnsavedTextError";
 	}
 }
 
@@ -149,17 +140,9 @@ export function renameCategory(category: string, title: string): Promise<void> {
 	});
 }
 
-/**
- * Tout ce que contient une catégorie, à montrer avant de la supprimer. Ses
- * textes sont d'abord enregistrés, pour que le contenu ne change plus ensuite.
- */
+/** Tout ce que contient une catégorie, à montrer avant de la supprimer. */
 export function inspectCategory(category: string): Promise<DirectoryEntry[]> {
-	return runOperation(async (checkOpen) => {
-		const path = categoryPath(category);
-		if (!(await saveBeforeTrash(path))) throw new UnsavedTextError();
-		checkOpen();
-		return window.api.projectFs.listDirectory(path);
-	});
+	return inspectDirectory(categoryPath(category));
 }
 
 /**

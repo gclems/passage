@@ -165,12 +165,15 @@ function NotesSection({ categories }: { categories: NoteCategory[] }) {
 							.length,
 					})}
 					entries={deletion.entries.map(({ path, isDirectory }) => {
-						if (isDirectory) return `${path}/`;
+						if (isDirectory) return { id: path, label: `${path}/` };
 						const filePath = categoryPath(deletion.category.name, path);
 						const note = deletion.category.notes.find(
 							(note) => note.filePath === filePath,
 						);
-						return note ? `${note.title} (${path})` : path;
+						return {
+							id: path,
+							label: note ? `${note.title} (${path})` : path,
+						};
 					})}
 					confirmLabel={t("project.notes.deleteCategory.confirm")}
 					onConfirm={confirmDeletion}

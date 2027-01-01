@@ -46,15 +46,16 @@ function DocumentButton({
 	);
 }
 
-/** Signale un document listé dont le fichier n'existe pas. */
-function MissingMark() {
+/** Signale un document ou un tome listé qui n'existe pas sur le disque. */
+function MissingMark({ label }: { label?: string }) {
 	const { t } = useTranslation();
+	const text = label ?? t("project.structure.missing");
 
 	return (
 		<span
 			role="img"
-			aria-label={t("project.structure.missing")}
-			title={t("project.structure.missing")}
+			aria-label={text}
+			title={text}
 			className="shrink-0 text-destructive"
 		>
 			<HugeiconsIcon icon={Alert02Icon} size={16} />
