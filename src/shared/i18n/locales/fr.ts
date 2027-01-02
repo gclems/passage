@@ -519,6 +519,7 @@ export const fr = {
 				"Défilement « machine à écrire » : garder la ligne du curseur au centre",
 			leaveFocusMode: "Quitter le mode concentration (Échap)",
 			unsaved: "Des modifications ne sont pas encore enregistrées",
+			breadcrumb: "Emplacement du document",
 			noDocument: "Aucun document sélectionné",
 			placeholder: "Il était une fois…",
 		},

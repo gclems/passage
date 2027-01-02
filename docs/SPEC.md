@@ -183,6 +183,7 @@ Règles :
 - **Suppression douce** : supprimer un document le déplace, avec ses enfants, à la fin de `trash` ; le restaurer le remet à la fin de `story`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite, qui l'envoie à la corbeille de l'OS. Un document dont le fichier n'a pas pu être supprimé, ou dont le texte n'a pas pu être enregistré d'abord, reste dans `trash`.
 - **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés », sous-dossiers compris, d'où il peut être ajouté à `story`. Jamais supprimé. Seuls les fichiers et dossiers cachés (nom commençant par un point) sont ignorés.
 - **Entrée orpheline** : un `id` du manifeste sans fichier est affiché comme erreur, non supprimé automatiquement. L'auteur peut le retirer de la liste ; ses enfants prennent alors sa place.
+- **Fil d'Ariane**, au-dessus du texte : projet > ancêtres du document dans `story` ou `trash` > document, avec le tome après le projet s'il y en a plusieurs ; projet > catégorie > note pour une note.
 
 ### 5.3 Fusion de `manuscript.yaml` (proposition)
 

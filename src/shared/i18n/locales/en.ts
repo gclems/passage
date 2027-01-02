@@ -509,6 +509,7 @@ export const en = {
 			typewriter: "Typewriter scrolling: keep the current line in the middle",
 			leaveFocusMode: "Leave focus mode (Esc)",
 			unsaved: "Some changes are not saved yet",
+			breadcrumb: "Document location",
 			noDocument: "No document selected",
 			placeholder: "Once upon a time…",
 		},

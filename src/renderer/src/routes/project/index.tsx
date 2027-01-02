@@ -1,3 +1,4 @@
+import { projectFolderName } from "@shared/project";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ConflictDialog } from "@/routes/project/-components/conflict-dialog";
@@ -13,6 +14,7 @@ import { useActiveBook, useBooks } from "@/routes/project/-hooks/use-books";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
 import { useFocusMode } from "@/routes/project/-hooks/use-focus-mode";
 import { useNotes } from "@/routes/project/-hooks/use-notes";
+import { useProject } from "@/routes/project/-hooks/use-project";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
 import { useTextSettings } from "@/routes/project/-hooks/use-text-settings";
 import { useTypewriter } from "@/routes/project/-hooks/use-typewriter";
@@ -39,7 +41,8 @@ function ProjectWorkspace(): React.JSX.Element {
 	useTextSettings();
 	useTypewriter();
 	useFocusMode();
-	const books = useBooks();
+	const project = useProject();
+	const books = useBooks(project);
 	const activeBook = useActiveBook(books);
 	const noteCategories = useNotes();
 
@@ -51,7 +54,15 @@ function ProjectWorkspace(): React.JSX.Element {
 				noteCategories={noteCategories}
 			/>
 			<main className="h-screen flex-1 overflow-hidden">
-				{error ? <ProjectError code={error} /> : <Editor />}
+				{error ? (
+					<ProjectError code={error} />
+				) : (
+					<Editor
+						projectTitle={project?.title || projectFolderName(path)}
+						books={books}
+						noteCategories={noteCategories}
+					/>
+				)}
 			</main>
 			<ToolBar
 				books={books}
