@@ -1,9 +1,13 @@
+import { markdownToDoc } from "@shared/markdown";
 import * as textCount from "@shared/text-count";
+import { getSchema } from "@tiptap/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { editorExtensions } from "@/routes/project/-components/editor/extensions";
 import {
 	createFileCounter,
 	type FileCounts,
+	totalCount,
 } from "@/routes/project/-hooks/count-files";
 
 const files = (bodies: Record<string, string | null>) =>
@@ -55,5 +59,29 @@ describe("compte des fichiers", () => {
 		expect(countDoc).toHaveBeenCalledTimes(3);
 		await count(files({ a: "Un.", b: "Un deux." }));
 		expect(countDoc).toHaveBeenCalledTimes(4);
+	});
+});
+
+describe("total de plusieurs fichiers", () => {
+	const listed = files({ chapter: "Un deux.", scene: "Un.", absent: null });
+
+	it("additionne les fichiers, sans ceux qui sont illisibles", async () => {
+		const counts = await createFileCounter()(listed);
+		expect(totalCount(listed, counts, {})?.words).toBe(3);
+		expect(totalCount([], counts, {})?.words).toBe(0);
+	});
+
+	it("compte un document ouvert tel qu'il est dans l'éditeur", async () => {
+		const counts = await createFileCounter()(listed);
+		const schema = getSchema(editorExtensions({ placeholder: "" }));
+		const doc = schema.nodeFromJSON(markdownToDoc("Un deux trois quatre."));
+		expect(totalCount(listed, counts, { scene: { doc } })?.words).toBe(6);
+		expect(totalCount(listed, new Map(), { scene: { doc } })).toBeNull();
+	});
+
+	it("attend le compte d'un fichier qui a changé", async () => {
+		const counts = await createFileCounter()(listed);
+		const changed = files({ chapter: "Un.", scene: "Un." });
+		expect(totalCount(changed, counts, {})).toBeNull();
 	});
 });

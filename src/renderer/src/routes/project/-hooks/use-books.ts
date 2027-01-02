@@ -74,6 +74,11 @@ export function flattenNodes(nodes: ManuscriptNode[]): ManuscriptNode[] {
 	return nodes.flatMap((node) => [node, ...flattenNodes(node.children)]);
 }
 
+/** Nombre de chapitres d'une arborescence, à toute profondeur. */
+export function countChapters(nodes: ManuscriptNode[]): number {
+	return flattenNodes(nodes).filter(({ type }) => type === "chapter").length;
+}
+
 /** Nœuds d'une liste de documents, avec leurs enfants. */
 function readEntries(
 	book: string,

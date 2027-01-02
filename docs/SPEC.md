@@ -181,7 +181,7 @@ Règles :
 - L'application modifie toujours la version du disque, relue juste avant l'écriture. Si le fichier a changé pendant l'opération, celle-ci est refaite sur la nouvelle version. Renommer un document change son `title` et ce commentaire, sans convertir un fichier d'une autre forme.
 - **Lecture tolérante** : un identifiant invalide ou en double est ignoré, ses enfants prenant sa place ; un élément illisible est conservé à l'écriture. Les clés inconnues d'un document en double sont réunies. L'écriture est refusée si elles se contredisent, ou si les listes utilisent des références YAML (`*nom`), qui sont lues mais ne peuvent pas être réécrites sans perte. L'ancienne clé `structuration` (`- chapter1.md` ou `- chapter1.md: [...]`, y compris `partie/ch.md`) est lue comme `story`, et devient `story` à la prochaine écriture du fichier.
 - **Suppression douce** : supprimer un document le déplace, avec ses enfants, à la fin de `trash` ; le restaurer le remet à la fin de `story`. Le fichier `.md` n'est jamais supprimé, sauf « vidage de la corbeille » explicite, qui l'envoie à la corbeille de l'OS. Un document dont le fichier n'a pas pu être supprimé, ou dont le texte n'a pas pu être enregistré d'abord, reste dans `trash`.
-- **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans une section « Non classés », sous-dossiers compris, d'où il peut être ajouté à `story`. Jamais supprimé. Seuls les fichiers et dossiers cachés (nom commençant par un point) sont ignorés.
+- **Documents non classés** : un `.md` présent dans le dossier du tome mais absent du manifeste est affiché dans la liste « Non classés » du tome (§6.9), sous-dossiers compris, d'où il peut être ajouté à `story`. Jamais supprimé. Seuls les fichiers et dossiers cachés (nom commençant par un point) sont ignorés.
 - **Entrée orpheline** : un `id` du manifeste sans fichier est affiché comme erreur, non supprimé automatiquement. L'auteur peut le retirer de la liste ; ses enfants prennent alors sa place.
 - **Fil d'Ariane**, au-dessus du texte : projet > ancêtres du document dans `story` ou `trash` > document, avec le tome après le projet s'il y en a plusieurs ; projet > catégorie > note pour une note.
 
@@ -324,6 +324,16 @@ Deux réglages d'affichage indépendants, dans la barre d'outils et le menu Affi
 - Dialogues et messages s'affichent comme d'habitude. Si un texte ou un résumé modifié reste plus longtemps que le délai de l'enregistrement automatique sans être enregistré, un rappel reste affiché.
 
 **Défilement « machine à écrire »** : la ligne du curseur reste au milieu pendant la frappe et aux flèches. Un clic, une sélection, la molette et la recherche ne la recentrent pas. Le défilement est immédiat, sans animation. Réglage de l'application, inactif par défaut.
+
+### 6.9 Panneau du projet
+
+Dans la barre de gauche, de haut en bas : projet, tome affiché, onglets Manuscrit et Notes, filtre, liste, pied. La liste est seule à défiler.
+
+- **Tome affiché** : sa place, son nombre de chapitres (type `chapter`, à toute profondeur) et de mots (§6.4). Il ouvre la liste des tomes.
+- **Mots** : ceux d'un document du manuscrit comprennent ses descendants. « – » s'il n'y en a pas, rien tant qu'un des fichiers n'est pas compté.
+- **Filtre** : sur les titres seulement, équivalences du §6.7. Les ancêtres d'un titre trouvé restent affichés et sont dépliés, sans changer l'état de dépliage retrouvé ensuite. Le manuscrit ne peut pas être réordonné pendant ce temps.
+- **Non classés et corbeille** du tome affiché : leur liste remplace celle des onglets. Leurs boutons ne sont là que s'ils ne sont pas vides.
+- Ouvrir un document, d'où que ce soit, montre sa liste et sa ligne : tome, onglet, ancêtres dépliés. Un filtre qui le masque est effacé.
 
 ## 7. Notes et entités
 

@@ -7,6 +7,7 @@ import {
 import { Counter } from "@/routes/project/-components/tool-bar/counter";
 import { MetadataPanel } from "@/routes/project/-components/tool-bar/metadata-panel";
 import { SearchPanel } from "@/routes/project/-components/tool-bar/search-panel";
+import type { FileCounts } from "@/routes/project/-hooks/count-files";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useFocusModeStore, useIsToolBarShown } from "@/stores/focus-mode";
@@ -18,10 +19,12 @@ function ToolBar({
 	books,
 	activeBook,
 	noteCategories,
+	fileCounts,
 }: {
 	books: Book[];
 	activeBook: Book | null;
 	noteCategories: NoteCategory[];
+	fileCounts: FileCounts;
 }) {
 	const opened = useLayoutStore((state) => state.toolBarOpened);
 	const toggle = useLayoutStore((state) => state.toggleToolBar);
@@ -43,7 +46,11 @@ function ToolBar({
 				<SearchPanel books={books} noteCategories={noteCategories} />
 			) : (
 				<div className="space-y-6">
-					<Counter books={books} activeBook={activeBook} />
+					<Counter
+						books={books}
+						activeBook={activeBook}
+						fileCounts={fileCounts}
+					/>
 					<MetadataPanel books={books} noteCategories={noteCategories} />
 				</div>
 			)}

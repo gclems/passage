@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "shanty-ui";
 
 import { ActionsMenu } from "@/routes/project/-components/project-bar/actions-menu";
+import {
+	ROW_CLASS,
+	RowEnd,
+} from "@/routes/project/-components/project-bar/row";
 import { rowCommand } from "@/routes/project/-components/project-bar/row-command";
 import { TitleInput } from "@/routes/project/-components/project-bar/title-input";
 
@@ -29,6 +33,7 @@ function EditableTitle({
 	deleteLabel,
 	onShift,
 	menuItems,
+	end,
 	className,
 	children,
 }: {
@@ -47,6 +52,8 @@ function EditableTitle({
 	onShift?: (direction: "up" | "down") => void;
 	/** Autres actions du menu. */
 	menuItems?: React.ReactNode;
+	/** Affiché au bout de la ligne, à la place du menu. */
+	end?: React.ReactNode;
 	className?: string;
 	children: (props: TitleButtonProps) => React.ReactNode;
 }) {
@@ -63,7 +70,7 @@ function EditableTitle({
 	}, [isRenaming, shouldFocus, refocus, onFocused]);
 
 	return (
-		<div className={cn("group flex min-h-8 items-center gap-x-1", className)}>
+		<div className={cn(ROW_CLASS, className)}>
 			{isRenaming ? (
 				<TitleInput
 					title={title}
@@ -93,18 +100,24 @@ function EditableTitle({
 							setMenuOpened(true);
 						},
 					})}
-					<ActionsMenu
-						title={title}
-						opened={menuOpened}
-						onOpenedChange={setMenuOpened}
-						canRename={canRename}
-						onRename={() => setIsRenaming(true)}
-						onDelete={onDelete}
-						deleteLabel={deleteLabel}
-						getFocusTarget={() => button.current}
+					<RowEnd
+						menu={
+							<ActionsMenu
+								title={title}
+								opened={menuOpened}
+								onOpenedChange={setMenuOpened}
+								canRename={canRename}
+								onRename={() => setIsRenaming(true)}
+								onDelete={onDelete}
+								deleteLabel={deleteLabel}
+								getFocusTarget={() => button.current}
+							>
+								{menuItems}
+							</ActionsMenu>
+						}
 					>
-						{menuItems}
-					</ActionsMenu>
+						{end}
+					</RowEnd>
 				</>
 			)}
 		</div>

@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useTranslation } from "react-i18next";
-import { Button, cn, Menu } from "shanty-ui";
+import { Button, Menu } from "shanty-ui";
 
 /** Menu « … » d'une note, d'une catégorie ou d'un tome. S'ouvre aussi au clic droit. */
 function ActionsMenu({
@@ -43,10 +43,6 @@ function ActionsMenu({
 		>
 			<Menu.Trigger
 				aria-label={t("project.structure.actions", { title })}
-				className={cn(
-					!opened &&
-						"opacity-0 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
-				)}
 				render={<Button square size="sm" variant="ghost" />}
 			>
 				<HugeiconsIcon icon={MoreHorizontalIcon} size={16} />

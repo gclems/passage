@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { AlertDialog, Button, Toast } from "shanty-ui";
 
 import { DocumentButton } from "@/routes/project/-components/project-bar/document-button";
+import { PanelList } from "@/routes/project/-components/project-bar/panel-list";
+import { ROW_CLASS } from "@/routes/project/-components/project-bar/row";
 import {
 	emptyTrash,
 	removeMissingDocument,
@@ -20,28 +22,56 @@ import {
 import { useRunStructure } from "@/routes/project/-hooks/use-run-structure";
 
 /** Documents supprimés du tome. Leurs fichiers restent dans son dossier. */
-function TrashPanel({ book }: { book: Book }) {
+function TrashPanel({
+	book,
+	visible,
+	footer,
+}: {
+	book: Book;
+	visible: ReadonlySet<string> | null;
+	footer: HTMLElement | null;
+}) {
+	const { t } = useTranslation();
+
 	return (
-		<>
-			<TrashList book={book} nodes={book.trash} />
-			<EmptyTrashButton book={book} />
-		</>
+		<PanelList
+			title={t("project.categories.trash", {
+				total: flattenNodes(book.trash).length,
+			})}
+			isEmpty={
+				visible !== null &&
+				!book.trash.some(({ filePath }) => visible.has(filePath))
+			}
+			footer={footer}
+			action={<EmptyTrashButton book={book} />}
+		>
+			<TrashList book={book} nodes={book.trash} visible={visible} />
+		</PanelList>
 	);
 }
 
-function TrashList({ book, nodes }: { book: Book; nodes: ManuscriptNode[] }) {
+function TrashList({
+	book,
+	nodes,
+	visible,
+}: {
+	book: Book;
+	nodes: ManuscriptNode[];
+	visible: ReadonlySet<string> | null;
+}) {
 	const { t } = useTranslation();
 	const run = useRunStructure();
+	const shown = nodes.filter(({ filePath }) => visible?.has(filePath) ?? true);
 
 	return (
 		<ul>
-			{nodes.map(({ id, filePath, title, missing, children }) => {
+			{shown.map(({ id, filePath, title, missing, children }) => {
 				const label = missing
 					? t("project.structure.removeMissing")
 					: t("project.structure.restore", { title });
 				return (
 					<li key={id}>
-						<div className="flex min-h-8 items-center gap-x-1 px-1">
+						<div className={ROW_CLASS}>
 							<DocumentButton path={filePath} title={title} missing={missing} />
 							<Button
 								square
@@ -67,7 +97,7 @@ function TrashList({ book, nodes }: { book: Book; nodes: ManuscriptNode[] }) {
 						</div>
 						{children.length > 0 && (
 							<div className="pl-4">
-								<TrashList book={book} nodes={children} />
+								<TrashList book={book} nodes={children} visible={visible} />
 							</div>
 						)}
 					</li>

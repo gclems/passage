@@ -48,7 +48,11 @@ function TitleInput({
 			onKeyDown={(event) => {
 				// Entrée valide d'abord la saisie d'un clavier à composition.
 				if (event.nativeEvent.isComposing) return;
-				if (event.key === "Escape") end(null, true);
+				if (event.key === "Escape") {
+					// Sinon la touche fermerait aussi la liste des tomes.
+					event.stopPropagation();
+					end(null, true);
+				}
 				if (event.key !== "Enter") return;
 				// Sinon la touche cliquerait le bouton qui remplace le champ.
 				event.preventDefault();

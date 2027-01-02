@@ -11,10 +11,17 @@ import { useTranslation } from "react-i18next";
 import { Button, cn, Menu } from "shanty-ui";
 
 import { MissingMark } from "@/routes/project/-components/project-bar/document-button";
+import {
+	ROW_CLASS,
+	RowEnd,
+	WordCount,
+} from "@/routes/project/-components/project-bar/row";
 import { rowCommand } from "@/routes/project/-components/project-bar/row-command";
 import { TitleInput } from "@/routes/project/-components/project-bar/title-input";
 import { UnsavedMark } from "@/routes/project/-components/unsaved-mark";
+import type { FileCounts } from "@/routes/project/-hooks/count-files";
 import {
+	flattenNodes,
 	type ManuscriptNode,
 	NODE_TYPES,
 	type NodeType,
@@ -23,7 +30,7 @@ import { useActiveDocumentStore } from "@/stores/active-document";
 import { useIsUnsaved } from "@/stores/open-documents";
 
 /** Décalage d'un niveau, en pixels. */
-export const INDENT = 16;
+export const INDENT = 22;
 
 export type RowActions = {
 	open: (node: ManuscriptNode) => void;
@@ -53,10 +60,15 @@ function isOwnEvent({ target, currentTarget }: SyntheticEvent): boolean {
 function ManuscriptRow({
 	item,
 	isRenaming,
+	isFiltered,
+	fileCounts,
 	actions,
 }: {
 	item: ItemInstance<ManuscriptNode>;
 	isRenaming: boolean;
+	/** true si des lignes sont masquées : on ne peut alors ni ordonner ni replier. */
+	isFiltered: boolean;
+	fileCounts: FileCounts;
 	actions: RowActions;
 }) {
 	const { t } = useTranslation();
@@ -67,6 +79,7 @@ function ManuscriptRow({
 	);
 	const isUnsaved = useIsUnsaved(node.filePath);
 	const isFocused = item.isFocused();
+	const { level } = item.getItemMeta();
 
 	function onKeyDown(event: React.KeyboardEvent): void {
 		const command = isOwnEvent(event) ? rowCommand(event) : null;
@@ -76,7 +89,7 @@ function ManuscriptRow({
 		if (command === "rename") actions.startRenaming(node);
 		else if (command === "open") actions.open(node);
 		else if (command === "trash") actions.trash(node);
-		else actions.shift(node, command);
+		else if (!isFiltered) actions.shift(node, command);
 	}
 
 	return (
@@ -85,13 +98,14 @@ function ManuscriptRow({
 			role="treeitem"
 			tabIndex={isFocused ? 0 : -1}
 			className={cn(
-				"group flex min-h-8 items-center gap-x-1 rounded-md pr-1",
+				ROW_CLASS,
+				"relative",
 				"outline-none focus-visible:ring-2 focus-visible:ring-accent-foreground focus-visible:ring-inset",
-				"hover:bg-accent/50",
-				isActive && "font-semibold",
+				isActive && "bg-foreground/10 font-semibold hover:bg-foreground/10",
 				item.isUnorderedDragTarget() && "bg-accent",
 			)}
-			style={{ paddingLeft: item.getItemMeta().level * INDENT }}
+			style={{ paddingLeft: level * INDENT }}
+			data-path={node.filePath}
 			title={`${t(`project.structure.types.${node.type}`)} : ${node.title}`}
 			aria-label={[
 				node.title,
@@ -101,7 +115,7 @@ function ManuscriptRow({
 				.filter(Boolean)
 				.join(", ")}
 			aria-selected={isActive}
-			draggable={!isRenaming}
+			draggable={!isRenaming && !isFiltered}
 			onFocus={({ target, currentTarget }) => {
 				if (target === currentTarget && !isFocused) item.setFocused();
 			}}
@@ -121,11 +135,21 @@ function ManuscriptRow({
 			}}
 			onKeyDown={onKeyDown}
 		>
+			{Array.from({ length: level }, (_, parent) => (
+				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: un filet par niveau
+					key={parent}
+					aria-hidden
+					className="absolute inset-y-0 w-px bg-foreground/20"
+					style={{ left: (parent + 0.5) * INDENT }}
+				/>
+			))}
 			{item.isFolder() ? (
 				<button
 					type="button"
 					tabIndex={-1}
-					className="shrink-0"
+					className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+					disabled={isFiltered}
 					aria-label={t(
 						item.isExpanded()
 							? "project.structure.collapse"
@@ -140,7 +164,7 @@ function ManuscriptRow({
 					/>
 				</button>
 			) : (
-				<span className="w-[16px] shrink-0" />
+				<span className="w-[22px] shrink-0" />
 			)}
 			{isRenaming ? (
 				<TitleInput
@@ -148,7 +172,7 @@ function ManuscriptRow({
 					onEnd={(title, refocus) => actions.endRenaming(node, title, refocus)}
 				/>
 			) : (
-				<span className="flex min-w-0 flex-1 items-center gap-x-1">
+				<span className="flex min-w-0 flex-1 items-center gap-x-1 pl-1">
 					<span
 						className={cn(
 							"truncate",
@@ -161,35 +185,37 @@ function ManuscriptRow({
 					{node.missing && <MissingMark />}
 				</span>
 			)}
-			<RowMenu
-				item={item}
-				actions={actions}
-				opened={menuOpened}
-				onOpenedChange={setMenuOpened}
-				className={cn(
-					!menuOpened &&
-						!isFocused &&
-						"opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
-				)}
-				tabIndex={isFocused ? 0 : -1}
-			/>
+			<RowEnd
+				menu={
+					<RowMenu
+						item={item}
+						isFiltered={isFiltered}
+						actions={actions}
+						opened={menuOpened}
+						onOpenedChange={setMenuOpened}
+						tabIndex={isFocused ? 0 : -1}
+					/>
+				}
+			>
+				<WordCount files={flattenNodes([node])} fileCounts={fileCounts} />
+			</RowEnd>
 		</div>
 	);
 }
 
 function RowMenu({
 	item,
+	isFiltered,
 	actions,
 	opened,
 	onOpenedChange,
-	className,
 	tabIndex,
 }: {
 	item: ItemInstance<ManuscriptNode>;
+	isFiltered: boolean;
 	actions: RowActions;
 	opened: boolean;
 	onOpenedChange: (opened: boolean) => void;
-	className?: string;
 	tabIndex: number;
 }) {
 	const { t } = useTranslation();
@@ -226,7 +252,6 @@ function RowMenu({
 		>
 			<Menu.Trigger
 				tabIndex={tabIndex}
-				className={className}
 				aria-label={t("project.structure.actions", { title: node.title })}
 				render={<Button square size="sm" variant="ghost" />}
 			>
@@ -270,7 +295,7 @@ function RowMenu({
 					<Menu.Item
 						key={direction}
 						className={disabled}
-						disabled={!isPossible}
+						disabled={!isPossible || isFiltered}
 						onClick={() => actions.shift(node, direction)}
 					>
 						{t(`project.structure.${label}`)}

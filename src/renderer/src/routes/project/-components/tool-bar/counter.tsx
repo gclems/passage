@@ -1,6 +1,7 @@
 import type { TextCount } from "@shared/text-count";
 import { useTranslation } from "react-i18next";
 
+import type { FileCounts } from "@/routes/project/-hooks/count-files";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import { useCounts } from "@/routes/project/-hooks/use-counts";
 import { useSelectionCountStore } from "@/stores/selection-count";
@@ -9,12 +10,14 @@ import { useSelectionCountStore } from "@/stores/selection-count";
 function Counter({
 	books,
 	activeBook,
+	fileCounts,
 }: {
 	books: Book[];
 	activeBook: Book | null;
+	fileCounts: FileCounts;
 }) {
 	const { t } = useTranslation();
-	const { document, element, book } = useCounts(books, activeBook);
+	const { document, element, book } = useCounts(books, activeBook, fileCounts);
 	const selection = useSelectionCountStore((state) => state.selectionCount);
 
 	return (

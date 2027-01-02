@@ -28,7 +28,7 @@ function NewItem({
 
 	if (isOpened) {
 		return (
-			<div className="flex min-h-8 items-center px-1">
+			<div className="flex min-h-[28px] min-w-0 flex-1 items-center px-1">
 				<TitleInput
 					title=""
 					label={fieldLabel}
@@ -46,6 +46,7 @@ function NewItem({
 			ref={button}
 			size="sm"
 			variant="ghost"
+			className="gap-x-1.5"
 			onClick={() => setIsOpened(true)}
 		>
 			<HugeiconsIcon icon={Add01Icon} size={16} />

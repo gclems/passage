@@ -126,12 +126,22 @@ export const fr = {
 		},
 		categories: {
 			manuscript: "Manuscrit",
+			notes: "Notes",
 			unclassified: "Non classés ({{total}})",
 			trash: "Corbeille ({{total}})",
 		},
+		panel: {
+			filter: "Filtrer les titres",
+			noMatch: "Aucun titre ne correspond.",
+			words_one: "{{count, number}} mot",
+			words_other: "{{count, number}} mots",
+		},
 		books: {
-			title: "Tomes ({{total}})",
-			current: "Tome : {{title}}",
+			list: "Tomes du projet",
+			none: "Aucun tome",
+			position: "Tome {{position, number}} sur {{total, number}}",
+			chapters_one: "{{count, number}} chapitre",
+			chapters_other: "{{count, number}} chapitres",
 			new: "Nouveau tome",
 			field: "Titre du tome",
 			missing: "Dossier introuvable",
@@ -207,6 +217,7 @@ export const fr = {
 		},
 		notes: {
 			newNote: "Nouvelle note",
+			newNoteIn: "Nouvelle note dans « {{title}} »",
 			newCategory: "Nouvelle catégorie",
 			noteTitle: "Titre de la note",
 			categoryTitle: "Titre de la catégorie",

@@ -121,12 +121,22 @@ export const en = {
 		},
 		categories: {
 			manuscript: "Manuscript",
+			notes: "Notes",
 			unclassified: "Unsorted ({{total}})",
 			trash: "Trash ({{total}})",
 		},
+		panel: {
+			filter: "Filter titles",
+			noMatch: "No matching title.",
+			words_one: "{{count, number}} word",
+			words_other: "{{count, number}} words",
+		},
 		books: {
-			title: "Books ({{total}})",
-			current: "Book: {{title}}",
+			list: "Books in the project",
+			none: "No book",
+			position: "Book {{position, number}} of {{total, number}}",
+			chapters_one: "{{count, number}} chapter",
+			chapters_other: "{{count, number}} chapters",
 			new: "New book",
 			field: "Book title",
 			missing: "Folder not found",
@@ -202,6 +212,7 @@ export const en = {
 		},
 		notes: {
 			newNote: "New note",
+			newNoteIn: "New note in “{{title}}”",
 			newCategory: "New category",
 			noteTitle: "Note title",
 			categoryTitle: "Category title",

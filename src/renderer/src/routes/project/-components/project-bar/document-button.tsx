@@ -30,9 +30,11 @@ function DocumentButton({
 		<button
 			type="button"
 			className={cn(
-				"flex min-w-0 flex-1 items-center gap-x-1 text-left",
+				"flex min-w-0 flex-1 items-center gap-x-1 self-stretch px-2 text-left",
 				isActive && "font-semibold",
 			)}
+			data-path={path}
+			aria-current={isActive}
 			disabled={missing}
 			onClick={() => setActiveDocument(path)}
 			{...buttonProps}

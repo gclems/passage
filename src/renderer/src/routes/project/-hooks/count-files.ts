@@ -1,6 +1,13 @@
 import { markdownToDoc } from "@shared/markdown";
-import { countDoc, type TextCount } from "@shared/text-count";
+import {
+	addCounts,
+	countDoc,
+	EMPTY_COUNT,
+	type TextCount,
+} from "@shared/text-count";
+import type { Node } from "@tiptap/pm/model";
 
+import { countNode } from "@/routes/project/-components/editor/count-node";
 import { createLatestRun } from "@/routes/project/-hooks/latest-run";
 
 /** body : texte compté, pour reconnaître un compte périmé. */
@@ -8,7 +15,7 @@ type FileCount = { body: string; count: TextCount };
 
 export type FileCounts = ReadonlyMap<string, FileCount>;
 
-type CountedFile = { filePath: string; body: string | null };
+export type CountedFile = { filePath: string; body: string | null };
 
 /**
  * Crée une fonction qui compte des fichiers, par chemin, sans recompter ceux
@@ -40,4 +47,27 @@ export function createFileCounter(): (
 		known = new Map(counts);
 		return counts;
 	};
+}
+
+/**
+ * Total de plusieurs fichiers. Un document ouvert est compté tel qu'il est dans
+ * l'éditeur. null tant qu'un des fichiers n'est pas compté, ou est à recompter.
+ */
+export function totalCount(
+	files: CountedFile[],
+	counts: FileCounts,
+	documents: Record<string, { doc: Node }>,
+): TextCount | null {
+	let sum = EMPTY_COUNT;
+	for (const { filePath, body } of files) {
+		const open = documents[filePath];
+		if (open) {
+			sum = addCounts(sum, countNode(open.doc));
+		} else if (body !== null) {
+			const file = counts.get(filePath);
+			if (file?.body !== body) return null;
+			sum = addCounts(sum, file.count);
+		}
+	}
+	return sum;
 }
