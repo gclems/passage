@@ -17,6 +17,8 @@ import type {
 	ExportProgress,
 	ExportRequest,
 	ExportResult,
+	PreviewRequest,
+	PreviewResult,
 } from "../../preload/exporter";
 import { getLocale, i18n } from "../locale";
 import { projectReader } from "../project-fs";
@@ -24,6 +26,7 @@ import { ExportError, toExportError } from "./export-error";
 import type { Exporter } from "./exporter";
 import { createPandocExporter } from "./pandoc-exporter";
 import { findPandocRelease } from "./pandoc-release";
+import { previewBook } from "./preview";
 import { readExportBook } from "./read-book";
 import { writeTarget } from "./write-target";
 
@@ -161,6 +164,11 @@ export function setupExporter(): void {
 				if (running.get(sender.id) === controller) running.delete(sender.id);
 			}
 		},
+	);
+	ipcMain.handle(
+		"exporter:preview",
+		({ sender }, request: PreviewRequest): Promise<PreviewResult> =>
+			previewBook(projectReader(sender), request, getLocale()),
 	);
 	ipcMain.on("exporter:cancel", (event) =>
 		running.get(event.sender.id)?.abort(),

@@ -1,0 +1,108 @@
+/* scripts/build-reference-docx.mjs. */
+.preview-docx {
+	font-family: "Times New Roman", "Liberation Serif", Times, serif;
+	font-size: 12pt;
+	/* Interligne simple de cette police, et donc 1,5 fois plus pour le texte. */
+	--single: 1.149;
+	line-height: var(--single);
+
+	& .preview-page {
+		width: 210mm;
+		min-height: 297mm;
+		padding: 25mm;
+	}
+
+	& :is(p, .preview-scene-break) {
+		line-height: calc(1.5 * var(--single));
+	}
+
+	& p {
+		text-indent: 10mm;
+	}
+
+	& .preview-title {
+		margin: 240pt 0 24pt;
+		font-size: 28pt;
+	}
+
+	& .preview-author {
+		margin-bottom: 6pt;
+		font-size: 16pt;
+		line-height: var(--single);
+		text-align: center;
+		text-indent: 0;
+	}
+
+	& :is(h1, h2):not(.preview-title) {
+		margin: 60pt 0 30pt;
+		font-size: 20pt;
+	}
+
+	& h2:not(.preview-title) {
+		font-size: 16pt;
+	}
+
+	& :is(h3, h4, h5, h6) {
+		margin: 24pt 0 12pt;
+	}
+
+	& h3 {
+		font-size: 14pt;
+	}
+
+	& h4 {
+		font-size: 13pt;
+	}
+
+	& sup {
+		font-size: 0.65em;
+	}
+
+	& blockquote {
+		& p {
+			margin: 6pt 10mm 6pt 20mm;
+			text-indent: 0;
+		}
+	}
+
+	& .preview-scene-break {
+		margin: 12pt 0;
+
+		& p {
+			text-align: center;
+			text-indent: 0;
+		}
+	}
+
+	& .preview-notes {
+		padding-top: 12pt;
+		font-size: 10pt;
+
+		&::before {
+			display: block;
+			width: 50mm;
+			margin-bottom: 4pt;
+			border-top: 0.5pt solid;
+			content: "";
+		}
+
+		/* Le numéro est dans la première ligne de la note. */
+		& .preview-note {
+			display: block;
+			padding-bottom: 2pt;
+		}
+
+		& sup {
+			margin-right: 0.3em;
+		}
+
+		& :is(div, p) {
+			display: inline;
+		}
+
+		& p {
+			line-height: var(--single);
+			text-indent: 0;
+		}
+	}
+}

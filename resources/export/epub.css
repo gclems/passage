@@ -1,5 +1,6 @@
 /* Mise en forme des EPUB, ajoutée à la feuille de style par défaut de Pandoc.
-   Sobre : la police, la taille et les couleurs restent au choix du lecteur. */
+   Sobre : la police, la taille et les couleurs restent au choix du lecteur.
+   Recopiée dans l'aperçu (preview-epub.css) : l'y reporter aussi. */
 body {
 	line-height: 1.4;
 }

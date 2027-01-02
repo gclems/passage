@@ -5,6 +5,12 @@ import {
 	NOTE_DEFINITION,
 } from "@shared/markdown/pandoc-syntax";
 import type { PmNode } from "@shared/markdown/prosemirror";
+import type {
+	Block,
+	Inline,
+	MetaValue,
+	PandocDocument,
+} from "@shared/pandoc-document";
 
 import type { ExportFormat } from "../../preload/exporter";
 import type { ExportBook, ExportNode } from "./read-book";
@@ -18,32 +24,6 @@ const API_VERSION = [1, 24];
 
 /** Pandoc et Word connaissent neuf niveaux de titre, HTML et l'EPUB six. */
 const MAX_LEVEL = 6;
-
-type Attributes = [id: string, classes: string[], values: [string, string][]];
-
-type Inline =
-	| { t: "Str"; c: string }
-	| { t: "Space" | "LineBreak" }
-	| { t: "Emph" | "Strong" | "SmallCaps"; c: Inline[] }
-	| { t: "Note"; c: Block[] };
-
-type Block =
-	| { t: "Para"; c: Inline[] }
-	| { t: "Header"; c: [number, Attributes, Inline[]] }
-	| { t: "BlockQuote"; c: Block[] }
-	| { t: "HorizontalRule" }
-	| { t: "Div"; c: [Attributes, Block[]] };
-
-type MetaValue =
-	| { t: "MetaInlines"; c: Inline[] }
-	| { t: "MetaString"; c: string }
-	| { t: "MetaList"; c: MetaValue[] };
-
-export type PandocDocument = {
-	"pandoc-api-version": number[];
-	meta: Record<string, MetaValue>;
-	blocks: Block[];
-};
 
 /** Style de paragraphe du séparateur dans resources/export/reference.docx. */
 const SCENE_BREAK_STYLE = "Scene Break";

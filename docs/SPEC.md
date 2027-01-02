@@ -299,6 +299,13 @@ Le tome affiché s'exporte en DOCX ou en EPUB, depuis Fichier > Exporter ou le m
 - Ordinateurs pris en charge : Windows x64, macOS x64 et arm64, Linux x64 et arm64.
 - Il est lancé sans shell et avec `--sandbox`. Il ne reçoit ni le chemin du projet ni celui du fichier exporté, que l'application écrit elle-même, d'un coup.
 
+**Aperçu** (Fichier > Prévisualiser, ou le menu de l'éditeur) : le tome affiché, ou un autre, tel que l'export le donnerait, en lecture seule et sur toute la fenêtre.
+
+- Il dessine le document même que l'export donne à Pandoc (`bookToPandoc`), pour Word ou pour l'EPUB : contenu, niveaux de titre, séparateurs et notes ne peuvent pas différer. Ni Pandoc, ni téléchargement, ni fichier écrit dans ce but.
+- Comme pour l'export, les textes modifiés sont enregistrés d'abord, et un conflit ou un échec dans le tome empêche l'aperçu. Les documents absents, eux, sont seulement listés.
+- La mise en forme recopie en CSS celle de l'export (`-components/preview/`) : la changer d'un côté oblige à la reporter de l'autre.
+- La pagination n'est pas simulée. Une feuille commence où l'export change de page de lui-même, et peut être plus haute qu'une page ; les notes sont à sa fin. Les numéros de page ne sont pas montrés. Ceux des notes d'un EPUB le sont devant leur texte, alors que le fichier laisse la liseuse les présenter.
+
 ### 6.7 Recherche
 
 Dans tout le projet (Ctrl+Maj+F, ⌘⇧F sous macOS) ou dans le document affiché (Ctrl+F, ⌘F), dans la barre de droite à la place du compteur.

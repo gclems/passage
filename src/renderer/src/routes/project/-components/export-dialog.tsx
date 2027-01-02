@@ -23,15 +23,23 @@ type Step =
 	| { status: "running"; progress: Progress | null }
 	| Exclude<ExportOutcome, { status: "conflict" | "cancelled" }>;
 
-/** Export du tome affiché, demandé depuis l'éditeur ou le menu natif. */
-function ExportDialog({ activeBook }: { activeBook: Book | null }) {
+/** Export du tome affiché ou prévisualisé. */
+function ExportDialog({
+	books,
+	activeBook,
+}: {
+	books: Book[];
+	activeBook: Book | null;
+}) {
 	const { t } = useTranslation();
 	const opened = useExportDialogStore((state) => state.opened);
 	const setOpened = useExportDialogStore((state) => state.setOpened);
+	const target = useExportDialogStore((state) => state.target);
+	const book = books.find(({ name }) => name === target?.book) ?? activeBook;
 
 	useEffect(() => {
 		const { open, setOpened } = useExportDialogStore.getState();
-		const unsubscribe = window.api.onExportOpen(open);
+		const unsubscribe = window.api.onExportOpen(() => open());
 		return () => {
 			unsubscribe();
 			setOpened(false);
@@ -42,10 +50,11 @@ function ExportDialog({ activeBook }: { activeBook: Book | null }) {
 		// Un clic à côté n'arrête pas un téléchargement.
 		<Dialog open={opened} onOpenChange={setOpened} disablePointerDismissal>
 			<Dialog.Popup size="lg">
-				{activeBook ? (
+				{book ? (
 					<ExportSteps
-						key={activeBook.name}
-						book={activeBook}
+						key={book.name}
+						book={book}
+						initialFormat={target?.format ?? "docx"}
 						onClose={() => setOpened(false)}
 					/>
 				) : (
@@ -67,10 +76,18 @@ function ExportDialog({ activeBook }: { activeBook: Book | null }) {
 }
 
 /** Contenu de la fenêtre. La fermer arrête l'export en cours. */
-function ExportSteps({ book, onClose }: { book: Book; onClose: () => void }) {
+function ExportSteps({
+	book,
+	initialFormat,
+	onClose,
+}: {
+	book: Book;
+	initialFormat: ExportFormat;
+	onClose: () => void;
+}) {
 	const { t } = useTranslation();
 	const { add } = Toast.useToastManager();
-	const [format, setFormat] = useState<ExportFormat>("docx");
+	const [format, setFormat] = useState<ExportFormat>(initialFormat);
 	const [step, setStep] = useState<Step>({ status: "options" });
 	/** Ce que l'auteur a accepté, gardé d'un essai à l'autre. */
 	const [acceptedMissing, setAcceptedMissing] = useState<string[]>([]);

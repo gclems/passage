@@ -2,7 +2,13 @@ import { ElectronAPI } from "@electron-toolkit/preload";
 import type { BookTarget } from "@shared/books";
 import type { Locale } from "@shared/i18n";
 
-import type { ExportProgress, ExportRequest, ExportResult } from "./exporter";
+import type {
+	ExportProgress,
+	ExportRequest,
+	ExportResult,
+	PreviewRequest,
+	PreviewResult,
+} from "./exporter";
 import type {
 	NewProjectCheck,
 	NewProjectInput,
@@ -102,6 +108,11 @@ type Api = {
 		 * la fois par fenêtre.
 		 */
 		export: (request: ExportRequest) => Promise<ExportResult>;
+		/**
+		 * Le tome tel qu'il est sur le disque, comme l'export le donnerait à Pandoc.
+		 * N'écrit et ne télécharge rien. Ne rejette pas : un échec est un résultat.
+		 */
+		preview: (request: PreviewRequest) => Promise<PreviewResult>;
 		/** Arrête l'export ou le téléchargement en cours. */
 		cancel: () => void;
 		/** Montre le dernier fichier exporté dans le gestionnaire de fichiers. */
@@ -142,6 +153,8 @@ type Api = {
 	};
 	/** Appelé quand l'export est demandé depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onExportOpen: (callback: () => void) => () => void;
+	/** Appelé quand l'aperçu est demandé depuis le menu natif. Renvoie la fonction de désabonnement. */
+	onPreviewOpen: (callback: () => void) => () => void;
 	/** Signale au main si la fenêtre a des modifications non enregistrées : il retient alors sa fermeture. */
 	notifyUnsaved: (hasUnsaved: boolean) => void;
 	/** Demande quoi faire des modifications non enregistrées. */

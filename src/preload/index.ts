@@ -3,7 +3,13 @@ import type { BookTarget } from "@shared/books";
 import type { Locale } from "@shared/i18n";
 import { contextBridge, ipcRenderer } from "electron";
 
-import type { ExportProgress, ExportRequest, ExportResult } from "./exporter";
+import type {
+	ExportProgress,
+	ExportRequest,
+	ExportResult,
+	PreviewRequest,
+	PreviewResult,
+} from "./exporter";
 import type {
 	NewProjectCheck,
 	NewProjectInput,
@@ -95,6 +101,8 @@ const api = {
 	exporter: {
 		export: (request: ExportRequest): Promise<ExportResult> =>
 			ipcRenderer.invoke("exporter:export", request),
+		preview: (request: PreviewRequest): Promise<PreviewResult> =>
+			ipcRenderer.invoke("exporter:preview", request),
 		cancel: (): void => ipcRenderer.send("exporter:cancel"),
 		showInFolder: (): void => ipcRenderer.send("exporter:showInFolder"),
 		onProgress: (
@@ -149,6 +157,11 @@ const api = {
 		const listener = (): void => callback();
 		ipcRenderer.on("export:open", listener);
 		return () => ipcRenderer.removeListener("export:open", listener);
+	},
+	onPreviewOpen: (callback: () => void): (() => void) => {
+		const listener = (): void => callback();
+		ipcRenderer.on("preview:open", listener);
+		return () => ipcRenderer.removeListener("preview:open", listener);
 	},
 	notifyUnsaved: (hasUnsaved: boolean): void =>
 		ipcRenderer.send("unsaved:changed", hasUnsaved),

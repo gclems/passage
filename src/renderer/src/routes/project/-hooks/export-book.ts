@@ -13,20 +13,32 @@ export type ExportOutcome =
 	| { status: "saveFailed"; files: string[] };
 
 /**
- * Enregistre les textes modifiés, puis exporte un tome. Le main lit le disque :
- * si un texte du tome n'y est pas à jour, rien n'est exporté. signal : arrêt
- * demandé. Une fois l'export lancé, c'est exporter.cancel qui l'arrête.
+ * Enregistre les textes modifiés, avant que le main ne lise un tome sur le
+ * disque. Renvoie ce qui empêche un texte du tome d'y être à jour, ou null.
+ */
+export async function saveBook(
+	book: string,
+): Promise<Extract<
+	ExportOutcome,
+	{ status: "conflict" | "saveFailed" }
+> | null> {
+	const { failed, conflicts } = await saveDocuments();
+	const isInBook = (path: string) => path.startsWith(`${bookPath(book)}/`);
+	if (conflicts.some(isInBook)) return { status: "conflict" };
+	const files = failed.filter(isInBook);
+	return files.length > 0 ? { status: "saveFailed", files } : null;
+}
+
+/**
+ * Enregistre les textes modifiés, puis exporte un tome, ou rien si l'un des
+ * siens n'est pas à jour. signal : arrêt demandé. Une fois l'export lancé, c'est
+ * exporter.cancel qui l'arrête.
  */
 export async function exportBook(
 	request: ExportRequest,
 	signal: AbortSignal,
 ): Promise<ExportOutcome> {
-	const { failed, conflicts } = await saveDocuments();
+	const problem = await saveBook(request.book);
 	if (signal.aborted) return { status: "cancelled" };
-	const isInBook = (path: string) =>
-		path.startsWith(`${bookPath(request.book)}/`);
-	if (conflicts.some(isInBook)) return { status: "conflict" };
-	const files = failed.filter(isInBook);
-	if (files.length > 0) return { status: "saveFailed", files };
-	return window.api.exporter.export(request);
+	return problem ?? window.api.exporter.export(request);
 }

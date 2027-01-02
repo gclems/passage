@@ -1,0 +1,52 @@
+/* Mise en forme de l'aperçu. Les valeurs recopient celles de l'export : les
+   reporter ici quand elles changent là-bas. */
+
+.preview {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	width: fit-content;
+	margin: 0 auto;
+	padding: 24px;
+	text-align: left;
+
+	& .preview-page {
+		display: flex;
+		flex-direction: column;
+		background: white;
+		color: black;
+		overflow-wrap: break-word;
+		box-shadow: 0 1px 6px rgb(0 0 0 / 20%);
+	}
+
+	/* Garde dans la feuille les marges du premier et du dernier élément. */
+	& .preview-text {
+		display: flow-root;
+	}
+
+	& strong {
+		font-weight: bold;
+	}
+
+	& .preview-small-caps {
+		font-variant-caps: small-caps;
+	}
+
+	& :is(h1, h2, h3, h4, h5, h6) {
+		font-weight: bold;
+		text-align: center;
+		/* Le focus vient du sommaire : le titre est déjà en haut de la vue. */
+		outline: none;
+	}
+
+	/* En bas de la feuille, même si le texte ne la remplit pas. */
+	& .preview-notes {
+		margin-top: auto;
+	}
+
+	& .preview-note {
+		display: flex;
+		gap: 0.3em;
+		align-items: baseline;
+	}
+}
