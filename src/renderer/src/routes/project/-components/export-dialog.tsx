@@ -10,6 +10,7 @@ import {
 } from "@/routes/project/-hooks/export-book";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import { useExportDialogStore } from "@/stores/export-dialog";
+import { usePreviewStore } from "@/stores/preview";
 
 const FORMATS: ExportFormat[] = ["docx", "epub"];
 
@@ -39,7 +40,10 @@ function ExportDialog({
 
 	useEffect(() => {
 		const { open, setOpened } = useExportDialogStore.getState();
-		const unsubscribe = window.api.onExportOpen(() => open());
+		const unsubscribe = window.api.onExportOpen(() =>
+			// Depuis l'aperçu, ce qu'il montre, comme son propre bouton.
+			open(usePreviewStore.getState().target ?? undefined),
+		);
 		return () => {
 			unsubscribe();
 			setOpened(false);

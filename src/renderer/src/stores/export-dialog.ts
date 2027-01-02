@@ -18,4 +18,5 @@ const useExportDialogStore = create<ExportDialogState>()((set) => ({
 	open: (target) => set({ opened: true, target: target ?? null }),
 }));
 
+export type { ExportTarget };
 export { useExportDialogStore };

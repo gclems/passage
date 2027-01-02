@@ -51,6 +51,14 @@ it("liste les documents absents sans s'arrêter, même s'ils le sont tous", asyn
 	});
 });
 
+it("refuse un format inconnu", async () => {
+	const format = "pdf" as "epub";
+	expect(await previewBook(reader, { book: "b", format }, "fr")).toEqual({
+		status: "error",
+		code: "unknown",
+	});
+});
+
 it("donne le code d'un tome vide, illisible ou inconnu", async () => {
 	const preview = (book: string) =>
 		previewBook(reader, { book, format: "epub" }, "fr");

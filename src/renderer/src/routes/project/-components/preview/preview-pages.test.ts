@@ -56,12 +56,25 @@ describe("pages", () => {
 	});
 
 	it("donne une page à chaque titre, et une au titre du tome, pour l'EPUB", () => {
-		expect(outline(blocks, "epub")).toEqual(["", "P", "H", "HP", "HP"]);
+		expect(outline(blocks, "epub")).toEqual(["", "HP", "H", "HP", "HP"]);
+	});
+
+	it("commence le texte d'un EPUB par le titre du tome, à défaut d'un autre", () => {
+		const added = { id: "book", level: 1, title: "Le Tome" };
+		const titles = (blocks: Block[], format: ExportFormat) =>
+			paginate(toDocument(blocks), format).headings;
+		expect(titles([para(str("a"))], "epub")).toEqual([added]);
+		expect(titles([header(2, "Chapitre")], "epub")).toMatchObject([
+			added,
+			{ level: 2 },
+		]);
+		expect(titles([header(1, "Un")], "epub")).toMatchObject([{ title: "Un" }]);
+		expect(titles([para(str("a"))], "docx")).toEqual([]);
 	});
 
 	it("garde la page de titre d'un tome sans texte", () => {
 		expect(outline([], "docx")).toEqual([""]);
-		expect(outline([], "epub")).toEqual([""]);
+		expect(outline([], "epub")).toEqual(["", "H"]);
 	});
 
 	it("numérote les notes à la suite pour Word, par page pour l'EPUB", () => {

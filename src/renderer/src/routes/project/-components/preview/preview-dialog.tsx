@@ -26,15 +26,17 @@ import {
 	previewBook,
 } from "@/routes/project/-hooks/preview-book";
 import type { Book } from "@/routes/project/-hooks/use-books";
-import { useExportDialogStore } from "@/stores/export-dialog";
+import {
+	type ExportTarget,
+	useExportDialogStore,
+} from "@/stores/export-dialog";
 import { usePreviewStore } from "@/stores/preview";
+import { useVersionsDialogStore } from "@/stores/versions-dialog";
 
 const FORMATS: ExportFormat[] = ["docx", "epub"];
 
 /** Ce que montre l'aperçu : un conflit le ferme. */
 type Shown = Exclude<PreviewOutcome, { status: "conflict" }>;
-
-type Target = { book: string; format: ExportFormat };
 
 /** Aperçu d'un tome tel qu'il serait exporté, sur toute la fenêtre. */
 function PreviewDialog({
@@ -48,7 +50,9 @@ function PreviewDialog({
 	const opened = usePreviewStore((state) => state.opened);
 	const setOpened = usePreviewStore((state) => state.setOpened);
 	/** Ce qu'il faut exporter une fois l'aperçu fermé. */
-	const exported = useRef<Target>(null);
+	const exported = useRef<ExportTarget>(null);
+	/** true si une question sur un conflit prend la place de l'aperçu. */
+	const isConflict = useRef(false);
 
 	useEffect(() => {
 		const { open, setOpened } = usePreviewStore.getState();
@@ -61,6 +65,11 @@ function PreviewDialog({
 			setOpened(false);
 		};
 	}, []);
+
+	// À l'ouverture : finalFocus n'est lu qu'une fois la fermeture terminée.
+	useEffect(() => {
+		if (opened) isConflict.current = false;
+	}, [opened]);
 
 	return (
 		<Dialog
@@ -79,15 +88,20 @@ function PreviewDialog({
 					// L'en-tête a son propre bouton, avec un libellé.
 					"**:data-[sub-slot=dialog-top-close-button]:hidden",
 				)}
-				finalFocus={() =>
-					document.querySelector<HTMLElement>(".tiptap") ?? true
-				}
+				finalFocus={() => {
+					// La question a déjà le focus : il ne doit pas passer derrière elle.
+					if (isConflict.current) return false;
+					return document.querySelector<HTMLElement>(".tiptap") ?? true;
+				}}
 			>
 				{activeBook ? (
 					<PreviewContent
 						books={books}
 						initialBook={activeBook}
-						onClose={() => setOpened(false)}
+						onConflict={() => {
+							isConflict.current = true;
+							setOpened(false);
+						}}
 						onExport={(target) => {
 							exported.current = target;
 							setOpened(false);
@@ -110,19 +124,19 @@ function PreviewDialog({
 function PreviewContent({
 	books,
 	initialBook,
-	onClose,
+	onConflict,
 	onExport,
 }: {
 	books: Book[];
 	initialBook: Book;
-	onClose: () => void;
-	onExport: (target: Target) => void;
+	onConflict: () => void;
+	onExport: (target: ExportTarget) => void;
 }) {
 	const { t } = useTranslation();
 	const { add } = Toast.useToastManager();
 	const bookFieldId = useId();
 	const scroller = useRef<HTMLElement>(null);
-	const [target, setTarget] = useState<Target>({
+	const [target, setTarget] = useState<ExportTarget>({
 		book: initialBook.name,
 		format: "docx",
 	});
@@ -135,7 +149,7 @@ function PreviewContent({
 		if (outcome.status === "conflict") {
 			// ConflictDialog pose la question, par-dessus l'éditeur.
 			add({ type: "warning", title: t("project.preview.conflict") });
-			onClose();
+			onConflict();
 		} else {
 			setOutcome(outcome);
 		}
@@ -149,6 +163,23 @@ function PreviewContent({
 		});
 		return () => controller.abort();
 	}, [target]);
+
+	const setPreviewed = usePreviewStore((state) => state.setTarget);
+	useEffect(() => {
+		setPreviewed(target);
+		return () => setPreviewed(null);
+	}, [target, setPreviewed]);
+
+	// La fenêtre des versions, ouverte par-dessus, a pu en restaurer une.
+	useEffect(
+		() =>
+			useVersionsDialogStore.subscribe(({ view }, previous) => {
+				if (previous.view !== null && view === null) {
+					setTarget((target) => ({ ...target }));
+				}
+			}),
+		[],
+	);
 
 	const document = outcome?.status === "done" ? outcome.document : null;
 	const preview = useMemo(

@@ -1,4 +1,5 @@
 import type { PreviewRequest, PreviewResult } from "../../preload/exporter";
+import { checkFormat } from "./check-format";
 import { toExportError } from "./export-error";
 import { bookToPandoc } from "./pandoc-ast";
 import { type ProjectReader, readExportBook } from "./read-book";
@@ -13,6 +14,7 @@ export async function previewBook(
 	fallbackLanguage: string,
 ): Promise<PreviewResult> {
 	try {
+		checkFormat(format);
 		const { book, missing } = await readExportBook(reader, name);
 		const { document } = bookToPandoc(
 			book,

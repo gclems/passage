@@ -28,10 +28,19 @@ type Preview = {
 /** Titres qui commencent une page dans Word (scripts/build-reference-docx.mjs). */
 const DOCX_PAGE_LEVEL = 2;
 
+/** Identifiant du titre ajouté en tête du texte. Ceux du document : section-1… */
+const ADDED_TITLE_ID = "book";
+
+function isTopHeading(block: Block | undefined): boolean {
+	return block?.t === "Header" && block.c[0] === 1;
+}
+
 /**
  * Répartit le document donné à Pandoc en pages, comme le fichier exporté : Word
  * en change aux titres de niveau 1 et 2, et y met les notes à la suite ; un EPUB
- * a une page de titre, puis une page par titre, avec ses propres notes.
+ * a une page de titre, puis une page par titre, avec ses propres notes. Le texte
+ * d'un EPUB commence toujours par un titre de niveau 1 : s'il n'en a pas, Pandoc
+ * y met celui du tome, jusque dans la table des matières.
  */
 function paginate(document: PandocDocument, format: ExportFormat): Preview {
 	const pages: Page[] = [{ blocks: [], notes: [] }];
@@ -61,11 +70,18 @@ function paginate(document: PandocDocument, format: ExportFormat): Preview {
 		}
 	};
 
-	for (const block of document.blocks) {
+	const { title, author, lang } = document.meta;
+	const blocks = [...document.blocks];
+	if (format === "epub" && !isTopHeading(blocks[0])) {
+		const inlines = title?.t === "MetaInlines" ? title.c : [];
+		blocks.unshift({ t: "Header", c: [1, [ADDED_TITLE_ID, [], []], inlines] });
+	}
+
+	for (const block of blocks) {
 		const isPageStart =
 			block.t === "Header" &&
 			(format === "epub" || block.c[0] <= DOCX_PAGE_LEVEL);
-		if (isPageStart || (format === "epub" && pages.length === 1)) {
+		if (isPageStart) {
 			pages.push({ blocks: [], notes: [] });
 			if (format === "epub") lastNumber = 0;
 		}
@@ -78,7 +94,6 @@ function paginate(document: PandocDocument, format: ExportFormat): Preview {
 		visit(block, page);
 	}
 
-	const { title, author, lang } = document.meta;
 	return {
 		title: metaText(title),
 		authors: author?.t === "MetaList" ? author.c.map(metaText) : [],
