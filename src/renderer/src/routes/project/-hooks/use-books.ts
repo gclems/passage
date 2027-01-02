@@ -15,11 +15,11 @@ import {
 } from "@shared/manuscript";
 import { documentTitle, parseMarkdown } from "@shared/markdown";
 import { bookPath } from "@shared/project";
+import type { ProjectConfig } from "@shared/project-config";
 import { projectFsErrorCode } from "@shared/project-fs-error";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
 import { readManuscriptFile } from "@/routes/project/-hooks/manuscript-files";
-import { useProject } from "@/routes/project/-hooks/use-project";
 import { useActiveBookStore } from "@/stores/active-book";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
@@ -236,9 +236,9 @@ async function readBook(
  * main en renvoie un à chaque changement sur le disque, contenu des fichiers
  * compris.
  */
-export function useBooks(): Book[] {
+export function useBooks(project: ProjectConfig | null): Book[] {
 	const tree = useProjectTreeStore((state) => state.tree);
-	const names = useProject()?.books;
+	const names = project?.books;
 	// useProject renvoie une nouvelle liste à chaque relecture : on compare le
 	// contenu pour ne pas relire les tomes deux fois par arbre.
 	const namesKey = names ? JSON.stringify(names) : null;

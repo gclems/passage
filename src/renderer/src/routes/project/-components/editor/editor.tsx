@@ -23,10 +23,13 @@ import { Button, cn, Menu, ScrollArea, Tooltip } from "shanty-ui";
 import { useShortcut, useShortcutLabel } from "@/hooks/use-shortcut";
 import { Breadcrumbs } from "@/routes/project/-components/editor/breadcrumbs";
 import { FocusModeBar } from "@/routes/project/-components/editor/focus-mode-bar";
+import { listCrumbs } from "@/routes/project/-components/editor/list-crumbs";
 import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
+import type { Book } from "@/routes/project/-hooks/use-books";
 import { useCaretScroll } from "@/routes/project/-hooks/use-caret-scroll";
 import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
 import { FOCUS_MODE_SHORTCUT } from "@/routes/project/-hooks/use-focus-mode";
+import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
 import { useSearchInEditor } from "@/routes/project/-hooks/use-search-in-editor";
 import { SEARCH_SHORTCUT } from "@/routes/project/-hooks/use-workspace-shortcuts";
@@ -38,7 +41,15 @@ import { useTextSettingsStore } from "@/stores/text-settings";
 import { useTypewriterStore } from "@/stores/typewriter";
 import { useVersionsDialogStore } from "@/stores/versions-dialog";
 
-function Editor() {
+function Editor({
+	projectTitle,
+	books,
+	noteCategories,
+}: {
+	projectTitle: string;
+	books: Book[];
+	noteCategories: NoteCategory[];
+}) {
 	const { t } = useTranslation();
 
 	const activeDocument = useActiveDocument();
@@ -229,7 +240,13 @@ function Editor() {
 						<>
 							{/* Garde sa place : le texte ne bouge pas dans la page. */}
 							<div className={cn(isFocusMode && "invisible")}>
-								<Breadcrumbs />
+								<Breadcrumbs
+									crumbs={listCrumbs(activeDocument, {
+										title: projectTitle,
+										books,
+										noteCategories,
+									})}
+								/>
 							</div>
 							<EditorContent
 								editor={editor}

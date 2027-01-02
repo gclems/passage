@@ -11,10 +11,19 @@ export function isProjectFile(path: string): boolean {
 	return path.toLowerCase().endsWith(`.${PROJECT_EXTENSION}`);
 }
 
+function splitPath(path: string): string[] {
+	// Hors de Windows, « \ » est un caractère comme un autre.
+	return path.split(path.startsWith("/") ? "/" : /[\\/]/);
+}
+
 /** Nom du fichier d'entrée dans son dossier, racine du projet. */
 export function projectFileName(path: string): string {
-	// Hors de Windows, « \ » est un caractère comme un autre.
-	return path.split(path.startsWith("/") ? "/" : /[\\/]/).at(-1) ?? path;
+	return splitPath(path).at(-1) ?? path;
+}
+
+/** Nom du dossier d'un projet, son titre quand il n'en a pas. */
+export function projectFolderName(path: string): string {
+	return splitPath(path).at(-2) ?? "";
 }
 
 /** Dossier des tomes, relatif à la racine du projet. */
