@@ -9,6 +9,7 @@ import { UnclassifiedPanel } from "@/routes/project/-components/project-bar/uncl
 import { Sidebar } from "@/routes/project/-components/sidebar";
 import { type Book, flattenNodes } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
+import { useFocusModeStore } from "@/stores/focus-mode";
 import { useLayoutStore } from "@/stores/layout";
 
 function ProjectBar({
@@ -22,10 +23,11 @@ function ProjectBar({
 }) {
 	const { t } = useTranslation();
 	const opened = useLayoutStore((state) => state.projectBarOpened);
+	const isFocusMode = useFocusModeStore((state) => state.enabled);
 	const toggle = useLayoutStore((state) => state.toggleProjectBar);
 
 	return (
-		<Sidebar side="left" opened={opened} toggle={toggle}>
+		<Sidebar side="left" opened={opened} toggle={toggle} hidden={isFocusMode}>
 			<div className="space-y-4">
 				<BooksSection books={books} activeBook={activeBook} />
 				<Category title={t("project.categories.manuscript")}>

@@ -1,8 +1,10 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, useEffect, useRef } from "react";
 
 import {
+	AlignVerticalCenterIcon,
 	BookmarkAdd01Icon,
 	CancelCircleHalfDotIcon,
+	CenterFocusIcon,
 	FloppyDiskIcon,
 	LeftToRightBlockQuoteIcon,
 	MenuSquareIcon,
@@ -20,15 +22,20 @@ import { Button, cn, Menu, ScrollArea, Tooltip } from "shanty-ui";
 
 import { useShortcut, useShortcutLabel } from "@/hooks/use-shortcut";
 import { Breadcrumbs } from "@/routes/project/-components/editor/breadcrumbs";
+import { FocusModeBar } from "@/routes/project/-components/editor/focus-mode-bar";
 import { useActiveDocument } from "@/routes/project/-hooks/use-active-document";
+import { useCaretScroll } from "@/routes/project/-hooks/use-caret-scroll";
 import { useDocumentEditor } from "@/routes/project/-hooks/use-document-editor";
+import { FOCUS_MODE_SHORTCUT } from "@/routes/project/-hooks/use-focus-mode";
 import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
 import { useSearchInEditor } from "@/routes/project/-hooks/use-search-in-editor";
 import { SEARCH_SHORTCUT } from "@/routes/project/-hooks/use-workspace-shortcuts";
 import { useExportDialogStore } from "@/stores/export-dialog";
+import { useFocusModeStore } from "@/stores/focus-mode";
 import { useHasUnsaved } from "@/stores/open-documents";
 import { useSearchStore } from "@/stores/search";
 import { useTextSettingsStore } from "@/stores/text-settings";
+import { useTypewriterStore } from "@/stores/typewriter";
 import { useVersionsDialogStore } from "@/stores/versions-dialog";
 
 function Editor() {
@@ -36,7 +43,11 @@ function Editor() {
 
 	const activeDocument = useActiveDocument();
 	const { editor, canReset, reset } = useDocumentEditor(activeDocument);
+	useCaretScroll(editor, activeDocument?.path);
 	useSearchInEditor(editor, activeDocument?.path);
+	const isFocusMode = useFocusModeStore((state) => state.enabled);
+	const isTypewriter = useTypewriterStore((state) => state.enabled);
+	const focusModeShortcut = useShortcutLabel(FOCUS_MODE_SHORTCUT);
 	const searchShortcut = useShortcutLabel(SEARCH_SHORTCUT);
 
 	const language = useTextSettingsStore((state) => state.language);
@@ -56,22 +67,32 @@ function Editor() {
 
 	useShortcut({ code: "KeyS", mod: true }, save);
 
+	// Le bouton qui avait le focus est masqué, à l'entrée comme à la sortie.
+	const wasFocusMode = useRef(isFocusMode);
+	useEffect(() => {
+		if (wasFocusMode.current === isFocusMode) return;
+		wasFocusMode.current = isFocusMode;
+		if (editor.isDestroyed || useSearchStore.getState().opened) return;
+		editor.view.focus();
+	}, [editor, isFocusMode]);
+
 	return (
 		<div
 			className={cn(
-				"gap-y-6 pt-6",
+				!isFocusMode && "gap-y-6 pt-6",
 				"h-screen w-full overflow-hidden",
 				"flex flex-col",
 				"items-center",
 				"min-w-200",
 			)}
 		>
+			{isFocusMode && <FocusModeBar />}
 			<div
 				className={cn(
 					"w-full shrink-0 px-12",
 					// Aligné sur le cadre de la page, plus bas.
 					"max-w-[845px]",
-					"flex items-center justify-between gap-x-2",
+					isFocusMode ? "hidden" : "flex items-center justify-between gap-x-2",
 				)}
 			>
 				<ToolsGroup>
@@ -162,6 +183,26 @@ function Editor() {
 						onClick={() => useSearchStore.getState().open("project")}
 					/>
 				</ToolsGroup>
+				<ToolsGroup>
+					<ToolButton
+						icon={AlignVerticalCenterIcon}
+						tooltip={t("project.editor.typewriter")}
+						onClick={() => {
+							window.api.setTypewriter(!isTypewriter);
+							if (activeDocument) editor.view.focus();
+						}}
+						isActive={isTypewriter}
+					/>
+					<ToolButton
+						icon={CenterFocusIcon}
+						tooltip={t("project.editor.focusMode", {
+							shortcut: focusModeShortcut,
+						})}
+						onClick={() => useFocusModeStore.getState().setEnabled(true)}
+						isDisabled={!activeDocument}
+						isActive={isFocusMode}
+					/>
+				</ToolsGroup>
 			</div>
 			<ScrollArea
 				vertical
@@ -179,14 +220,17 @@ function Editor() {
 						"flex flex-1 flex-col",
 						// 600 px de texte, soit environ 80 caractères par ligne.
 						"mx-auto w-full max-w-[760px]",
-						"shadow-md",
-						"mb-6 p-12 pt-8",
-						"border border-border",
+						"mt-[var(--typewriter-space,0px)] mb-6 p-12 pt-8",
+						"border",
+						isFocusMode ? "border-transparent" : "border-border shadow-md",
 					)}
 				>
 					{activeDocument && (
 						<>
-							<Breadcrumbs />
+							{/* Garde sa place : le texte ne bouge pas dans la page. */}
+							<div className={cn(isFocusMode && "invisible")}>
+								<Breadcrumbs />
+							</div>
 							<EditorContent
 								editor={editor}
 								// Hérité par le texte : césure, lecteurs d'écran.

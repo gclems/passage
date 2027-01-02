@@ -6,6 +6,7 @@ import { app, BrowserWindow, ipcMain, shell } from "electron";
 import icon from "../../resources/icon.png?asset";
 import { setupContextMenu } from "./context-menu";
 import { setupExporter } from "./export";
+import { setupFocusMode } from "./focus-mode";
 import { setupLocale } from "./locale";
 import { setupMenu } from "./menu";
 import { setupProjectOpening, startProjectOpening } from "./open-project";
@@ -13,6 +14,7 @@ import { setupProjectIpc } from "./project";
 import { setupProjectFsIpc } from "./project-fs";
 import { setupRecentProjectsIpc } from "./recent-projects";
 import { setupSpellChecker } from "./spell-checker";
+import { setupTypewriter } from "./typewriter";
 import { setupTypography } from "./typography";
 import { setupUnsavedChanges } from "./unsaved-changes";
 import { setupUpdater } from "./updater";
@@ -78,7 +80,9 @@ app.whenReady().then(async () => {
 	// Avant le menu et la fenêtre : tous deux ont besoin de la langue.
 	await setupLocale();
 	await setupTypography();
+	await setupTypewriter();
 	setupWindowState();
+	setupFocusMode();
 	setupSpellChecker();
 	setupContextMenu();
 	setupUnsavedChanges();

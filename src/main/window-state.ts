@@ -16,6 +16,8 @@ type WindowState = {
 	reservedPath: string | null;
 	/** Langue du texte du projet ouvert, signalée par le renderer. */
 	textLanguage: string | null;
+	/** Mode concentration, signalé par le renderer. */
+	focusMode: boolean;
 };
 
 // Indexé par l'id des webContents : le renderer signale ses navigations, le
@@ -35,6 +37,7 @@ function stateOf(window: BrowserWindow): WindowState {
 			projectPath: null,
 			reservedPath: null,
 			textLanguage: null,
+			focusMode: false,
 		};
 		states.set(window.webContents.id, state);
 		const id = window.webContents.id;
@@ -53,6 +56,15 @@ export function getPathname(window: BrowserWindow): string {
 /** Langue du texte du projet ouvert, null hors projet ou avant sa lecture. */
 export function getTextLanguage(window: BrowserWindow): string | null {
 	return stateOf(window).textLanguage;
+}
+
+export function isFocusMode(window: BrowserWindow): boolean {
+	return stateOf(window).focusMode;
+}
+
+export function setFocusMode(window: BrowserWindow, enabled: boolean): void {
+	stateOf(window).focusMode = enabled;
+	notify();
 }
 
 /** Projet ouvert ou en cours d'ouverture dans la fenêtre, null sinon. */
@@ -76,7 +88,10 @@ export function findProjectWindow(path: string): BrowserWindow | null {
 	);
 }
 
-/** Appelé à chaque changement de page, de langue du texte ou de fenêtre active. */
+/**
+ * Appelé à chaque changement de page, de langue du texte, de mode concentration
+ * ou de fenêtre active.
+ */
 export function onWindowStateChange(listener: () => void): void {
 	listeners.add(listener);
 }

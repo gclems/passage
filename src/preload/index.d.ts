@@ -164,6 +164,16 @@ type Api = {
 	getTypography: () => Promise<boolean>;
 	/** Appelé quand ce réglage change. Renvoie la fonction de désabonnement. */
 	onTypographyChange: (callback: (enabled: boolean) => void) => () => void;
+	/** true si la ligne du curseur reste au centre pendant la frappe. */
+	getTypewriter: () => Promise<boolean>;
+	/** Change ce réglage dans toutes les fenêtres et l'enregistre. */
+	setTypewriter: (enabled: boolean) => void;
+	/** Appelé quand ce réglage change. Renvoie la fonction de désabonnement. */
+	onTypewriterChange: (callback: (enabled: boolean) => void) => () => void;
+	/** Signale le mode concentration au main : plein écran de la fenêtre, état du menu. */
+	notifyFocusMode: (enabled: boolean) => void;
+	/** Appelé quand le mode concentration est demandé ou quitté depuis le menu natif. Renvoie la fonction de désabonnement. */
+	onFocusModeToggle: (callback: () => void) => () => void;
 	/** Langue courante de l'application. */
 	getLocale: () => Promise<Locale>;
 	/** Change la langue de toute l'application (menu natif compris) et l'enregistre. */

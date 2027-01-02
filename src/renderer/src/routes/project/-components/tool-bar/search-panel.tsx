@@ -48,12 +48,16 @@ function SearchPanel({
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key !== "Escape" || event.defaultPrevented) return;
+			if (event.key !== "Escape") return;
 			// Échap annule d'abord la saisie d'un clavier à composition. Ailleurs, il
 			// ferme un menu, un dialogue ou le champ d'un titre.
 			const { target } = event;
 			if (event.isComposing || !(target instanceof Element)) return;
-			if (panel.current?.contains(target) || target.closest(".tiptap")) close();
+			// ProseMirror bloque toujours l'action par défaut d'Échap, sans rien en faire.
+			const isInEditor = target.closest(".tiptap") !== null;
+			const isInPanel =
+				!event.defaultPrevented && panel.current?.contains(target);
+			if (isInEditor || isInPanel) close();
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);

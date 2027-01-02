@@ -11,6 +11,7 @@ import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { SceneBreak } from "@/routes/project/-components/editor/scene-break";
 import { SearchHighlight } from "@/routes/project/-components/editor/search-highlight";
 import { SentenceHighlight } from "@/routes/project/-components/editor/sentence-highlight";
+import { TypewriterScroll } from "@/routes/project/-components/editor/typewriter-scroll";
 import { Typography } from "@/routes/project/-components/editor/typography";
 
 /**
@@ -21,10 +22,13 @@ import { Typography } from "@/routes/project/-components/editor/typography";
 export function editorExtensions({
 	placeholder,
 	isTypographyEnabled = () => false,
+	isTypewriterEnabled = () => false,
 }: {
 	placeholder: string;
 	/** Lu à chaque frappe : le réglage et la langue du texte peuvent changer. */
 	isTypographyEnabled?: () => boolean;
+	/** Lu à chaque défilement, pour la même raison. */
+	isTypewriterEnabled?: () => boolean;
 }): Extensions {
 	return [
 		Document,
@@ -38,6 +42,7 @@ export function editorExtensions({
 		UndoRedo,
 		SentenceHighlight,
 		SearchHighlight,
+		TypewriterScroll.configure({ isEnabled: isTypewriterEnabled }),
 		Typography.configure({ isEnabled: isTypographyEnabled }),
 		Placeholder.configure({ placeholder }),
 	];

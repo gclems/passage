@@ -177,6 +177,24 @@ const api = {
 		ipcRenderer.on("typography:changed", listener);
 		return () => ipcRenderer.removeListener("typography:changed", listener);
 	},
+	getTypewriter: (): Promise<boolean> => ipcRenderer.invoke("typewriter:get"),
+	setTypewriter: (enabled: boolean): void =>
+		ipcRenderer.send("typewriter:set", enabled),
+	onTypewriterChange: (callback: (enabled: boolean) => void): (() => void) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			enabled: boolean,
+		): void => callback(enabled);
+		ipcRenderer.on("typewriter:changed", listener);
+		return () => ipcRenderer.removeListener("typewriter:changed", listener);
+	},
+	notifyFocusMode: (enabled: boolean): void =>
+		ipcRenderer.send("focusMode:changed", enabled),
+	onFocusModeToggle: (callback: () => void): (() => void) => {
+		const listener = (): void => callback();
+		ipcRenderer.on("focusMode:toggle", listener);
+		return () => ipcRenderer.removeListener("focusMode:toggle", listener);
+	},
 	getLocale: (): Promise<Locale> => ipcRenderer.invoke("locale:get"),
 	setLocale: (locale: Locale): Promise<void> =>
 		ipcRenderer.invoke("locale:set", locale),
