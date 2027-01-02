@@ -4,3 +4,8 @@ export type UpdateNotice = {
 	/** restart : téléchargée, à installer. download : à aller chercher sur sa page. */
 	action: "restart" | "download";
 };
+
+/** Étape en cours d'une mise à jour, à montrer discrètement. */
+export type UpdateProgress =
+	| { status: "checking" }
+	| { status: "downloading"; version: string };

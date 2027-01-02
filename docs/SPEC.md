@@ -499,6 +499,7 @@ Code : `src/main/versions/`.
 
 - **Source** : la dernière release publiée sur GitHub (`gclems/passage`). L'application n'envoie aucun texte ni jeton.
 - **Recherche** : peu après le lancement, puis toutes les quatre heures, seulement dans une application empaquetée. Hors ligne ou en cas d'erreur, elle échoue sans message. « Rechercher les mises à jour… » (menu de l'application sur macOS, menu Aide ailleurs) donne toujours une réponse.
+- **Indicateur** : pendant la recherche, puis le téléchargement, toutes les fenêtres l'indiquent en petit en haut au centre, dans la marge au-dessus du contenu : le bas est pris par les avis et les barres latérales. Il reste affiché au moins une seconde, pour être lisible, ne reçoit ni clic ni focus, et disparaît sans message, même en cas d'échec. Le mode concentration le masque.
 - **Installation** : la nouvelle version se télécharge en arrière-plan, puis un avis propose « Redémarrer » ou « Plus tard ». Sans réponse, elle s'installe quand on quitte Passage, sans le relancer. Passage ne redémarre jamais de lui-même.
 - **Pas de perte de texte** : l'installateur ne démarre qu'une fois toutes les fenêtres fermées (`will-quit`), donc après la question sur les modifications non enregistrées. Si l'auteur annule, rien n'est installé et le redémarrage demandé est oublié.
 - Une fois une version prête, Passage n'en cherche plus d'autre avant le prochain lancement : un second téléchargement effacerait le premier.

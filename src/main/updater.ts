@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 
-import type { UpdateNotice } from "../preload/updater";
+import type { UpdateNotice, UpdateProgress } from "../preload/updater";
 import { i18n } from "./locale";
 import { onQuitCancelled } from "./unsaved-changes";
 import {
@@ -85,9 +85,12 @@ function createSource(canInstall: boolean): UpdateSource {
 	};
 }
 
-function broadcast(notice: UpdateNotice | null): void {
+function broadcast(
+	channel: "updater:notice" | "updater:progress",
+	value: UpdateNotice | UpdateProgress | null,
+): void {
 	for (const window of BrowserWindow.getAllWindows()) {
-		window.webContents.send("updater:notice", notice);
+		window.webContents.send(channel, value);
 	}
 }
 
@@ -178,6 +181,7 @@ export async function checkForUpdates(window?: BrowserWindow): Promise<void> {
 
 export function setupUpdater(): void {
 	ipcMain.handle("updater:getNotice", () => flow?.getNotice() ?? null);
+	ipcMain.handle("updater:getProgress", () => flow?.getProgress() ?? null);
 	ipcMain.on("updater:restart", () => flow?.restart());
 	ipcMain.on("updater:postpone", () => flow?.postpone());
 	ipcMain.on("updater:openReleasePage", openReleasePage);
@@ -189,7 +193,8 @@ export function setupUpdater(): void {
 		source: createSource(canInstall),
 		canInstall,
 		quit: () => app.quit(),
-		onNotice: broadcast,
+		onNotice: (notice) => broadcast("updater:notice", notice),
+		onProgress: (progress) => broadcast("updater:progress", progress),
 	});
 	flow = current;
 
