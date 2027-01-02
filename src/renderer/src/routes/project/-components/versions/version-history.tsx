@@ -17,6 +17,15 @@ type Page = Extract<
 >;
 export type Version = Page["versions"][number];
 
+/** Versions déjà lues, et de quoi lire la suite. */
+export type VersionPages = {
+	versions: Version[];
+	hasMore: boolean;
+	isLoading: boolean;
+	problem: Problem | null;
+	onLoadMore: () => void;
+};
+
 /** Liste des versions, ou contenu de celle qui est ouverte. */
 function VersionHistory() {
 	const [page, setPage] = useState<Omit<Page, "status"> | null>(null);
@@ -59,6 +68,13 @@ function VersionHistory() {
 		return (
 			<VersionView
 				version={opened}
+				pages={{
+					versions: page?.versions ?? [],
+					hasMore: page?.hasMore ?? false,
+					isLoading,
+					problem,
+					onLoadMore: () => load(page?.versions ?? []),
+				}}
 				onBack={() => {
 					setOpened(null);
 					// Une restauration interrompue a pu en ajouter une.

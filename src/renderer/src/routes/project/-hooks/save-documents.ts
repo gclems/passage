@@ -183,6 +183,28 @@ export function keepEditorVersion(path: string): Promise<SaveResult> {
 	return enqueue(() => savePaths([path]));
 }
 
+/**
+ * Relit le fichier d'un document en conflit, juste avant que l'auteur ne
+ * choisisse une version après les avoir comparées. false si ce n'est plus celui
+ * qu'il a vu (body) : le conflit est alors mis à jour, ou n'existe plus.
+ */
+export function isConflictUnchanged(
+	path: string,
+	body: string,
+): Promise<boolean> {
+	return enqueue(async () => {
+		try {
+			const content = await window.api.projectFs.readFile(path);
+			detectConflict(path, parseMarkdown(content).body);
+		} catch (error) {
+			// Supprimé ou illisible : le choix porte sur ce qui a été comparé, et
+			// l'enregistrement signalera le problème.
+			console.error(error);
+		}
+		return useOpenDocumentsStore.getState().conflicts[path]?.body === body;
+	});
+}
+
 /** Laisse un conflit en suspens, jusqu'au prochain enregistrement explicite. */
 export function postponeConflict(path: string): void {
 	const { conflicts, setConflict } = useOpenDocumentsStore.getState();

@@ -120,7 +120,7 @@ type Api = {
 		create: (title: string) => Promise<CreateVersionResult>;
 		/** Documents d'une version, rangés comme ils l'étaient. */
 		read: (version: string) => Promise<VersionContent>;
-		/** Texte d'un document dans une version. */
+		/** Fichier d'un document dans une version, en-tête compris. */
 		readText: (version: string, path: string) => Promise<VersionText>;
 		/** Garde l'état actuel dans une version, puis remet celui demandé. */
 		restore: (request: RestoreVersionRequest) => Promise<RestoreVersionResult>;

@@ -236,6 +236,15 @@ export const en = {
 			keep: "Keep my version",
 			keepHint: "The file will be overwritten with your text.",
 			later: "Decide later",
+			compare: "Compare both versions",
+			hideComparison: "Hide the comparison",
+			onDisk: "Outside Passage",
+			inEditor: "My version",
+			outdated:
+				"The file has changed again since this comparison. Review it before choosing.",
+			refresh: "Refresh the comparison",
+			settled:
+				"The file has changed again: there is nothing left to choose, and your text is kept.",
 		},
 		recovery: {
 			title: "Recover unsaved text?",
@@ -251,6 +260,56 @@ export const en = {
 			restoreFailed: "Unable to restore: {{files}}",
 			restoreSkipped:
 				"Another unsaved text is kept for the next time the project is opened: {{files}}",
+		},
+		compare: {
+			with: "Compare with",
+			current: "Current state",
+			currentName: "the current state",
+			version: "{{title}}, {{date}}",
+			quoted: "“{{title}}”",
+			loadOlder: "Look for older versions",
+			direction: "Changes from {{before}} to {{after}}.",
+			unsaved: "Your unsaved changes are included.",
+			running: "Comparing…",
+			failed: "These two texts could not be compared.",
+			absent: "This document is in neither version.",
+			created: "This document did not exist in {{name}}: it was created later.",
+			deleted:
+				"This document no longer exists in {{name}}: it was deleted before.",
+			deletedNow:
+				"This document no longer exists in the project: it has since been deleted.",
+			deletedUnsaved:
+				"The file of this document no longer exists in the project, but the editor still has your unsaved changes.",
+			removed: "Deleted",
+			added: "Added",
+			changes: {
+				text: "Edited",
+				typography: "Typography",
+				format: "Formatting",
+				quote: "Quote",
+			},
+			typographyHint:
+				"Typography: the text reads the same, but a space, an apostrophe or an invisible character differs.",
+			quoteHint:
+				"Quote: the paragraph has moved into or out of a quote, or two quotes have been joined or separated.",
+			region: "Comparison of the two texts",
+			invisible: "invisible character",
+			count_one: "{{count, number}} change",
+			count_other: "{{count, number}} changes",
+			position: "Change {{position, number}} of {{total, number}}",
+			previous: "Previous",
+			next: "Next",
+			unfold_one: "{{count, number}} unchanged paragraph: show",
+			unfold_other: "{{count, number}} unchanged paragraphs: show",
+			fold_one: "{{count, number}} unchanged paragraph: hide",
+			fold_other: "{{count, number}} unchanged paragraphs: hide",
+			same: "The text is identical.",
+			onlyWrittenDifferently:
+				"The text is the same. Only its layout in the file differs (line breaks, blank lines…).",
+			fields: "Title and details",
+			title: "Title",
+			otherFields:
+				"Other information in the file header, which Passage does not show, has changed.",
 		},
 		versions: {
 			createAction: "Create a version…",
@@ -298,6 +357,8 @@ export const en = {
 				noDocument: "This version has no documents.",
 				emptyText: "This document was empty.",
 				readOnly: "Read only",
+				compare: "Compare…",
+				read: "Back to the text",
 				restoreDocument: "Restore this document…",
 				restoreProject: "Restore the whole project…",
 				sections: {

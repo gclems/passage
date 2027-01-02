@@ -14,6 +14,7 @@ import {
 	checkExternalChanges,
 	closeDocuments,
 	discardDocuments,
+	isConflictUnchanged,
 	keepEditorVersion,
 	postponeConflict,
 	saveDocuments,
@@ -166,6 +167,28 @@ describe("choix", () => {
 		disk[PATH] = file("Encore.\n");
 		expect((await keepEditorVersion(PATH)).conflicts).toEqual([PATH]);
 		expect(disk[PATH]).toBe(file("Encore.\n"));
+	});
+
+	it("vérifie, sans rien écrire, que le fichier est celui qui a été comparé", async () => {
+		const compared = store().conflicts[PATH].body;
+		expect(await isConflictUnchanged(PATH, compared)).toBe(true);
+
+		disk[PATH] = file("Encore.\n");
+		expect(await isConflictUnchanged(PATH, compared)).toBe(false);
+		expect(store().conflicts[PATH].body).toBe("\nEncore.\n");
+
+		// Revenu à son état de départ : plus de conflit.
+		disk[PATH] = file("Départ.\n");
+		expect(await isConflictUnchanged(PATH, compared)).toBe(false);
+		expect(store().conflicts).toEqual({});
+		expect(store().documents[PATH].doc.textContent).toBe("Ma version.");
+		expect(writeFile).not.toHaveBeenCalled();
+	});
+
+	it("laisse choisir ce qui a été comparé si le fichier a disparu", async () => {
+		delete disk[PATH];
+		const { body } = store().conflicts[PATH];
+		expect(await isConflictUnchanged(PATH, body)).toBe(true);
 	});
 
 	it("attend l'enregistrement ou un autre changement si on remet à plus tard", async () => {

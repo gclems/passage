@@ -72,8 +72,10 @@ export type VersionContent =
 	| { status: "done"; sections: VersionSection[] }
 	| VersionError;
 
-/** body : texte du document, sans son en-tête. */
-export type VersionText = { status: "done"; body: string } | VersionError;
+/** content : fichier du document, null s'il n'était pas dans la version. */
+export type VersionText =
+	| { status: "done"; content: string | null }
+	| VersionError;
 
 /** Document du projet qu'un réglage du dossier empêche de garder. */
 export type ExcludedDocument = Pick<VersionChange, "kind" | "title"> & {
