@@ -50,6 +50,10 @@ function RootLayout(): React.JSX.Element {
 		[],
 	);
 
+	// Une page rechargée en mode concentration en est sortie : sans ce signal, la
+	// fenêtre resterait en plein écran.
+	useEffect(() => window.api.notifyFocusMode(false), []);
+
 	// Le main adapte le menu natif à la page courante et sait quelles fenêtres
 	// ont un projet ouvert (une ouverture depuis l'OS les évite).
 	useEffect(() => {

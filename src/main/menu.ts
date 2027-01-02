@@ -12,11 +12,17 @@ import {
 import { getLocale, i18n, onLocaleChange, setLocale } from "./locale";
 import { openProjectFile, pickProjectFile } from "./open-project";
 import { writeProjectLanguage } from "./project-fs";
+import {
+	isTypewriterEnabled,
+	onTypewriterChange,
+	setTypewriterEnabled,
+} from "./typewriter";
 import { isTypographyEnabled, setTypographyEnabled } from "./typography";
 import { checkForUpdates } from "./updater";
 import {
 	getPathname,
 	getTextLanguage,
+	isFocusMode,
 	onWindowStateChange,
 } from "./window-state";
 
@@ -70,7 +76,8 @@ function textLanguageItems(
 	}));
 }
 
-// Reconstruit à chaque changement de page, de langue du texte, de fenêtre active ou de langue.
+// Reconstruit à chaque changement de page, de langue du texte, de mode
+// concentration, de fenêtre active ou de langue.
 function buildMenu(): void {
 	const isMac = process.platform === "darwin";
 	const focused = BrowserWindow.getFocusedWindow();
@@ -204,7 +211,43 @@ function buildMenu(): void {
 			],
 		},
 		{ role: "editMenu" },
-		{ role: "viewMenu" },
+		// Le contenu du rôle « viewMenu », précédé des modes d'écriture.
+		{
+			role: "viewMenu",
+			submenu: [
+				{
+					label: i18n.t("menu.focusMode"),
+					type: "checkbox",
+					checked: focused !== null && isFocusMode(focused),
+					enabled: inProject,
+					accelerator: "CmdOrCtrl+Shift+D",
+					// Seulement affiché : la page traite la touche (use-focus-mode.ts).
+					registerAccelerator: false,
+					click: (_item, window) => {
+						if (window instanceof BrowserWindow)
+							window.webContents.send("focusMode:toggle");
+						// La page peut refuser : la case ne suit que ce qu'elle signale.
+						buildMenu();
+					},
+				},
+				{
+					label: i18n.t("menu.typewriter"),
+					type: "checkbox",
+					checked: isTypewriterEnabled(),
+					click: ({ checked }) => setTypewriterEnabled(checked),
+				},
+				{ type: "separator" },
+				{ role: "reload" },
+				{ role: "forceReload" },
+				{ role: "toggleDevTools" },
+				{ type: "separator" },
+				{ role: "resetZoom" },
+				{ role: "zoomIn" },
+				{ role: "zoomOut" },
+				{ type: "separator" },
+				{ role: "togglefullscreen" },
+			],
+		},
 		{ role: "windowMenu" },
 		...(isMac ? [] : [{ label: i18n.t("menu.help"), submenu: [updateItem] }]),
 	];
@@ -221,6 +264,7 @@ export function setupMenu(): void {
 
 	onWindowStateChange(buildMenu);
 
+	onTypewriterChange(buildMenu);
 	onLocaleChange(buildMenu);
 	buildMenu();
 }

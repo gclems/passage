@@ -21,6 +21,7 @@ import {
 } from "@/stores/open-documents";
 import { useSelectionCountStore } from "@/stores/selection-count";
 import { useTextSettingsStore } from "@/stores/text-settings";
+import { useTypewriterStore } from "@/stores/typewriter";
 
 /**
  * Éditeur TipTap du document actif. Recréé à chaque changement de document,
@@ -35,6 +36,7 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 			extensions: editorExtensions({
 				placeholder: t("project.editor.placeholder"),
 				isTypographyEnabled,
+				isTypewriterEnabled: () => useTypewriterStore.getState().enabled,
 			}),
 			content: document ? initialContent(document) : undefined,
 			editable: document !== null,
@@ -55,6 +57,8 @@ export function useDocumentEditor(document: ActiveDocument | null) {
 				attributes: {
 					class: [
 						"flex-1 outline-none select-text",
+						// Défilement « machine à écrire » (use-caret-scroll.ts).
+						"pb-[var(--typewriter-space,0px)]",
 						// En pixels : ne suit pas la taille de l'interface.
 						"hyphens-auto font-editor text-[16px] leading-[1.7]",
 						"[font-variant-numeric:oldstyle-nums]",

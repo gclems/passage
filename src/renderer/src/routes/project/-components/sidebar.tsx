@@ -13,16 +13,22 @@ function Sidebar({
 	side,
 	opened,
 	toggle,
+	hidden,
 	children,
 }: {
 	side: "left" | "right";
 	opened: boolean;
 	toggle: () => void;
+	/** Retirée de l'écran et du parcours au clavier, sans perdre son état. */
+	hidden: boolean;
 	children: React.ReactNode;
 }) {
 	return (
 		<motion.div
-			className="relative h-screen shrink-0 bg-surface shadow-xs"
+			className={cn(
+				"relative h-screen shrink-0 bg-surface shadow-xs",
+				hidden && "hidden",
+			)}
 			initial={false}
 			animate={{
 				width: opened ? WIDTH_OPENED : WIDTH_CLOSED,

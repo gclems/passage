@@ -6,6 +6,7 @@ import { MetadataPanel } from "@/routes/project/-components/tool-bar/metadata-pa
 import { SearchPanel } from "@/routes/project/-components/tool-bar/search-panel";
 import type { Book } from "@/routes/project/-hooks/use-books";
 import type { NoteCategory } from "@/routes/project/-hooks/use-notes";
+import { useFocusModeStore } from "@/stores/focus-mode";
 import { useLayoutStore } from "@/stores/layout";
 import { useSearchStore } from "@/stores/search";
 
@@ -21,6 +22,8 @@ function ToolBar({
 }) {
 	const opened = useLayoutStore((state) => state.toolBarOpened);
 	const toggle = useLayoutStore((state) => state.toggleToolBar);
+	const isFocusMode = useFocusModeStore((state) => state.enabled);
+	const closeSearch = useSearchStore((state) => state.close);
 	const isSearching = useSearchStore((state) => state.opened);
 
 	// Replier la barre ferme la recherche, qui continuerait sinon sans se voir.
@@ -29,7 +32,14 @@ function ToolBar({
 	}, [opened]);
 
 	return (
-		<Sidebar side="right" opened={opened} toggle={toggle}>
+		<Sidebar
+			side="right"
+			opened={opened}
+			// Le mode concentration ne montre que la recherche : la replier la ferme,
+			// et la barre sera comme avant à la sortie.
+			toggle={isFocusMode ? closeSearch : toggle}
+			hidden={isFocusMode && !isSearching}
+		>
 			{isSearching ? (
 				<SearchPanel books={books} noteCategories={noteCategories} />
 			) : (

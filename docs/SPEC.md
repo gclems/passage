@@ -309,6 +309,19 @@ Dans tout le projet (Ctrl+Maj+F, ⌘⇧F sous macOS) ou dans le document affich�
 - Les résultats sont comptés en entier, mais 300 extraits au plus sont affichés, dont 50 par document, et 2 000 passages surlignés dans l'éditeur. F3 et Maj+F3 les parcourent tous, sauf ceux des titres.
 - Correspondance : `src/shared/text-search.ts`.
 
+### 6.8 Mode concentration et défilement « machine à écrire »
+
+Deux réglages d'affichage indépendants, dans la barre d'outils et le menu Affichage. Ils ne changent ni le texte, ni l'annulation, ni l'enregistrement, et n'écrivent rien dans le projet.
+
+**Mode concentration** (Ctrl+Maj+D, ⌘⇧D sous macOS) : ne laisse que le texte, et met la fenêtre en plein écran.
+
+- On en sort par le même raccourci, le menu, un bouton toujours visible, ou Échap si rien d'autre ne l'utilise (dialogue, menu, recherche, composition de caractères).
+- À la sortie, les barres et le plein écran sont comme avant. Le mode n'est pas rétabli au lancement.
+- Une recherche ouverte est fermée à l'entrée. Ctrl+F montre la recherche, et elle seule.
+- Dialogues et messages s'affichent comme d'habitude. Si des modifications restent non enregistrées plus longtemps que le délai de l'enregistrement automatique, un rappel reste affiché.
+
+**Défilement « machine à écrire »** : la ligne du curseur reste au milieu pendant la frappe et aux flèches. Un clic, une sélection, la molette et la recherche ne la recentrent pas. Le défilement est immédiat, sans animation. Réglage de l'application, inactif par défaut.
+
 ## 7. Notes et entités
 
 Une note est un fichier Markdown : `notes/<catégorie>/<nom>.md`. Une entité (personnage, lieu…) n'est pas un autre type de fichier : c'est une note dont l'en-tête porte un `id` et, à terme, des alias.

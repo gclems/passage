@@ -11,9 +11,11 @@ import { VersionsDialog } from "@/routes/project/-components/versions/versions-d
 import { useAutoSave } from "@/routes/project/-hooks/use-auto-save";
 import { useActiveBook, useBooks } from "@/routes/project/-hooks/use-books";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
+import { useFocusMode } from "@/routes/project/-hooks/use-focus-mode";
 import { useNotes } from "@/routes/project/-hooks/use-notes";
 import { useProjectFs } from "@/routes/project/-hooks/use-project-fs";
 import { useTextSettings } from "@/routes/project/-hooks/use-text-settings";
+import { useTypewriter } from "@/routes/project/-hooks/use-typewriter";
 import { useUnsavedGuard } from "@/routes/project/-hooks/use-unsaved-guard";
 import { useWorkspaceShortcuts } from "@/routes/project/-hooks/use-workspace-shortcuts";
 import { useProjectTreeStore } from "@/stores/project-tree";
@@ -35,6 +37,8 @@ function ProjectWorkspace(): React.JSX.Element {
 	useExternalChanges();
 	useAutoSave();
 	useTextSettings();
+	useTypewriter();
+	useFocusMode();
 	const books = useBooks();
 	const activeBook = useActiveBook(books);
 	const noteCategories = useNotes();
