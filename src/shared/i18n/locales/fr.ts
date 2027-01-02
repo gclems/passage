@@ -242,6 +242,15 @@ export const fr = {
 			keep: "Garder ma version",
 			keepHint: "Le fichier sera écrasé par votre texte.",
 			later: "Décider plus tard",
+			compare: "Comparer les deux versions",
+			hideComparison: "Masquer la comparaison",
+			onDisk: "Hors de Passage",
+			inEditor: "Ma version",
+			outdated:
+				"Le fichier a encore changé depuis cette comparaison. Relisez-la avant de choisir.",
+			refresh: "Actualiser la comparaison",
+			settled:
+				"Le fichier a encore changé : il n'y a plus rien à choisir, et votre texte est gardé.",
 		},
 		recovery: {
 			title: "Reprendre le texte non enregistré ?",
@@ -257,6 +266,54 @@ export const fr = {
 			restoreFailed: "Impossible de restaurer : {{files}}",
 			restoreSkipped:
 				"Un autre texte non enregistré est gardé pour la prochaine ouverture du projet : {{files}}",
+		},
+		compare: {
+			with: "Comparer avec",
+			current: "État actuel",
+			currentName: "l'état actuel",
+			version: "{{title}}, {{date}}",
+			quoted: "« {{title}} »",
+			loadOlder: "Chercher des versions plus anciennes",
+			direction: "Changements de {{before}} à {{after}}.",
+			unsaved: "Vos modifications non enregistrées sont comprises.",
+			running: "Comparaison…",
+			failed: "Impossible de comparer ces deux textes.",
+			absent: "Ce document n'est dans aucune des deux versions.",
+			created:
+				"Ce document n'existait pas dans {{name}} : il a été créé après.",
+			deleted:
+				"Ce document n'existe plus dans {{name}} : il a été supprimé avant.",
+			deletedNow:
+				"Ce document n'existe plus dans le projet : il a été supprimé depuis.",
+			deletedUnsaved:
+				"Le fichier de ce document n'existe plus dans le projet, mais l'éditeur garde vos modifications non enregistrées.",
+			removed: "Supprimé",
+			added: "Ajouté",
+			changes: {
+				text: "Modifié",
+				typography: "Typographie",
+				format: "Mise en forme",
+				quote: "Citation",
+			},
+			typographyHint:
+				"Typographie : le texte se lit pareil, mais une espace, une apostrophe ou un caractère invisible diffère.",
+			invisible: "caractère invisible",
+			count_one: "{{count, number}} changement",
+			count_other: "{{count, number}} changements",
+			position: "Changement {{position, number}} sur {{total, number}}",
+			previous: "Précédent",
+			next: "Suivant",
+			unfold_one: "{{count, number}} paragraphe inchangé : afficher",
+			unfold_other: "{{count, number}} paragraphes inchangés : afficher",
+			fold_one: "{{count, number}} paragraphe inchangé : masquer",
+			fold_other: "{{count, number}} paragraphes inchangés : masquer",
+			same: "Le texte est identique.",
+			onlyWrittenDifferently:
+				"Le texte est le même. Seule sa disposition dans le fichier diffère (retours à la ligne, lignes vides…).",
+			fields: "Titre et fiche",
+			title: "Titre",
+			otherFields:
+				"D'autres informations de l'en-tête du fichier, que Passage n'affiche pas, ont changé.",
 		},
 		versions: {
 			createAction: "Créer une version…",
@@ -305,6 +362,8 @@ export const fr = {
 				noDocument: "Cette version ne contient aucun document.",
 				emptyText: "Ce document était vide.",
 				readOnly: "Lecture seule",
+				compare: "Comparer…",
+				read: "Revenir au texte",
 				restoreDocument: "Restaurer ce document…",
 				restoreProject: "Restaurer tout le projet…",
 				sections: {

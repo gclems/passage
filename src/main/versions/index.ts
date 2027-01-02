@@ -93,7 +93,7 @@ export function setupVersions(): void {
 		"versions:readText",
 		async (root, _sender, version: unknown, path: unknown) => ({
 			status: "done" as const,
-			body: await readVersionText(
+			content: await readVersionText(
 				gitService,
 				root,
 				toVersionId(version),

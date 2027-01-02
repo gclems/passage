@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { markdownToDoc } from "@shared/markdown";
+import { markdownToDoc, parseMarkdown } from "@shared/markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { Button, cn, Dialog, Toast } from "shanty-ui";
@@ -16,7 +16,11 @@ import {
 	ProblemMessage,
 	toProblem,
 } from "@/routes/project/-components/versions/problem";
-import type { Version } from "@/routes/project/-components/versions/version-history";
+import { VersionComparison } from "@/routes/project/-components/versions/version-comparison";
+import type {
+	Version,
+	VersionPages,
+} from "@/routes/project/-components/versions/version-history";
 import { restoreVersion } from "@/routes/project/-hooks/versions";
 import { useTextSettingsStore } from "@/stores/text-settings";
 import { useVersionsDialogStore } from "@/stores/versions-dialog";
@@ -32,14 +36,20 @@ type Loaded<T> = { value: T } | { problem: Problem };
 /** Textes d'une version, en lecture seule, et leur restauration. */
 function VersionView({
 	version,
+	pages,
 	onBack,
 }: {
 	version: Version;
+	pages: VersionPages;
 	onBack: () => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const [content, setContent] = useState<Loaded<Section[]> | null>(null);
 	const [selected, setSelected] = useState<VersionDocument | null>(null);
+	// Gardés d'un document à l'autre, pour en parcourir plusieurs.
+	const [isComparing, setComparing] = useState(false);
+	/** Autre version de la comparaison, null pour l'état actuel. */
+	const [otherId, setOtherId] = useState<string | null>(null);
 	/** Restauration à confirmer : un document, ou null pour le projet. */
 	const [asked, setAsked] = useState<{
 		document: VersionDocument | null;
@@ -116,6 +126,17 @@ function VersionView({
 								key={selected.path}
 								version={version}
 								document={selected}
+								isComparing={isComparing}
+								onToggleComparison={() => setComparing(!isComparing)}
+								comparison={
+									<VersionComparison
+										path={selected.path}
+										version={version}
+										pages={pages}
+										otherId={otherId}
+										onSelectOther={setOtherId}
+									/>
+								}
 								onRestore={() => setAsked({ document: selected })}
 							/>
 						) : (
@@ -190,10 +211,17 @@ function DocumentList({
 function DocumentText({
 	version,
 	document,
+	isComparing,
+	onToggleComparison,
+	comparison,
 	onRestore,
 }: {
 	version: Version;
 	document: VersionDocument;
+	isComparing: boolean;
+	onToggleComparison: () => void;
+	/** Affichée à la place du texte pendant une comparaison. */
+	comparison: React.ReactNode;
 	onRestore: () => void;
 }) {
 	const { t } = useTranslation();
@@ -207,7 +235,9 @@ function DocumentText({
 				setText(
 					result.status === "error"
 						? { problem: result }
-						: { value: result.body },
+						: result.content === null
+							? { problem: { code: "versionNotFound" } }
+							: { value: parseMarkdown(result.content).body },
 				);
 			},
 			(error) => {
@@ -229,27 +259,44 @@ function DocumentText({
 						{t("project.versions.view.readOnly")}
 					</span>
 				</h3>
-				<Button variant="outlined" color="primary" onClick={onRestore}>
-					{t("project.versions.view.restoreDocument")}
-				</Button>
+				<div className="flex shrink-0 gap-x-2">
+					<Button
+						variant="outlined"
+						color="primary"
+						onClick={onToggleComparison}
+					>
+						{isComparing
+							? t("project.versions.view.read")
+							: t("project.versions.view.compare")}
+					</Button>
+					<Button variant="outlined" color="primary" onClick={onRestore}>
+						{t("project.versions.view.restoreDocument")}
+					</Button>
+				</div>
 			</div>
-			<div
-				className={cn(
-					"min-h-0 flex-1 overflow-auto",
-					"border border-border",
-					"bg-paper text-paper-foreground",
-					"px-10 py-8",
-				)}
-			>
-				{text && "problem" in text && <ProblemMessage problem={text.problem} />}
-				{text &&
-					"value" in text &&
-					(text.value.trim() === "" ? (
-						<p>{t("project.versions.view.emptyText")}</p>
-					) : (
-						<ReadOnlyText body={text.value} />
-					))}
-			</div>
+			{isComparing ? (
+				comparison
+			) : (
+				<div
+					className={cn(
+						"min-h-0 flex-1 overflow-auto",
+						"border border-border",
+						"bg-paper text-paper-foreground",
+						"px-10 py-8",
+					)}
+				>
+					{text && "problem" in text && (
+						<ProblemMessage problem={text.problem} />
+					)}
+					{text &&
+						"value" in text &&
+						(text.value.trim() === "" ? (
+							<p>{t("project.versions.view.emptyText")}</p>
+						) : (
+							<ReadOnlyText body={text.value} />
+						))}
+				</div>
+			)}
 		</section>
 	);
 }

@@ -1,11 +1,14 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
-import { documentTitle, parseMarkdown } from "@shared/markdown";
+import { compareBodies } from "@shared/compare-documents";
+import { docToMarkdown, documentTitle, parseMarkdown } from "@shared/markdown";
 import { useTranslation } from "react-i18next";
 import { AlertDialog, Button, Toast } from "shanty-ui";
 
 import { useAsyncValue } from "@/hooks/use-async-value";
+import { TextComparison } from "@/routes/project/-components/compare/text-comparison";
 import {
+	isConflictUnchanged,
 	keepEditorVersion,
 	postponeConflict,
 	takeDiskVersion,
@@ -38,6 +41,22 @@ function ConflictQuestion({ path }: { path: string }) {
 		[path],
 	);
 	const title = useAsyncValue(loadTitle, documentTitle(path));
+	const body = useOpenDocumentsStore((state) => state.conflicts[path]?.body);
+	/** Texte du fichier que l'auteur a sous les yeux, null s'il ne compare pas. */
+	const [compared, setCompared] = useState<string | null>(null);
+	// Aucun choix possible tant que l'auteur n'a pas vu le nouveau texte.
+	const isOutdated = compared !== null && compared !== body;
+
+	/** Le choix s'applique à ce qui a été comparé, ou pas du tout. */
+	async function choose(apply: () => Promise<void> | void): Promise<void> {
+		if (compared !== null && !(await isConflictUnchanged(path, compared))) {
+			if (!useOpenDocumentsStore.getState().conflicts[path]) {
+				add({ type: "warning", title: t("project.conflict.settled") });
+			}
+			return;
+		}
+		await apply();
+	}
 
 	async function keep(): Promise<void> {
 		const { failed } = await keepEditorVersion(path);
@@ -55,25 +74,49 @@ function ConflictQuestion({ path }: { path: string }) {
 				if (!open) postponeConflict(path);
 			}}
 		>
-			<AlertDialog.Popup size="lg">
+			<AlertDialog.Popup size={compared === null ? "lg" : "xl"}>
 				<AlertDialog.Title>
 					{t("project.conflict.title", { title })}
 				</AlertDialog.Title>
 				<AlertDialog.Body>
 					<p>{t("project.conflict.description")}</p>
+					{compared !== null && (
+						<ConflictComparison path={path} body={compared} />
+					)}
+					{isOutdated && (
+						<div role="alert" className="mt-4 flex items-center gap-x-4">
+							<p className="text-destructive">
+								{t("project.conflict.outdated")}
+							</p>
+							<Button
+								variant="outlined"
+								color="primary"
+								className="shrink-0"
+								onClick={() => setCompared(body ?? null)}
+							>
+								{t("project.conflict.refresh")}
+							</Button>
+						</div>
+					)}
 					<div className="mt-4 grid grid-cols-2 gap-4">
 						<div className="flex flex-col gap-2">
 							<Button
 								variant="outlined"
 								color="primary"
-								onClick={() => takeDiskVersion(path)}
+								disabled={isOutdated}
+								onClick={() => choose(() => takeDiskVersion(path))}
 							>
 								{t("project.conflict.take")}
 							</Button>
 							<p className="text-sm">{t("project.conflict.takeHint")}</p>
 						</div>
 						<div className="flex flex-col gap-2">
-							<Button variant="outlined" color="primary" onClick={keep}>
+							<Button
+								variant="outlined"
+								color="primary"
+								disabled={isOutdated}
+								onClick={() => choose(keep)}
+							>
 								{t("project.conflict.keep")}
 							</Button>
 							<p className="text-sm">{t("project.conflict.keepHint")}</p>
@@ -81,12 +124,43 @@ function ConflictQuestion({ path }: { path: string }) {
 					</div>
 				</AlertDialog.Body>
 				<AlertDialog.Footer>
+					<Button
+						variant="ghost"
+						onClick={() =>
+							setCompared(compared === null ? (body ?? null) : null)
+						}
+					>
+						{compared === null
+							? t("project.conflict.compare")
+							: t("project.conflict.hideComparison")}
+					</Button>
 					<AlertDialog.CloseButton>
 						{t("project.conflict.later")}
 					</AlertDialog.CloseButton>
 				</AlertDialog.Footer>
 			</AlertDialog.Popup>
 		</AlertDialog>
+	);
+}
+
+/** Du texte du fichier à celui de l'éditeur. Ne choisit et n'écrit rien. */
+function ConflictComparison({ path, body }: { path: string; body: string }) {
+	const { t } = useTranslation();
+	const doc = useOpenDocumentsStore((state) => state.documents[path]?.doc);
+	const compare = useCallback(
+		() => compareBodies(body, doc ? docToMarkdown(doc.toJSON()) : ""),
+		[body, doc],
+	);
+	return (
+		<div className="mt-4 flex h-[50vh] flex-col">
+			<TextComparison
+				compare={compare}
+				names={{
+					removed: t("project.conflict.onDisk"),
+					added: t("project.conflict.inEditor"),
+				}}
+			/>
+		</div>
 	);
 }
 

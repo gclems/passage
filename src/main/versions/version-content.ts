@@ -252,18 +252,19 @@ function orderedBooks(
 		.map(({ name }) => name);
 }
 
-/** Texte d'un document tel qu'il était dans une version. */
+/** Fichier d'un document tel qu'il était dans une version, null s'il n'y était pas. */
 export async function readVersionText(
 	service: GitService,
 	root: string,
 	version: string,
 	path: string,
-): Promise<string> {
-	const files = await service.listFiles(root, version);
-	const file = files.find((file) => file.path === path);
-	if (!file || kindOf(path) !== "document") {
+): Promise<string | null> {
+	if (kindOf(path) !== "document") {
 		throw new VersionFailure("versionNotFound", path);
 	}
+	const files = await service.listFiles(root, version);
+	const file = files.find((file) => file.path === path);
+	if (!file) return null;
 	const contents = await service.readBlobs(root, [file.blob]);
-	return parseMarkdown(contents.get(file.blob)?.toString("utf8") ?? "").body;
+	return contents.get(file.blob)?.toString("utf8") ?? "";
 }

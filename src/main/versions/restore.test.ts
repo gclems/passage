@@ -471,12 +471,12 @@ describe("contenu d'une version", () => {
 		).toEqual(["b2", "Tome 1", "a0"]);
 	});
 
-	it("lit le texte d'un document, et lui seul", async () => {
+	it("lit le fichier d'un document, et lui seul", async () => {
 		const read = (path: string) =>
 			readVersionText(gitService, project.root, first, path);
-		expect(await read(DINNER)).toBe("\nUn.\n");
+		expect(await read(DINNER)).toBe(doc("Le dîner", "Un."));
 		await expect(read("roman.passage")).rejects.toThrow();
-		await expect(read("books/b1/absent.md")).rejects.toThrow();
+		expect(await read("books/b1/absent.md")).toBeNull();
 	});
 });
 
