@@ -53,6 +53,7 @@ export function setYamlText(
 			source,
 			replaceValue(source, pair?.value, text, eol),
 			expected,
+			key,
 			eol,
 		);
 	}
@@ -99,6 +100,7 @@ export function addToYamlList(
 				source,
 				before + separator + added + source.slice(close),
 				expected,
+				key,
 				eol,
 			);
 		}
@@ -113,11 +115,15 @@ export function addToYamlList(
 				(isEnded ? eol : "") +
 				source.slice(end),
 			expected,
+			key,
 			eol,
 		);
 	}
 
-	const first = isScalar(value) && value.value !== null ? [value.value] : [];
+	const first =
+		isScalar(value) && value.value !== null
+			? [keepsForm(value) ? value.value : value.source]
+			: [];
 	const list = [...first, item];
 	const text = stringify(list, { lineWidth: 0 })
 		.trimEnd()
@@ -140,6 +146,7 @@ export function addToYamlList(
 				(isEnded ? eol : "") +
 				source.slice(end),
 			expected,
+			key,
 			eol,
 		);
 	}
@@ -209,7 +216,7 @@ export function removeFromYamlList(
 			.map((node) => source.slice(...(rangeOf(node) ?? [0, 0])));
 		const text = source.slice(start, end);
 		// Sur plusieurs lignes, un commentaire pourrait disparaître.
-		if (/[\r\n]/.test(text)) return rewrite(source, expected, eol);
+		if (/[\r\n]/.test(text)) return rewrite(source, expected, key, eol);
 		written = `${source.slice(0, start)}[${kept.join(", ")}]${source.slice(end)}`;
 	} else {
 		for (const node of removed.reverse()) {
@@ -220,7 +227,7 @@ export function removeFromYamlList(
 		}
 		written = matchEnd(source, written, eol);
 	}
-	return checked(source, written, expected, eol);
+	return checked(source, written, expected, key, eol);
 }
 
 /**
@@ -236,6 +243,11 @@ export function sortYamlList(
 	const doc = readMap(source);
 	const value = findPair(doc, key)?.value;
 	if (!isSeq(value)) return source;
+	const detached = detachAnchor(source, key);
+	if (detached !== source) {
+		const written = sortYamlList(detached, key, rank, eol);
+		return written === detached ? source : written;
+	}
 	const rankOf = (node: unknown) => {
 		const text = scalarText(doc, node);
 		return text === null ? Number.POSITIVE_INFINITY : rank(text);
@@ -256,12 +268,13 @@ export function sortYamlList(
 	const [start, end] = rangeOf(value) ?? [0, 0];
 	if (value.flow) {
 		const text = source.slice(start, end);
-		if (/[\r\n]/.test(text)) return rewrite(source, expected, eol);
+		if (/[\r\n]/.test(text)) return rewrite(source, expected, key, eol);
 		const sorted = order.map((index) => source.slice(...ranges[index]));
 		return checked(
 			source,
 			`${source.slice(0, start)}[${sorted.join(", ")}]${source.slice(end)}`,
 			expected,
+			key,
 			eol,
 		);
 	}
@@ -278,7 +291,7 @@ export function sortYamlList(
 		source.slice(0, first) +
 		order.map((index) => lines[index]).join("") +
 		source.slice(ends[ends.length - 1]);
-	return checked(source, matchEnd(source, written, eol), expected, eol);
+	return checked(source, matchEnd(source, written, eol), expected, key, eol);
 }
 
 /** Valeur d'un nœud simple telle qu'on la lit, null si ce n'en est pas un. */
@@ -461,6 +474,7 @@ function removeValue(
 		source,
 		matchEnd(source, source.slice(0, start) + line + source.slice(end), eol),
 		expected,
+		name,
 		eol,
 	);
 }
@@ -498,7 +512,7 @@ function addPair(
 		(isEnded ? eol : "") +
 		source.slice(offset);
 	items.splice(index + 1, 0, expected.createPair(key, value) as Pair);
-	return checked(source, written, expected, eol);
+	return checked(source, written, expected, key, eol);
 }
 
 /** Termine written par une fin de ligne si source en a une, et sinon non. */
@@ -512,6 +526,7 @@ function checked(
 	source: string,
 	written: string,
 	expected: Document,
+	key: string,
 	eol: string,
 ): string {
 	const actual = parseDocument(written);
@@ -519,23 +534,54 @@ function checked(
 		actual.errors.length === 0 &&
 		(JSON.stringify(actual) === JSON.stringify(expected) ||
 			(written.trim() === "" && isEmpty(expected)));
-	return isExact ? written : rewrite(source, expected, eol);
+	return isExact ? written : rewrite(source, expected, key, eol);
 }
 
 function isEmpty({ contents }: Document): boolean {
 	return isCollection(contents) && contents.items.length === 0;
 }
 
-function rewrite(source: string, expected: Document, eol: string): string {
-	// « 01 » serait réécrit « 1 » : entre guillemets, il reste ce qu'il est.
-	visit(expected, {
-		Scalar(_, node) {
-			if (typeof node.value !== "number" || node.source === undefined) return;
-			if (stringify(node).trim() !== node.source) node.value = node.source;
-		},
-	});
+/** key : clé modifiée. Les autres gardent leur valeur et leur type. */
+function rewrite(
+	source: string,
+	expected: Document,
+	key: string,
+	eol: string,
+): string {
+	keepWrittenItems(expected, key);
 	return (
 		expected.toString({ lineWidth: 0 }).trimEnd().replaceAll("\n", eol) +
 		(source.endsWith("\n") ? eol : "")
 	);
+}
+
+/**
+ * Un nom de tome « 01 » serait réécrit « 1 » : entre guillemets, il reste ce
+ * qu'il est. Lève une erreur si une autre clé reprend ce nombre (*nom), car elle
+ * deviendrait un texte.
+ */
+function keepWrittenItems(doc: Document, key: string): void {
+	const aliased = new Set<unknown>();
+	visit(doc, {
+		Alias(_, alias) {
+			aliased.add(alias.resolve(doc));
+		},
+	});
+	for (const item of listOf(doc, key)) {
+		if (!isScalar(item) || keepsForm(item)) continue;
+		if (aliased.has(item)) {
+			throw new Error(`Référence YAML à ${item.source} dans ${key}`);
+		}
+		item.value = item.source;
+	}
+}
+
+/** false pour un nombre que la bibliothèque écrirait autrement que source. */
+function keepsForm({ value, source, format, minFractionDigits }: Scalar) {
+	if (typeof value !== "number" || source === undefined) return true;
+	// Sans le commentaire ni l'ancre, que stringify écrirait aussi.
+	const bare = new Scalar(value);
+	bare.format = format;
+	bare.minFractionDigits = minFractionDigits;
+	return stringify(bare).trim() === source;
 }
