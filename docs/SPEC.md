@@ -316,7 +316,7 @@ Deux réglages d'affichage indépendants, dans la barre d'outils et le menu Affi
 **Mode concentration** (Ctrl+Maj+D, ⌘⇧D sous macOS) : ne laisse que le texte, et met la fenêtre en plein écran.
 
 - Un bouton discret de chaque côté affiche ou masque la barre du projet et celle du compteur et de la fiche, toutes deux masquées à l'entrée. Ctrl+B et Ctrl+Maj+B (⌘B et ⌘⇧B sous macOS) aussi, sauf depuis le texte, où ils gardent leur effet habituel (gras et citation).
-- Une barre affichée passe par-dessus les marges de la page : le texte et son défilement ne bougent pas.
+- Une barre affichée passe par-dessus les marges de la page : le texte et son défilement ne bougent pas. Sous 1 210 px de large environ (petite fenêtre, zoom), elle recouvre le bord du texte.
 - On en sort par le même raccourci, le menu, un bouton toujours visible, ou Échap si rien d'autre ne l'utilise (dialogue, menu, recherche, champ d'une barre, composition de caractères).
 - À la sortie, les barres et le plein écran sont comme avant. Le mode n'est pas rétabli au lancement.
 - Une recherche ouverte est fermée à l'entrée. Ctrl+F montre la recherche, et la fermer remet la barre de droite comme elle était. Masquer cette barre ferme la recherche.

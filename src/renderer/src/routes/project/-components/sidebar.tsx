@@ -37,10 +37,9 @@ function Sidebar({
 				display === "docked" && "relative",
 				display === "hidden" && "hidden",
 				// « ! » l'emporte sur l'animation, qui suit toujours opened : en
-				// redevenant docked, la barre est aussitôt comme avant. Même largeur
-				// que dans focus-mode-bar.tsx.
+				// redevenant docked, la barre est aussitôt comme avant.
 				display === "overlay" && [
-					"fixed top-0 z-10 w-[max(10vw,300px)]!",
+					"fixed top-0 z-10 w-(--sidebar-overlay-width)!",
 					side === "left" ? "left-0" : "right-0",
 				],
 			)}

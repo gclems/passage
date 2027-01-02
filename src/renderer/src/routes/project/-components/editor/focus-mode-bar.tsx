@@ -25,10 +25,10 @@ function FocusModeBar() {
 			data-focus-mode-bar
 			className={cn(
 				// Largeur de la fenêtre, même si la page, plus large, en dépasse.
-				"flex w-screen shrink-0 items-center gap-x-4 self-start px-6 py-2 text-xs",
-				// Entre les barres affichées, larges comme dans sidebar.tsx.
-				projectBarShown && "pl-[calc(max(10vw,300px)+1.5rem)]",
-				isToolBarShown && "pr-[calc(max(10vw,300px)+1.5rem)]",
+				"flex w-screen shrink-0 items-center gap-x-4 self-start px-6 py-[4px] text-xs",
+				// Entre les barres affichées.
+				projectBarShown && "pl-[calc(var(--sidebar-overlay-width)+1.5rem)]",
+				isToolBarShown && "pr-[calc(var(--sidebar-overlay-width)+1.5rem)]",
 			)}
 		>
 			<BarButton
@@ -75,15 +75,15 @@ function BarButton({
 					variant="ghost"
 					aria-label={label}
 					aria-expanded={isShown}
-					// « ! » : le survol du bouton pâlirait l'icône.
-					className="opacity-60 transition-opacity hover:text-inherit! hover:opacity-100 focus-visible:opacity-100"
+					// « ! » : sinon le bouton pâlit l'icône au survol, et la rapetisse.
+					className="size-[24px] p-0 opacity-75 transition-opacity hover:text-inherit! hover:opacity-100 focus-visible:opacity-100"
 					// Le texte garde le focus et sa sélection.
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={onClick}
 				/>
 			}
 		>
-			<HugeiconsIcon icon={icon} size={18} />
+			<HugeiconsIcon icon={icon} className="size-[18px]! shrink-0" />
 		</Tooltip>
 	);
 }

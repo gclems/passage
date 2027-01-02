@@ -31,6 +31,8 @@ html {
 	font-size: 13px;
 	--text-xs: 12px;
 	--text-sm: 13px;
+	/* Barres latérales affichées par-dessus la page, en mode concentration. */
+	--sidebar-overlay-width: max(10vw, 300px);
 }
 
 @layer base {
