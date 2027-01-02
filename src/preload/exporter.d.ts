@@ -1,3 +1,5 @@
+import type { PandocDocument } from "@shared/pandoc-document";
+
 export type ExportFormat = "docx" | "epub";
 
 /** Le main renvoie un code, le renderer le traduit (clé project.export.errors.<code>). */
@@ -43,6 +45,13 @@ export type ExportResult =
 	| { status: "missingDocuments"; documents: MissingDocument[] }
 	/** size : taille du téléchargement, en octets. */
 	| { status: "pandocRequired"; version: string; size: number }
+	| { status: "error"; code: ExportErrorCode };
+
+export type PreviewRequest = Pick<ExportRequest, "book" | "format">;
+
+export type PreviewResult =
+	/** missing : documents sans fichier, donc hors de l'aperçu. */
+	| { status: "done"; document: PandocDocument; missing: MissingDocument[] }
 	| { status: "error"; code: ExportErrorCode };
 
 export type ExportProgress =

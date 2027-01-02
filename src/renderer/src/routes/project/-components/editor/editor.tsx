@@ -36,6 +36,7 @@ import { SEARCH_SHORTCUT } from "@/routes/project/-hooks/use-workspace-shortcuts
 import { useExportDialogStore } from "@/stores/export-dialog";
 import { useFocusModeStore, useIsToolBarShown } from "@/stores/focus-mode";
 import { useHasUnsaved } from "@/stores/open-documents";
+import { usePreviewStore } from "@/stores/preview";
 import { useSearchStore } from "@/stores/search";
 import { useTextSettingsStore } from "@/stores/text-settings";
 import { useTypewriterStore } from "@/stores/typewriter";
@@ -130,6 +131,9 @@ function Editor({
 							</Menu.Item>
 							<Menu.Item onClick={() => openVersions("history")}>
 								{t("project.versions.historyAction")}
+							</Menu.Item>
+							<Menu.Item onClick={() => usePreviewStore.getState().open()}>
+								{t("project.preview.action")}
 							</Menu.Item>
 							<Menu.Item onClick={() => useExportDialogStore.getState().open()}>
 								{t("project.export.action")}

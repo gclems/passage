@@ -1,7 +1,8 @@
 // Reconstruit resources/export/reference.docx, qui donne leur mise en forme aux
 // DOCX exportés, à partir du modèle par défaut de Pandoc :
 //   node scripts/build-reference-docx.mjs <chemin de pandoc>
-// À relancer après un changement de version de Pandoc ou de style.
+// À relancer après un changement de version de Pandoc ou de style. L'aperçu reprend
+// ces valeurs (preview-docx.css, paginate.ts) : les y reporter aussi.
 
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";

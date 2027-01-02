@@ -5,6 +5,7 @@ export const en = {
 		openProject: "Open Project…",
 		createVersion: "Create a version…",
 		versions: "Versions…",
+		preview: "Preview",
 		export: "Export…",
 		closeProject: "Close Project",
 		settings: "Settings…",
@@ -441,6 +442,33 @@ export const en = {
 				noProject: "No project is open in this window.",
 				unknown: "An unexpected error occurred.",
 			},
+		},
+		preview: {
+			action: "Preview",
+			title: "Preview of “{{title}}”",
+			titleNoBook: "Preview",
+			noBook: "This project has no book to preview.",
+			book: "Book",
+			formats: {
+				docx: "Word",
+				epub: "E-book",
+			},
+			outline: "Contents",
+			content: "Text of the book",
+			pagination: {
+				docx: "Actual page breaks will depend on Word: here, a sheet can be taller than a page.",
+				epub: "The font, text size and page breaks will depend on the e-reader.",
+			},
+			loading: "Preparing the preview…",
+			missing:
+				"The files of these documents are missing or unreadable. They are not in the preview:",
+			conflict:
+				"The preview could not be shown: first choose which version to keep of the texts changed outside Passage.",
+			saveFailed:
+				"The preview could not be shown: these texts could not be saved.",
+			emptyBook: "This book has no document to preview.",
+			retry: "Try again",
+			close: "Close",
 		},
 		export: {
 			action: "Export…",
