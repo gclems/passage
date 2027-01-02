@@ -17,17 +17,19 @@ import type {
 	ExportProgress,
 	ExportRequest,
 	ExportResult,
+	PreviewRequest,
+	PreviewResult,
 } from "../../preload/exporter";
 import { getLocale, i18n } from "../locale";
 import { projectReader } from "../project-fs";
+import { checkFormat } from "./check-format";
 import { ExportError, toExportError } from "./export-error";
 import type { Exporter } from "./exporter";
 import { createPandocExporter } from "./pandoc-exporter";
 import { findPandocRelease } from "./pandoc-release";
+import { previewBook } from "./preview";
 import { readExportBook } from "./read-book";
 import { writeTarget } from "./write-target";
-
-const FORMATS: ExportFormat[] = ["docx", "epub"];
 
 // La progression d'un téléchargement arrive par centaines de morceaux.
 const PROGRESS_INTERVAL_MS = 100;
@@ -88,7 +90,7 @@ async function exportBook(
 	signal: AbortSignal,
 ): Promise<ExportResult> {
 	const { book: name, format, acceptedMissing, allowDownload } = request;
-	if (!FORMATS.includes(format)) throw new ExportError("unknown", "format");
+	checkFormat(format);
 
 	const { book, missing } = await readExportBook(projectReader(sender), name);
 	if (missing.some(({ id }) => !acceptedMissing.includes(id))) {
@@ -161,6 +163,11 @@ export function setupExporter(): void {
 				if (running.get(sender.id) === controller) running.delete(sender.id);
 			}
 		},
+	);
+	ipcMain.handle(
+		"exporter:preview",
+		({ sender }, request: PreviewRequest): Promise<PreviewResult> =>
+			previewBook(projectReader(sender), request, getLocale()),
 	);
 	ipcMain.on("exporter:cancel", (event) =>
 		running.get(event.sender.id)?.abort(),

@@ -6,6 +6,7 @@ export const fr = {
 		openProject: "Ouvrir un projet…",
 		createVersion: "Créer une version…",
 		versions: "Versions…",
+		preview: "Prévisualiser",
 		export: "Exporter…",
 		closeProject: "Fermer le projet",
 		settings: "Paramètres…",
@@ -438,6 +439,33 @@ export const fr = {
 				noProject: "Aucun projet n'est ouvert dans cette fenêtre.",
 				unknown: "Une erreur inattendue s'est produite.",
 			},
+		},
+		preview: {
+			action: "Prévisualiser",
+			title: "Aperçu de « {{title}} »",
+			titleNoBook: "Aperçu",
+			noBook: "Ce projet n'a aucun tome à prévisualiser.",
+			book: "Tome",
+			formats: {
+				docx: "Word",
+				epub: "Livre numérique",
+			},
+			outline: "Sommaire",
+			content: "Texte du tome",
+			pagination: {
+				docx: "Le découpage réel en pages dépendra de Word : ici, une feuille peut être plus haute qu'une page.",
+				epub: "La police, la taille du texte et le découpage en pages dépendront de la liseuse.",
+			},
+			loading: "Préparation de l'aperçu…",
+			missing:
+				"Le fichier de ces documents est introuvable ou illisible. Ils ne sont pas dans l'aperçu :",
+			conflict:
+				"L'aperçu n'a pas pu s'afficher : choisissez d'abord quelle version garder des textes modifiés hors de Passage.",
+			saveFailed:
+				"L'aperçu n'a pas pu s'afficher : ces textes n'ont pas pu être enregistrés.",
+			emptyBook: "Ce tome n'a aucun document à prévisualiser.",
+			retry: "Réessayer",
+			close: "Fermer",
 		},
 		export: {
 			action: "Exporter…",

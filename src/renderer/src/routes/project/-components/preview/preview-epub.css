@@ -1,0 +1,84 @@
+/* resources/export/epub.css, et ce qu'il garde de la feuille de style de Pandoc :
+   taille et graisse des titres, trait du séparateur, police. Pandoc ne numérote
+   pas les notes elles-mêmes, que la plupart des liseuses montrent à l'appel. */
+.preview-epub {
+	font-family: Georgia, "Liberation Serif", serif;
+	font-size: 16px;
+	line-height: 1.4;
+
+	& .preview-page {
+		width: 560px;
+		min-height: 746px;
+		padding: 48px 56px;
+		color: #1a1a1a;
+	}
+
+	& p {
+		text-align: justify;
+		text-indent: 1.5em;
+	}
+
+	& :is(h1, h2, h3, h4, h5, h6) {
+		margin: 2em 0 1.5em;
+		line-height: 1.2;
+	}
+
+	& h1 {
+		font-size: 2em;
+	}
+
+	& h2 {
+		font-size: 1.5em;
+	}
+
+	& h3 {
+		font-size: 1.3em;
+	}
+
+	& h4 {
+		font-size: 1.2em;
+	}
+
+	& h5 {
+		font-size: 1.1em;
+	}
+
+	& .preview-author {
+		text-align: center;
+		text-indent: 0;
+	}
+
+	& blockquote {
+		margin: 1em 0 1em 2em;
+	}
+
+	& hr {
+		width: 20%;
+		height: 1px;
+		margin: 1.5em auto;
+		border: none;
+		background: #1a1a1a;
+	}
+
+	& sup {
+		font-size: 0.75em;
+		line-height: 0;
+	}
+
+	& .preview-notes {
+		padding-top: 1.5em;
+
+		&::before {
+			display: block;
+			width: 20%;
+			height: 1px;
+			margin-bottom: 1.5em;
+			background: #1a1a1a;
+			content: "";
+		}
+
+		& p {
+			text-indent: 0;
+		}
+	}
+}

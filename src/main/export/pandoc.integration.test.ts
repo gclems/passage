@@ -85,8 +85,11 @@ describe.skipIf(!archive)(`avec Pandoc ${PANDOC_VERSION}`, () => {
 
 	afterAll(() => rm(root, { recursive: true, force: true }));
 
-	async function convert(format: ExportFormat): Promise<Map<string, string>> {
-		const output = Buffer.from(await exporter.convert(book, format, signal));
+	async function convert(
+		format: ExportFormat,
+		content = book,
+	): Promise<Map<string, string>> {
+		const output = Buffer.from(await exporter.convert(content, format, signal));
 		return new Map(
 			readZipEntries(output).map(({ name, method, data }) => [
 				name,
@@ -146,6 +149,29 @@ describe.skipIf(!archive)(`avec Pandoc ${PANDOC_VERSION}`, () => {
 		expect(pages[1][1]).toContain("text-indent: 1.5em");
 		expect(decode(pages[1][1])).toMatch(/Note une\..*Note deux\./s);
 	}, 30_000);
+
+	// L'aperçu ajoute ce titre de la même façon (paginate.ts).
+	it.each([
+		["une scène", [scene("Texte."), chapter("Un", "")], ["Un"]],
+		["rien", [], []],
+	])(
+		"commence par le titre du tome un EPUB dont le premier bloc est %s",
+		async (_, nodes, others) => {
+			const files = await convert("epub", { ...book, nodes });
+			const titles = [...files]
+				.filter(([name]) => /text\/ch\d+/.test(name))
+				.map(([, html]) => html.match(/<h\d[^>]*>.*?<\/h\d>/g)?.map(decode));
+			const expected = [book.title, ...others];
+			expect(titles).toEqual(expected.map((title) => [title]));
+			const toc = files
+				.get("EPUB/nav.xhtml")
+				?.match(/<nav[^>]*id="toc".*<\/nav>/);
+			expect(toc?.[0].match(/<a [^>]*>.*?<\/a>/g)?.map(decode)).toEqual(
+				expected,
+			);
+		},
+		30_000,
+	);
 
 	// En dernier : l'installation est supprimée.
 	it.each([0, 1000, 5_000_000, 100_000_000])(
