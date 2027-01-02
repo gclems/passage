@@ -42,6 +42,8 @@ export const en = {
 		},
 	},
 	update: {
+		checkingProgress: "Checking for updates…",
+		downloadingProgress: "Downloading Passage {{version}}…",
 		ready: "Passage {{version}} is ready",
 		readyDetail:
 			"Restart to install it. Otherwise it will be installed when you quit Passage.",

@@ -1,4 +1,4 @@
-import type { UpdateNotice } from "../preload/updater";
+import type { UpdateNotice, UpdateProgress } from "../preload/updater";
 
 /** Accès aux mises à jour publiées : electron-updater, ou un faux dans les tests. */
 export type UpdateSource = {
@@ -26,6 +26,8 @@ type UpdateFlowOptions = {
 	/** Demande la sortie de l'app, que les fenêtres modifiées peuvent retenir. */
 	quit: () => void;
 	onNotice: (notice: UpdateNotice | null) => void;
+	/** Étape en cours, null quand la recherche et le téléchargement sont finis. */
+	onProgress: (progress: UpdateProgress | null) => void;
 };
 
 // electron-updater n'abandonne jamais une requête restée sans réponse.
@@ -47,12 +49,14 @@ export function createUpdateFlow({
 	canInstall,
 	quit,
 	onNotice,
+	onProgress,
 }: UpdateFlowOptions) {
 	let checking: Promise<UpdateResult> | null = null;
 	let downloading: Extract<UpdateResult, { status: "downloading" }> | null =
 		null;
 	let readyVersion: string | null = null;
 	let notice: UpdateNotice | null = null;
+	let progress: UpdateProgress | null = null;
 	let postponedVersion: string | null = null;
 	let restarting = false;
 
@@ -63,8 +67,14 @@ export function createUpdateFlow({
 		onNotice(notice);
 	}
 
+	function setProgress(next: UpdateProgress | null): void {
+		progress = next;
+		onProgress(progress);
+	}
+
 	async function download(version: string): Promise<boolean> {
 		try {
+			setProgress({ status: "downloading", version });
 			await source.download();
 			readyVersion = version;
 			announce({ version, action: "restart" });
@@ -74,11 +84,13 @@ export function createUpdateFlow({
 			return false;
 		} finally {
 			downloading = null;
+			setProgress(null);
 		}
 	}
 
 	async function search(): Promise<UpdateResult> {
 		try {
+			setProgress({ status: "checking" });
 			const version = await withTimeout(source.check(), CHECK_TIMEOUT_MS);
 			if (version === null) return { status: "upToDate" };
 			if (!canInstall) {
@@ -96,11 +108,14 @@ export function createUpdateFlow({
 			return { status: "failed" };
 		} finally {
 			checking = null;
+			// Sinon, le téléchargement a pris le relais.
+			if (!downloading) setProgress(null);
 		}
 	}
 
 	return {
 		getNotice: (): UpdateNotice | null => notice,
+		getProgress: (): UpdateProgress | null => progress,
 
 		/** Cherche une nouvelle version, et la télécharge si l'app sait l'installer. */
 		async check(): Promise<UpdateResult> {

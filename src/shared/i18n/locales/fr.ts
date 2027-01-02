@@ -43,6 +43,8 @@ export const fr = {
 		},
 	},
 	update: {
+		checkingProgress: "Recherche de mises à jour…",
+		downloadingProgress: "Téléchargement de Passage {{version}}…",
 		ready: "Passage {{version}} est prêt",
 		readyDetail:
 			"Redémarrez pour l'installer. Sinon, il sera installé quand vous quitterez Passage.",

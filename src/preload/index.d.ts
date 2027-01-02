@@ -11,7 +11,7 @@ import type {
 import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
-import type { UpdateNotice } from "./updater";
+import type { UpdateNotice, UpdateProgress } from "./updater";
 import type {
 	CreateVersionResult,
 	RestoreVersionRequest,
@@ -139,6 +139,12 @@ type Api = {
 		openReleasePage: () => void;
 		/** Appelé quand l'avis change, null s'il n'y a plus rien à signaler. Renvoie la fonction de désabonnement. */
 		onNotice: (callback: (notice: UpdateNotice | null) => void) => () => void;
+		/** Recherche ou téléchargement en cours, pour une fenêtre ouverte entre-temps. */
+		getProgress: () => Promise<UpdateProgress | null>;
+		/** Appelé à chaque étape, null quand plus rien n'est en cours. Renvoie la fonction de désabonnement. */
+		onProgress: (
+			callback: (progress: UpdateProgress | null) => void,
+		) => () => void;
 	};
 	/** Appelé quand l'export est demandé depuis le menu natif. Renvoie la fonction de désabonnement. */
 	onExportOpen: (callback: () => void) => () => void;

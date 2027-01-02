@@ -10,6 +10,7 @@ import {
 import { ShantyRoot } from "shanty-ui";
 
 import { SettingsDialog } from "@/components/settings-dialog";
+import { UpdateIndicator } from "@/components/update-indicator";
 import { UpdateToast } from "@/components/update-toast";
 import { useSettingsDialogStore } from "@/stores/settings-dialog";
 
@@ -64,6 +65,7 @@ function RootLayout(): React.JSX.Element {
 		<ShantyRoot tooltip toast>
 			<Outlet />
 			<SettingsDialog />
+			<UpdateIndicator />
 			<UpdateToast />
 		</ShantyRoot>
 	);

@@ -12,7 +12,7 @@ import type {
 import type { DirectoryEntry, DraftFile, FsRoot } from "./project-fs";
 import type { RecentProject } from "./recent-projects";
 import type { UnsavedChoice } from "./unsaved-changes";
-import type { UpdateNotice } from "./updater";
+import type { UpdateNotice, UpdateProgress } from "./updater";
 import type {
 	CreateVersionResult,
 	RestoreVersionRequest,
@@ -143,6 +143,18 @@ const api = {
 			): void => callback(notice);
 			ipcRenderer.on("updater:notice", listener);
 			return () => ipcRenderer.removeListener("updater:notice", listener);
+		},
+		getProgress: (): Promise<UpdateProgress | null> =>
+			ipcRenderer.invoke("updater:getProgress"),
+		onProgress: (
+			callback: (progress: UpdateProgress | null) => void,
+		): (() => void) => {
+			const listener = (
+				_event: Electron.IpcRendererEvent,
+				progress: UpdateProgress | null,
+			): void => callback(progress);
+			ipcRenderer.on("updater:progress", listener);
+			return () => ipcRenderer.removeListener("updater:progress", listener);
 		},
 	},
 	onExportOpen: (callback: () => void): (() => void) => {

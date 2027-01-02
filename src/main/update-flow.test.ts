@@ -7,6 +7,7 @@ const download = vi.fn<() => Promise<void>>();
 const install = vi.fn();
 const quit = vi.fn();
 const onNotice = vi.fn();
+const onProgress = vi.fn();
 
 const create = (canInstall = true) =>
 	createUpdateFlow({
@@ -14,6 +15,7 @@ const create = (canInstall = true) =>
 		canInstall,
 		quit,
 		onNotice,
+		onProgress,
 	});
 
 /** Flux dont la version 2.0.0 est téléchargée. */
@@ -111,6 +113,67 @@ it("signale seulement la version que l'app ne sait pas installer", async () => {
 	expect(download).not.toHaveBeenCalled();
 	expect(quit).not.toHaveBeenCalled();
 	expect(install).not.toHaveBeenCalled();
+});
+
+it("montre la recherche, puis le téléchargement, jusqu'à la version prête", async () => {
+	const steps: unknown[] = [];
+	onProgress.mockImplementation((progress) => steps.push(progress));
+	onNotice.mockImplementation(() => steps.push("avis"));
+	let finish = (): void => undefined;
+	download.mockReturnValue(
+		new Promise((resolve) => {
+			finish = resolve;
+		}),
+	);
+	const flow = create();
+	expect(flow.getProgress()).toBeNull();
+	const checking = flow.check();
+	expect(flow.getProgress()).toEqual({ status: "checking" });
+	const result = await checking;
+	const downloading = { status: "downloading", version: "2.0.0" };
+	expect(flow.getProgress()).toEqual(downloading);
+	finish();
+	if (result.status === "downloading") await result.finished;
+	expect(flow.getProgress()).toBeNull();
+	expect(steps).toEqual([{ status: "checking" }, downloading, "avis", null]);
+	// Version déjà prête : rien ne se passe, rien n'est montré.
+	await flow.check();
+	expect(steps).toHaveLength(4);
+});
+
+it("ne montre plus rien après une recherche sans téléchargement", async () => {
+	const checkAndGetSteps = async (canInstall: boolean) => {
+		onProgress.mockClear();
+		const flow = create(canInstall);
+		await flow.check();
+		expect(flow.getProgress()).toBeNull();
+		return onProgress.mock.calls.map(([progress]) => progress);
+	};
+	const steps = [{ status: "checking" }, null];
+	expect(await checkAndGetSteps(false)).toEqual(steps);
+	check.mockResolvedValueOnce(null);
+	expect(await checkAndGetSteps(true)).toEqual(steps);
+	check.mockRejectedValueOnce(new Error("hors ligne"));
+	expect(await checkAndGetSteps(true)).toEqual(steps);
+});
+
+it("ne montre plus rien après un téléchargement échoué ou une recherche abandonnée", async () => {
+	const flow = create();
+	download.mockRejectedValueOnce(new Error("coupure"));
+	const result = await flow.check();
+	if (result.status === "downloading") await result.finished;
+	expect(flow.getProgress()).toBeNull();
+	expect(onProgress).toHaveBeenLastCalledWith(null);
+
+	vi.useFakeTimers();
+	check.mockReturnValue(new Promise(() => undefined));
+	const abandoned = flow.check();
+	await vi.advanceTimersByTimeAsync(CHECK_TIMEOUT_MS - 1);
+	expect(flow.getProgress()).toEqual({ status: "checking" });
+	await vi.advanceTimersByTimeAsync(1);
+	await abandoned;
+	expect(flow.getProgress()).toBeNull();
+	expect(onProgress).toHaveBeenLastCalledWith(null);
 });
 
 it("« Plus tard » retire l'avis jusqu'à la version suivante", async () => {
