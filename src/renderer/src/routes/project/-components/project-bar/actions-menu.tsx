@@ -5,22 +5,29 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useTranslation } from "react-i18next";
 import { Button, cn, Menu } from "shanty-ui";
 
-/** Menu « … » d'une note ou d'une catégorie. S'ouvre aussi au clic droit. */
+/** Menu « … » d'une note, d'une catégorie ou d'un tome. S'ouvre aussi au clic droit. */
 function ActionsMenu({
 	title,
 	opened,
 	onOpenedChange,
+	canRename,
 	onRename,
 	onDelete,
+	deleteLabel,
 	getFocusTarget,
+	children,
 }: {
 	title: string;
 	opened: boolean;
 	onOpenedChange: (opened: boolean) => void;
+	canRename: boolean;
 	onRename: () => void;
 	onDelete: () => void;
+	deleteLabel?: string;
 	/** Élément qui reçoit le focus à la fermeture. */
 	getFocusTarget: () => HTMLElement | null;
+	/** Actions à ajouter avant la suppression. */
+	children?: React.ReactNode;
 }) {
 	const { t } = useTranslation();
 	// Renommer donne le focus à un champ, que le menu ne doit pas reprendre.
@@ -48,6 +55,8 @@ function ActionsMenu({
 				finalFocus={() => (isRenaming.current ? false : getFocusTarget())}
 			>
 				<Menu.Item
+					className="data-disabled:opacity-50"
+					disabled={!canRename}
 					onClick={() => {
 						isRenaming.current = true;
 						onRename();
@@ -55,8 +64,9 @@ function ActionsMenu({
 				>
 					{t("project.structure.rename")}
 				</Menu.Item>
+				{children}
 				<Menu.Item color="destructive" onClick={onDelete}>
-					{t("project.notes.delete")}
+					{deleteLabel ?? t("project.notes.delete")}
 				</Menu.Item>
 			</Menu.Popup>
 		</Menu>

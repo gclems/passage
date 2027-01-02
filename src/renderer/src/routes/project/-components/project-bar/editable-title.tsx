@@ -15,7 +15,7 @@ export type TitleButtonProps = {
 };
 
 /**
- * Titre d'une note ou d'une catégorie, qu'on renomme en place (double-clic, F2
+ * Titre d'une note, d'une catégorie ou d'un tome, qu'on renomme en place (double-clic, F2
  * ou menu) ou supprime (Suppr ou menu).
  */
 function EditableTitle({
@@ -25,6 +25,10 @@ function EditableTitle({
 	onFocused,
 	onRename,
 	onDelete,
+	canRename = true,
+	deleteLabel,
+	onShift,
+	menuItems,
 	className,
 	children,
 }: {
@@ -36,6 +40,13 @@ function EditableTitle({
 	onFocused: () => void;
 	onRename: (title: string) => void;
 	onDelete: () => void;
+	canRename?: boolean;
+	/** « Supprimer… » par défaut. */
+	deleteLabel?: string;
+	/** Alt+flèche vers le haut ou le bas. */
+	onShift?: (direction: "up" | "down") => void;
+	/** Autres actions du menu. */
+	menuItems?: React.ReactNode;
 	className?: string;
 	children: (props: TitleButtonProps) => React.ReactNode;
 }) {
@@ -69,12 +80,14 @@ function EditableTitle({
 						ref: button,
 						onKeyDown: (event) => {
 							const command = rowCommand(event);
-							if (command === "rename") setIsRenaming(true);
+							if (command === "rename" && canRename) setIsRenaming(true);
 							else if (command === "trash") onDelete();
+							else if (onShift && (command === "up" || command === "down"))
+								onShift(command);
 							else return;
 							event.preventDefault();
 						},
-						onDoubleClick: () => setIsRenaming(true),
+						onDoubleClick: () => setIsRenaming(canRename),
 						onContextMenu: (event) => {
 							event.preventDefault();
 							setMenuOpened(true);
@@ -84,10 +97,14 @@ function EditableTitle({
 						title={title}
 						opened={menuOpened}
 						onOpenedChange={setMenuOpened}
+						canRename={canRename}
 						onRename={() => setIsRenaming(true)}
 						onDelete={onDelete}
+						deleteLabel={deleteLabel}
 						getFocusTarget={() => button.current}
-					/>
+					>
+						{menuItems}
+					</ActionsMenu>
 				</>
 			)}
 		</div>

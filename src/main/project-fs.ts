@@ -16,6 +16,7 @@ import {
 	resolve,
 } from "node:path";
 
+import { type BookTarget, listBookFolders } from "@shared/books";
 import { isProjectFile, PROJECT_FORMAT } from "@shared/project";
 import { parseProjectFormat, setProjectLanguage } from "@shared/project-config";
 import {
@@ -29,7 +30,14 @@ import {
 	type WebContents,
 } from "electron";
 
-import type { FsNode, FsRoot } from "../preload/project-fs";
+import type { DirectoryEntry, FsNode, FsRoot } from "../preload/project-fs";
+import {
+	type BookProject,
+	createBook,
+	deleteBook,
+	moveBook,
+	unlistBook,
+} from "./books";
 import { listDrafts, removeDraft, writeDraft } from "./drafts";
 import { entryType } from "./entry-type";
 import { listDirectory } from "./list-directory";
@@ -299,6 +307,16 @@ function writeIn(sender: WebContents, task: () => Promise<void>) {
 	return runExclusive(rootOf(sender), task);
 }
 
+/** Opération sur les tomes du projet de la fenêtre, dans la même file. */
+function updateBooks<T>(
+	sender: WebContents,
+	task: (project: BookProject) => Promise<T>,
+): Promise<T> {
+	const { root, file } = projectOf(sender);
+	const readFolders = async () => listBookFolders(await readTree(root));
+	return runExclusive(root, () => task({ root, file, readFolders }));
+}
+
 export function setupProjectFsIpc(): void {
 	handle("projectFs:open", (event, projectFile: unknown) =>
 		open(event.sender, projectFile),
@@ -361,4 +379,20 @@ export function setupProjectFsIpc(): void {
 		const target = resolveInRoot(event.sender, path);
 		return writeIn(event.sender, () => shell.trashItem(target));
 	});
+	handle("projectFs:createBook", (event, title: string) =>
+		updateBooks(event.sender, (project) => createBook(project, title)),
+	);
+	handle("projectFs:moveBook", (event, name: string, target: BookTarget) =>
+		updateBooks(event.sender, (project) => moveBook(project, name, target)),
+	);
+	handle(
+		"projectFs:deleteBook",
+		(event, name: string, expected: DirectoryEntry[]) =>
+			updateBooks(event.sender, (project) =>
+				deleteBook(project, name, expected, (path) => shell.trashItem(path)),
+			),
+	);
+	handle("projectFs:unlistBook", (event, name: string) =>
+		updateBooks(event.sender, (project) => unlistBook(project, name)),
+	);
 }

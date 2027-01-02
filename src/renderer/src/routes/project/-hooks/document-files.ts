@@ -2,11 +2,26 @@ import { parseMarkdown, setDocumentTitle } from "@shared/markdown";
 import { projectFsErrorCode } from "@shared/project-fs-error";
 
 import { DocumentHeaderError } from "@/routes/project/-hooks/document-header";
-import { enqueue } from "@/routes/project/-hooks/save-documents";
+import {
+	enqueue,
+	saveBeforeTrash,
+} from "@/routes/project/-hooks/save-documents";
 import { useDocumentFieldsStore } from "@/stores/document-fields";
 import { useProjectTreeStore } from "@/stores/project-tree";
 
 // Communs aux opérations sur le manuscrit et sur les notes.
+
+export type DirectoryEntry = Awaited<
+	ReturnType<Window["api"]["projectFs"]["listDirectory"]>
+>[number];
+
+/** Un texte à supprimer n'a pas pu être enregistré d'abord. */
+export class UnsavedTextError extends Error {
+	constructor() {
+		super("Un texte n'a pas pu être enregistré");
+		this.name = "UnsavedTextError";
+	}
+}
 
 /** Titre sur une seule ligne, vide s'il n'y a rien à garder. */
 export function cleanTitle(title: string): string {
@@ -76,4 +91,16 @@ export async function isMissing(path: string): Promise<boolean> {
 	} catch (error) {
 		return projectFsErrorCode(error) === "notFound";
 	}
+}
+
+/**
+ * Tout ce que contient un dossier, à montrer avant de le supprimer. Ses textes
+ * sont d'abord enregistrés, pour que le contenu ne change plus ensuite.
+ */
+export function inspectDirectory(path: string): Promise<DirectoryEntry[]> {
+	return runOperation(async (checkOpen) => {
+		if (!(await saveBeforeTrash(path))) throw new UnsavedTextError();
+		checkOpen();
+		return window.api.projectFs.listDirectory(path);
+	});
 }

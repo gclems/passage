@@ -1,4 +1,5 @@
 import { electronAPI } from "@electron-toolkit/preload";
+import type { BookTarget } from "@shared/books";
 import type { Locale } from "@shared/i18n";
 import { contextBridge, ipcRenderer } from "electron";
 
@@ -62,6 +63,14 @@ const api = {
 			ipcRenderer.invoke("projectFs:rename", from, to),
 		delete: (path: string): Promise<void> =>
 			ipcRenderer.invoke("projectFs:delete", path),
+		createBook: (title: string): Promise<string> =>
+			ipcRenderer.invoke("projectFs:createBook", title),
+		moveBook: (name: string, target: BookTarget): Promise<void> =>
+			ipcRenderer.invoke("projectFs:moveBook", name, target),
+		deleteBook: (name: string, expected: DirectoryEntry[]): Promise<void> =>
+			ipcRenderer.invoke("projectFs:deleteBook", name, expected),
+		unlistBook: (name: string): Promise<void> =>
+			ipcRenderer.invoke("projectFs:unlistBook", name),
 		listDrafts: (): Promise<DraftFile[]> =>
 			ipcRenderer.invoke("projectFs:listDrafts"),
 		writeDraft: (id: string, content: string): Promise<void> =>

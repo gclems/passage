@@ -1,4 +1,5 @@
 import { ElectronAPI } from "@electron-toolkit/preload";
+import type { BookTarget } from "@shared/books";
 import type { Locale } from "@shared/i18n";
 
 import type { ExportProgress, ExportRequest, ExportResult } from "./exporter";
@@ -65,6 +66,18 @@ type Api = {
 		rename: (from: string, to: string) => Promise<void>;
 		/** Envoie un fichier ou dossier à la corbeille de l'OS. */
 		delete: (path: string) => Promise<void>;
+		/** Crée un tome vide, listé en dernier, et renvoie le nom de son dossier. */
+		createBook: (title: string) => Promise<string>;
+		/** Change la place d'un tome (nom de son dossier) dans le projet. */
+		moveBook: (name: string, target: BookTarget) => Promise<void>;
+		/**
+		 * Envoie le dossier d'un tome à la corbeille de l'OS, puis le retire de la
+		 * liste. Échoue sans rien supprimer s'il ne contient pas exactement
+		 * expected, renvoyé par listDirectory.
+		 */
+		deleteBook: (name: string, expected: DirectoryEntry[]) => Promise<void>;
+		/** Retire de la liste un tome dont le dossier n'existe pas. */
+		unlistBook: (name: string) => Promise<void>;
 		/** Brouillons de reprise laissés dans le projet, contenu à valider. */
 		listDrafts: () => Promise<DraftFile[]>;
 		/** Crée ou remplace un brouillon de reprise. */

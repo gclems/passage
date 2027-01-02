@@ -3,6 +3,7 @@ import { getSchema } from "@tiptap/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { editorExtensions } from "@/routes/project/-components/editor/extensions";
+import { UnsavedTextError } from "@/routes/project/-hooks/document-files";
 import { DocumentHeaderError } from "@/routes/project/-hooks/document-header";
 import {
 	CategoryChangedError,
@@ -14,7 +15,6 @@ import {
 	inspectCategory,
 	renameCategory,
 	renameNote,
-	UnsavedTextError,
 } from "@/routes/project/-hooks/note-files";
 import {
 	autoSaveDocuments,

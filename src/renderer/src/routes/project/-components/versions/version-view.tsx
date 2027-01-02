@@ -264,7 +264,7 @@ function ReadOnlyText({ body }: { body: string }) {
 		editorProps: {
 			attributes: {
 				class:
-					"select-text hyphens-auto font-editor text-[18px] leading-[1.7] outline-none",
+					"select-text hyphens-auto font-editor text-[16px] leading-[1.7] outline-none",
 			},
 		},
 	});

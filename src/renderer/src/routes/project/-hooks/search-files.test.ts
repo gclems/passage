@@ -70,6 +70,8 @@ describe("liste des documents", () => {
 		nodes: invalid ? [] : [node(`${prefix}1`, [node(`${prefix}2`)])],
 		trash: invalid ? [] : [node(`${prefix}4`)],
 		unclassified: invalid ? [] : [{ ...note(`${prefix}3`), labels: [] }],
+		listed: true,
+		missing: false,
 		invalid,
 	});
 	const { documents, trash } = listDocuments(

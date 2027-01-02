@@ -4,6 +4,8 @@ export const PROJECT_FS_ERROR_CODES = [
 	"newerFormat",
 	"invalidPath",
 	"invalidContent",
+	"invalidConfig",
+	"contentChanged",
 	"alreadyExists",
 	"notFound",
 	"permissionDenied",

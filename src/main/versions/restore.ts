@@ -6,7 +6,6 @@ import {
 	BOOKS_DIRECTORY,
 	bookPath,
 	isProjectFile,
-	MANUSCRIPT_FILE,
 	PROJECT_FORMAT,
 } from "@shared/project";
 import { parseProjectConfig, parseProjectFormat } from "@shared/project-config";
@@ -69,7 +68,10 @@ async function findTargets(
 	]);
 }
 
-/** Un document d'un tome retiré du projet serait restauré sans se voir. */
+/**
+ * Un document d'un tome disparu reviendrait seul, sans la structure du tome. Si
+ * son dossier est là, le tome est affiché, même absent de l'ordre.
+ */
 async function assertBookExists(
 	root: string,
 	projectFile: string,
@@ -77,15 +79,14 @@ async function assertBookExists(
 ): Promise<void> {
 	const [directory, book] = path.split("/");
 	if (directory !== BOOKS_DIRECTORY) return;
-	let isListed = false;
 	try {
-		const config = await readFile(join(root, projectFile), "utf8");
-		isListed = parseProjectConfig(config).books.includes(book);
-		await stat(join(root, bookPath(book, MANUSCRIPT_FILE)));
+		// Fichier d'entrée illisible : aucun tome n'est affiché.
+		parseProjectConfig(await readFile(join(root, projectFile), "utf8"));
+		const folder = await stat(join(root, bookPath(book)));
+		if (!folder.isDirectory()) throw new Error(`Pas un dossier : ${book}`);
 	} catch {
-		isListed = false;
+		throw new VersionFailure("bookMissing", book);
 	}
-	if (!isListed) throw new VersionFailure("bookMissing", book);
 }
 
 /**

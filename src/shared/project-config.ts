@@ -2,7 +2,7 @@ import { isMap, isScalar, parse, parseDocument } from "yaml";
 import * as z from "zod";
 
 import { normalizeLanguage } from "./language";
-import { setYamlText } from "./yaml-text";
+import { readYamlList, setYamlText } from "./yaml-text";
 
 // Ces fichiers peuvent être édités à la main : une valeur absente ou mal formée
 // prend sa valeur par défaut, sans faire perdre le reste. Seul un YAML
@@ -37,8 +37,6 @@ export const DEFAULT_STATUSES = ["draft", "revised", "final"] as const;
 
 const projectConfig = tolerantObject({
 	title: text,
-	/** Tomes dans l'ordre, par nom de dossier dans books/. */
-	books: tolerantList(z.string()),
 	/** Langue du texte (BCP 47), null si absente ou invalide. */
 	language: z.unknown().optional().transform(normalizeLanguage),
 	/** Auteurs, dans l'ordre : une liste, ou un seul nom. */
@@ -62,11 +60,18 @@ const noteCategoryConfig = tolerantObject({ title: text, name: text });
 
 const titledConfig = tolerantObject({ title: text });
 
-export type ProjectConfig = z.output<typeof projectConfig>;
+export type ProjectConfig = z.output<typeof projectConfig> & {
+	/** Tomes dans l'ordre, par nom de dossier dans books/. */
+	books: string[];
+};
 
 /** Fichier d'entrée du projet (.passage). */
 export function parseProjectConfig(content: string): ProjectConfig {
-	return projectConfig.parse(parse(content));
+	return {
+		...projectConfig.parse(parse(content)),
+		// « - 01 » est un nombre pour YAML, mais bien un nom de dossier.
+		books: readYamlList(content, "books"),
+	};
 }
 
 /**

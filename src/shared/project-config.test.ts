@@ -78,6 +78,22 @@ it.each([
 });
 
 it.each([
+	[
+		"books:\n  - 01\n  - 1.10\n  - 1e3\n  - 2024\n",
+		["01", "1.10", "1e3", "2024"],
+	],
+	["books: ['01', a, [], null, {k: 1}]", ["01", "a"]],
+	["x: &l [01]\nbooks: *l\n", ["01"]],
+	["books: {a: 1}", []],
+	["books: a", []],
+	["title: A", []],
+	["- a", []],
+	["", []],
+])("tomes de %j", (content, expected) => {
+	expect(parseProjectConfig(content).books).toEqual(expected);
+});
+
+it.each([
 	["statuses:\n  - idée\n  - ' écrit '\n  - idée\n  - 1", ["idée", "écrit"]],
 	["title: A", ["draft", "revised", "final"]],
 	["statuses: []", ["draft", "revised", "final"]],

@@ -16,6 +16,7 @@ import {
 import { parseMarkdown, setDocumentTitle } from "@shared/markdown";
 import { bookPath, MANUSCRIPT_FILE } from "@shared/project";
 import { projectFsErrorCode } from "@shared/project-fs-error";
+import { setYamlText } from "@shared/yaml-text";
 
 import {
 	isMissing,
@@ -163,6 +164,21 @@ export function updateManuscript(
 			applyChange(book, content, change),
 		),
 	);
+}
+
+/** Change le titre d'un tome. Son dossier garde son nom. */
+export function renameBook(book: string, title: string): Promise<void> {
+	return runOperation(async (checkOpen) => {
+		// Échoue si le dossier a disparu : écrire manuscript.yaml le recréerait.
+		await window.api.projectFs.listDirectory(bookPath(book));
+		await writeManuscript(book, checkOpen, async (content) => {
+			try {
+				return setYamlText(content, "title", title);
+			} catch (error) {
+				throw new ManuscriptFormatError(error);
+			}
+		});
+	});
 }
 
 /** Crée un document vide dans un tome, et renvoie son chemin. */

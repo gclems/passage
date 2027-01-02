@@ -57,7 +57,6 @@ export async function readExportBook(
 	let comments: Map<string, string>;
 	try {
 		config = parseProjectConfig(await readConfig());
-		if (!config.books.includes(name)) throw new Error(`Tome inconnu : ${name}`);
 		content = await readFile(bookPath(name, MANUSCRIPT_FILE));
 		manuscript = parseManuscript(content);
 		comments = readTitleComments(content);

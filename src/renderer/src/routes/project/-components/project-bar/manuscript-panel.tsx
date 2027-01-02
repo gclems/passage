@@ -201,7 +201,9 @@ function ManuscriptPanel({ book }: { book: Book }) {
 	if (book.invalid) {
 		return (
 			<p role="alert" className="p-2 text-destructive text-sm">
-				{t("project.structure.invalidManuscript")}
+				{book.missing
+					? t("project.books.missingHint")
+					: t("project.structure.invalidManuscript")}
 			</p>
 		);
 	}

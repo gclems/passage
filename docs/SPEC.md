@@ -73,7 +73,7 @@ title: A tale of melted ice and cold fire
 language: fr # langue du texte (BCP 47)
 authors: # facultatif
   - Clément Grihon
-books: # tomes dans l'ordre, par nom de dossier dans books/
+books: # tomes dans l'ordre, par nom de dossier dans books/ (§5)
   - book1
 statuses: # statuts proposés pour les documents (§5.1), facultatif
   - draft
@@ -97,7 +97,16 @@ summary: >
 
 ## 5. Manuscrit
 
-Chaque tome a son dossier `books/<tome>/`, listé dans la clé `books` du fichier `.passage`.
+Chaque tome a son dossier `books/<tome>/`, listé dans la clé `books` du fichier `.passage`, qui donne leur ordre.
+
+- **Créer** un tome demande son titre. Le nom du dossier en est tiré comme celui d'une note (§7) : `[a-z0-9-]+`, unique dans `books/` et dans la liste sans tenir compte de la casse, jamais un nom réservé par Windows. Il est **immuable** : renommer un tome ne change que le `title` de son `manuscript.yaml`.
+- **Ordonner** ne change que la clé `books`. Le fichier `.passage` est relu juste avant l'écriture, son reste et les commentaires des tomes sont gardés, et rien n'est écrit s'il est invalide.
+- **Tome non listé** : un dossier de `books/` absent de la liste, mais qui contient un `manuscript.yaml` ou un `.md`, est affiché après les autres, avec une mention. Il s'utilise comme un autre tome, et n'est ajouté à la liste que si l'auteur le déplace ou place un tome listé après lui. La clé `books` peut donc manquer.
+- **Tome introuvable** : un tome listé sans dossier est affiché comme erreur, jamais retiré automatiquement. L'auteur peut le retirer de la liste.
+- Un nom est lu tel qu'il est écrit : `- 01` désigne le dossier `01`. Si `books` n'est pas une liste, rien n'y est écrit.
+- Un nom qui ne diffère de celui du dossier que par la casse ou la forme des accents le désigne quand même. Un tome listé deux fois n'est affiché qu'une fois.
+- **Supprimer** : après confirmation, avec la liste de ce qu'il contient, le dossier entier part à la corbeille de l'OS, puis le tome est retiré de la liste. Rien n'est supprimé si la corbeille échoue, si ce contenu a changé depuis, ou si un texte n'a pas pu être enregistré d'abord. Le dernier tome peut l'être aussi : le projet n'en a alors plus, et on peut en créer un autre.
+- Un chapitre ne peut pas encore être déplacé d'un tome à l'autre.
 
 ### 5.1 Documents : `books/<tome>/<id>.md`
 
@@ -293,7 +302,7 @@ Le tome affiché s'exporte en DOCX ou en EPUB, depuis Fichier > Exporter ou le m
 
 Dans tout le projet (Ctrl+Maj+F, ⌘⇧F sous macOS) ou dans le document affiché (Ctrl+F, ⌘F), dans la barre de droite à la place du compteur.
 
-- **Portée** : titres et texte visible (§6.4) des tomes, de leurs non classés et des notes, dans cet ordre ; la corbeille seulement sur demande. Le texte d'une note de bas de page est cherché, pas son étiquette. Un texte non enregistré remplace celui du disque. Un fichier absent ou illisible, ou un tome dont le `manuscript.yaml` est invalide, est signalé sans arrêter la recherche.
+- **Portée** : titres et texte visible (§6.4) des tomes, de leurs non classés et des notes, dans cet ordre ; la corbeille seulement sur demande. Le texte d'une note de bas de page est cherché, pas son étiquette. Un texte non enregistré remplace celui du disque. Un fichier absent ou illisible, ou un tome introuvable ou dont le `manuscript.yaml` est invalide, est signalé sans arrêter la recherche.
 - La saisie est toujours du texte littéral. Sont équivalents : apostrophes droites et courbes ; espaces de toute sorte, même répétées, et saut de ligne ; guillemets droits, courbes et français, espace intérieure comprise ; `…` et `...`. Un trait d'union conditionnel est ignoré. Une expression est trouvée à travers une mise en forme ou un appel de note, jamais à cheval sur deux paragraphes.
 - Par défaut, ni la casse ni les accents ne comptent : `eleve` trouve `Élève`, `coeur` trouve `cœur`. Options : les respecter, ou ne trouver que des mots entiers (`ami` est un mot entier dans `l'ami`).
 - Un résultat ouvre son document et y sélectionne le passage. Si le texte a changé entre-temps et que le passage n'est plus identifiable sans ambiguïté, le document s'ouvre au début.
@@ -415,7 +424,7 @@ Les versions locales (§9.2) sont en place. Le reste est une **proposition**.
 3. Les textes sont écrits d'abord, puis la structure ; ce qui est en trop est retiré à la fin. Interrompue, la restauration laisse tout visible, et l'état d'avant est dans la version la plus récente.
 4. Le résultat est gardé dans une nouvelle version. L'historique n'est jamais réécrit.
 
-- Un document restauré absent de `manuscript.yaml` est dans les « Non classés ». Si son tome n'est plus dans le projet, il faut restaurer tout le projet.
+- Un document restauré absent de `manuscript.yaml` est dans les « Non classés ». Si le dossier de son tome n'existe plus, il faut restaurer tout le projet.
 - Le fichier `.passage` ouvert garde son nom, et reprend le contenu de celui de la version.
 - Un nom impossible sous Windows, un chemin qui sortirait du projet ou passerait par un lien fait refuser toute la restauration avant d'écrire.
 
@@ -446,11 +455,12 @@ Code : `src/main/versions/`.
 1. Le `format` du fichier `.passage` n'est pas supérieur à celui que l'application connaît ; sinon, le projet n'est pas ouvert.
 2. Chaque `id` d'un `manuscript.yaml` a son fichier ; sinon, erreur affichée.
 3. Chaque `.md` d'un tome absent de son `manuscript.yaml` est listé dans « Non classés ».
+4. Chaque tome listé a son dossier, sinon erreur affichée ; chaque dossier de tome non listé est affiché (§5).
 
 **Proposition** (pas encore vérifié) :
 
-4. Chaque entité : `id` unique dans sa catégorie, ids d'alias uniques.
-5. Chaque référence : entité et alias résolus ; caches à jour ; sinon, avertissement.
+5. Chaque entité : `id` unique dans sa catégorie, ids d'alias uniques.
+6. Chaque référence : entité et alias résolus ; caches à jour ; sinon, avertissement.
 
 ## 11. Questions ouvertes (hors v0.1)
 

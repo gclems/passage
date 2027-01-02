@@ -16,6 +16,7 @@ import {
 	ManuscriptChangedError,
 	ManuscriptFormatError,
 	removeMissingDocument,
+	renameBook,
 	renameManuscriptDocument,
 	updateManuscript,
 } from "@/routes/project/-hooks/manuscript-files";
@@ -79,6 +80,10 @@ beforeEach(() => {
 	const api = {
 		projectFs: {
 			readFile,
+			listDirectory: async (path: string) => {
+				if (path !== DIR) throw new Error("[projectFs:notFound]");
+				return [];
+			},
 			writeFile: async (path: string, content: string) => {
 				await access(path, true);
 				disk[path] = content;
@@ -474,5 +479,26 @@ describe("vider la corbeille", () => {
 		disk[YAML] = "story:\n  - id: D\ntrash:\n  - id: d\n";
 		expect(await emptyTrash("b", ["d"])).toEqual({ failed: [], shared: ["d"] });
 		expect(disk[`${DIR}/d.md`]).toBeDefined();
+	});
+});
+
+describe("renameBook", () => {
+	it("ne change que le titre du tome", async () => {
+		disk[YAML] = "# a\ntitle:  T # b\nstructuration:\n- a.md\n";
+		await renameBook("b", "Nuit : fin");
+		expect(disk[YAML]).toBe(
+			'# a\ntitle:  "Nuit : fin" # b\nstructuration:\n- a.md\n',
+		);
+		delete disk[YAML];
+		await renameBook("b", "Neuf");
+		expect(disk[YAML]).toBe("title: Neuf\n");
+	});
+
+	it("n'écrit rien si le tome est introuvable ou invalide", async () => {
+		await expect(renameBook("x", "N")).rejects.toThrow("notFound");
+		expect(disk).not.toHaveProperty("books/x/manuscript.yaml");
+		disk[YAML] = "title: [";
+		await expect(renameBook("b", "N")).rejects.toThrow(ManuscriptFormatError);
+		expect(disk[YAML]).toBe("title: [");
 	});
 });
