@@ -9,17 +9,9 @@ import { useSearchStore } from "@/stores/search";
 const SEARCH_SHORTCUT = { code: "KeyF", mod: true, shift: true };
 
 function useWorkspaceShortcuts() {
-	const toggleProjectBar = useLayoutStore((state) => state.toggleProjectBar);
-	const toggleToolBar = useLayoutStore((state) => state.toggleToolBar);
-
-	// En mode concentration, les barres sont masquées : rien ne montrerait
-	// qu'elles changent.
-	function toggleBar(toggle: () => void): void {
-		if (!useFocusModeStore.getState().enabled) toggle();
-	}
-	useShortcut({ code: "KeyB", mod: true }, () => toggleBar(toggleProjectBar));
+	useShortcut({ code: "KeyB", mod: true }, () => bars().toggleProjectBar());
 	useShortcut({ code: "KeyB", mod: true, shift: true }, () =>
-		toggleBar(toggleToolBar),
+		bars().toggleToolBar(),
 	);
 
 	function search(scope: "project" | "document"): void {
@@ -35,4 +27,10 @@ function useWorkspaceShortcuts() {
 	);
 }
 
-export { SEARCH_SHORTCUT, useWorkspaceShortcuts };
+/** Les barres telles qu'on les voit : le mode concentration a les siennes. */
+function bars() {
+	const focusMode = useFocusModeStore.getState();
+	return focusMode.enabled ? focusMode : useLayoutStore.getState();
+}
+
+export { bars, SEARCH_SHORTCUT, useWorkspaceShortcuts };

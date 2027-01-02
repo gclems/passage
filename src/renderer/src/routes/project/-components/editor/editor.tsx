@@ -31,7 +31,7 @@ import { useSaveDocuments } from "@/routes/project/-hooks/use-save-documents";
 import { useSearchInEditor } from "@/routes/project/-hooks/use-search-in-editor";
 import { SEARCH_SHORTCUT } from "@/routes/project/-hooks/use-workspace-shortcuts";
 import { useExportDialogStore } from "@/stores/export-dialog";
-import { useFocusModeStore } from "@/stores/focus-mode";
+import { useFocusModeStore, useIsToolBarShown } from "@/stores/focus-mode";
 import { useHasUnsaved } from "@/stores/open-documents";
 import { useSearchStore } from "@/stores/search";
 import { useTextSettingsStore } from "@/stores/text-settings";
@@ -46,6 +46,8 @@ function Editor() {
 	useCaretScroll(editor, activeDocument?.path);
 	useSearchInEditor(editor, activeDocument?.path);
 	const isFocusMode = useFocusModeStore((state) => state.enabled);
+	const isProjectBarShown = useFocusModeStore((state) => state.projectBarShown);
+	const isToolBarShown = useIsToolBarShown();
 	const isTypewriter = useTypewriterStore((state) => state.enabled);
 	const focusModeShortcut = useShortcutLabel(FOCUS_MODE_SHORTCUT);
 	const searchShortcut = useShortcutLabel(SEARCH_SHORTCUT);
@@ -75,6 +77,14 @@ function Editor() {
 		if (editor.isDestroyed || useSearchStore.getState().opened) return;
 		editor.view.focus();
 	}, [editor, isFocusMode]);
+
+	// Une barre masquée avec le focus le perdrait : l'auteur reprend son texte.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: à chaque barre masquée
+	useEffect(() => {
+		const sidebar = document.activeElement?.closest("[data-sidebar]");
+		if (!sidebar || sidebar.checkVisibility() || editor.isDestroyed) return;
+		editor.view.focus();
+	}, [editor, isProjectBarShown, isToolBarShown]);
 
 	return (
 		<div

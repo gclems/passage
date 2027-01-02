@@ -315,9 +315,11 @@ Deux réglages d'affichage indépendants, dans la barre d'outils et le menu Affi
 
 **Mode concentration** (Ctrl+Maj+D, ⌘⇧D sous macOS) : ne laisse que le texte, et met la fenêtre en plein écran.
 
-- On en sort par le même raccourci, le menu, un bouton toujours visible, ou Échap si rien d'autre ne l'utilise (dialogue, menu, recherche, composition de caractères).
+- Un bouton discret de chaque côté affiche ou masque la barre du projet et celle du compteur et de la fiche, toutes deux masquées à l'entrée. Ctrl+B et Ctrl+Maj+B (⌘B et ⌘⇧B sous macOS) aussi, sauf depuis le texte, où ils gardent leur effet habituel (gras et citation).
+- Une barre affichée passe par-dessus les marges de la page : le texte et son défilement ne bougent pas.
+- On en sort par le même raccourci, le menu, un bouton toujours visible, ou Échap si rien d'autre ne l'utilise (dialogue, menu, recherche, champ d'une barre, composition de caractères).
 - À la sortie, les barres et le plein écran sont comme avant. Le mode n'est pas rétabli au lancement.
-- Une recherche ouverte est fermée à l'entrée. Ctrl+F montre la recherche, et elle seule.
+- Une recherche ouverte est fermée à l'entrée. Ctrl+F montre la recherche, et la fermer remet la barre de droite comme elle était. Masquer cette barre ferme la recherche.
 - Dialogues et messages s'affichent comme d'habitude. Si un texte ou un résumé modifié reste plus longtemps que le délai de l'enregistrement automatique sans être enregistré, un rappel reste affiché.
 
 **Défilement « machine à écrire »** : la ligne du curseur reste au milieu pendant la frappe et aux flèches. Un clic, une sélection, la molette et la recherche ne la recentrent pas. Le défilement est immédiat, sans animation. Réglage de l'application, inactif par défaut.

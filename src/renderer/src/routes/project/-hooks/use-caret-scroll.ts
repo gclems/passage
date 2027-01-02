@@ -36,8 +36,10 @@ export function useCaretScroll(editor: Editor, path: string | undefined): void {
 		// Ligne du curseur juste avant le changement de mode, qui peut aussi
 		// élargir la page et donc redécouper tout le texte.
 		let beforeMode: ReturnType<typeof caretLine> | null = null;
-		const unsubscribe = useFocusModeStore.subscribe(() => {
-			if (!editor.isDestroyed) beforeMode = caretLine(view, viewport);
+		const unsubscribe = useFocusModeStore.subscribe((state, previous) => {
+			// Les barres de ce mode passent par-dessus la page, qui ne bouge pas.
+			if (state.enabled === previous.enabled || editor.isDestroyed) return;
+			beforeMode = caretLine(view, viewport);
 		});
 
 		const observer = new ResizeObserver(() => {

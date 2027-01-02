@@ -518,6 +518,8 @@ export const fr = {
 			typewriter:
 				"Défilement « machine à écrire » : garder la ligne du curseur au centre",
 			leaveFocusMode: "Quitter le mode concentration (Échap)",
+			projectBar: "Barre du projet",
+			toolBar: "Barre du compteur et de la fiche",
 			unsaved: "Des modifications ne sont pas encore enregistrées",
 			noDocument: "Aucun document sélectionné",
 			placeholder: "Il était une fois…",

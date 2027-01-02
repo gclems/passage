@@ -23,11 +23,14 @@ function ProjectBar({
 }) {
 	const { t } = useTranslation();
 	const opened = useLayoutStore((state) => state.projectBarOpened);
-	const isFocusMode = useFocusModeStore((state) => state.enabled);
+	const display = useFocusModeStore((state) => {
+		if (!state.enabled) return "docked";
+		return state.projectBarShown ? "overlay" : "hidden";
+	});
 	const toggle = useLayoutStore((state) => state.toggleProjectBar);
 
 	return (
-		<Sidebar side="left" opened={opened} toggle={toggle} hidden={isFocusMode}>
+		<Sidebar side="left" opened={opened} toggle={toggle} display={display}>
 			<div className="space-y-4">
 				<BooksSection books={books} activeBook={activeBook} />
 				<Category title={t("project.categories.manuscript")}>
