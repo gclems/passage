@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { compareBodies } from "@shared/compare-documents";
 import { docToMarkdown, documentTitle, parseMarkdown } from "@shared/markdown";
@@ -47,15 +47,22 @@ function ConflictQuestion({ path }: { path: string }) {
 	// Aucun choix possible tant que l'auteur n'a pas vu le nouveau texte.
 	const isOutdated = compared !== null && compared !== body;
 
+	// Une ref : un état React arriverait trop tard pour un double-clic.
+	const isChoosing = useRef(false);
+
 	/** Le choix s'applique à ce qui a été comparé, ou pas du tout. */
 	async function choose(apply: () => Promise<void> | void): Promise<void> {
-		if (compared !== null && !(await isConflictUnchanged(path, compared))) {
-			if (!useOpenDocumentsStore.getState().conflicts[path]) {
+		if (isChoosing.current) return;
+		isChoosing.current = true;
+		try {
+			if (compared === null || (await isConflictUnchanged(path, compared))) {
+				await apply();
+			} else if (!useOpenDocumentsStore.getState().conflicts[path]) {
 				add({ type: "warning", title: t("project.conflict.settled") });
 			}
-			return;
+		} finally {
+			isChoosing.current = false;
 		}
-		await apply();
 	}
 
 	async function keep(): Promise<void> {

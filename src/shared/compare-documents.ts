@@ -1,3 +1,5 @@
+import { visit } from "yaml";
+
 import {
 	type DocumentFields,
 	readDocumentFields,
@@ -53,10 +55,11 @@ export function compareDocuments(
 ): DocumentComparison {
 	const a = parseMarkdown(before);
 	const b = parseMarkdown(after);
+	// Une saisie non enregistrée est en LF, même si le fichier est en CRLF.
 	const headers = [
 		before.slice(0, before.length - a.body.length),
 		after.slice(0, after.length - b.body.length),
-	];
+	].map((header) => header.replaceAll("\r\n", "\n"));
 	return {
 		...compareBodies(a.body, b.body),
 		...(headers[0] === headers[1]
@@ -93,8 +96,28 @@ function compareHeaders(
 	const shown = fields.map(({ field }) => field);
 	const hasOtherFields =
 		fields.length === 0 ||
+		commentsOf(before) !== commentsOf(after) ||
 		otherFields(before, shown) !== otherFields(after, shown);
 	return { fields, hasOtherFields };
+}
+
+/** Lignes de commentaire de l'en-tête, où qu'elles soient. */
+function commentsOf(meta: Meta): string {
+	const comments: (string | null | undefined)[] = [
+		meta.commentBefore,
+		meta.comment,
+	];
+	visit(meta, {
+		Node: (_, { commentBefore, comment }) => {
+			comments.push(commentBefore, comment);
+		},
+	});
+	return comments
+		.flatMap((comment) => comment?.split(/\r?\n/) ?? [])
+		.map((line) => line.trim())
+		.filter(Boolean)
+		.sort()
+		.join("\n");
 }
 
 /** Reste de l'en-tête, sans les champs donnés. */

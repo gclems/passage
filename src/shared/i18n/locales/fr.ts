@@ -297,6 +297,9 @@ export const fr = {
 			},
 			typographyHint:
 				"Typographie : le texte se lit pareil, mais une espace, une apostrophe ou un caractère invisible diffère.",
+			quoteHint:
+				"Citation : le paragraphe est entré dans une citation ou en est sorti, ou deux citations ont été réunies ou séparées.",
+			region: "Comparaison des deux textes",
 			invisible: "caractère invisible",
 			count_one: "{{count, number}} changement",
 			count_other: "{{count, number}} changements",

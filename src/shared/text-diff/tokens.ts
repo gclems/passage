@@ -21,8 +21,8 @@ const ELISION = `(?<![\\p{L}\\p{N}])(?:[cdjlmnst]|(?:jus|lors|puis|quoi)?qu)${AP
 const TOKEN = new RegExp(
 	[
 		ELISION,
-		// « 10 000 » et « 3,5 » sont des nombres, « peut-être » est un mot.
-		"\\d+(?:[.,\\u00A0\\u202F]\\d+)+(?![\\p{L}\\p{N}])",
+		// « 3,5 » est un nombre. « 10 000 » en fait deux, quelle que soit l'espace.
+		"\\d+(?:[.,]\\d+)+(?![\\p{L}\\p{N}])",
 		`${LETTERS}(?:(?:${APOSTROPHE}|[-\\u2010\\u2011])${LETTERS})*`,
 		"\\n",
 		"[^\\S\\n]+",

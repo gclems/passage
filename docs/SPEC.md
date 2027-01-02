@@ -436,6 +436,7 @@ Les versions locales (§9.2) sont en place. Le reste est une **proposition**.
 - Les paragraphes sont comparés d'abord, puis les mots de ceux qui ont au moins la moitié de leurs mots en commun ; les autres sont donnés comme supprimés et ajoutés. Un paragraphe déplacé apparaît donc supprimé, puis ajouté. « l’ » est un mot à part ; `aujourd’hui` et `peut-être` n'en font qu'un.
 - Le texte est affiché mis en forme. Supprimé : barré ; ajouté : souligné ; le tout nommé aussi en toutes lettres. Les paragraphes inchangés sont repliés.
 - Une différence qui ne se voit pas (sorte d'espace, d'apostrophe ou de trait d'union, caractère invisible, codage d'un accent, `...` et `…`) est signalée comme « Typographie ». Si seule la disposition du fichier diffère (retours à la ligne, lignes vides), l'application le dit au lieu de donner les textes pour identiques.
+- « Citation » signale un paragraphe mis en citation ou retiré, et des citations réunies ou séparées : un paragraphe qui suit un ajout en tête de citation la porte donc aussi.
 - Le calcul est borné : au-delà de 1000 différences, il s'appuie sur les paragraphes ou les mots uniques. Le résultat peut alors être moins fin, mais contient toujours les deux textes entiers.
 - La même comparaison est proposée quand un fichier modifié dans l'éditeur a aussi changé hors de Passage, avant de choisir la version à garder. Le fichier est relu au moment du choix : s'il n'est plus celui qui a été comparé, rien n'est appliqué et l'auteur est prévenu.
 - Code : `src/shared/text-diff/`, `src/shared/compare-documents.ts`.

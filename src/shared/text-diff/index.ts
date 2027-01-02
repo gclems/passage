@@ -2,7 +2,7 @@ import { markdownToDoc } from "../markdown/to-doc";
 import { type Block, docToBlocks } from "./blocks";
 import { pairSimilar } from "./pairs";
 import { type Match, matchSequences } from "./sequences";
-import { isInvisible, type Token, tokenize } from "./tokens";
+import { isInvisible, type Token, tokenize, visibleText } from "./tokens";
 
 export { type Block, blockRuns, type Run } from "./blocks";
 
@@ -24,7 +24,10 @@ export type Segment =
 	| { change: "removed"; before: Span; after: null }
 	| { change: "added"; before: null; after: Span };
 
-/** Ce qui a changé dans un paragraphe. quote : mis en citation, ou retiré. */
+/**
+ * Ce qui a changé dans un paragraphe. quote : mis en citation ou retiré, ou
+ * citations réunies ou séparées.
+ */
 export type BlockChange = "text" | "typography" | "format" | "quote";
 
 export type Row =
@@ -73,8 +76,9 @@ export function compareBlocks(before: Block[], after: Block[]): Row[] {
 			block,
 			tokens,
 			ids,
-			// Le préfixe ne peut pas commencer un mot.
-			id: numberOf(`\n${block.kind}\n${tokens.map(({ key }) => key).join("")}`),
+			// Le préfixe ne peut pas commencer un mot. Du texte entier, pas de sa
+			// découpe, qu'un caractère invisible peut changer.
+			id: numberOf(`\n${block.kind}\n${visibleText(block.text)}`),
 			words: Int32Array.from(
 				ids.filter((_, index) => tokens[index].isWord),
 			).sort(),
@@ -137,20 +141,33 @@ function compareBlock(a: Prepared, b: Prepared): Row {
 	const textChanges = segments.filter(({ change }) =>
 		["removed", "added"].includes(change),
 	);
-	const isHidden = textChanges.every(({ before: a, after: b }) =>
-		isInvisible(
-			a ? before.text.slice(a.from, a.to) : after.text.slice(b?.from, b?.to),
-		),
-	);
+	const isHidden =
+		a.id === b.id ||
+		textChanges.every(({ before: a, after: b }) =>
+			isInvisible(
+				a ? before.text.slice(a.from, a.to) : after.text.slice(b?.from, b?.to),
+			),
+		);
 	if (!isHidden) changes.push("text");
 	if (found.has("typography") || (isHidden && textChanges.length > 0)) {
 		changes.push("typography");
 	}
 	if (found.has("format")) changes.push("format");
-	if (before.quoteDepth !== after.quoteDepth) changes.push("quote");
+	if (
+		before.quoteDepth !== after.quoteDepth ||
+		before.openedQuotes !== after.openedQuotes
+	) {
+		changes.push("quote");
+	}
 	return changes.length === 0
 		? { kind: "same", before, after }
-		: { kind: "changed", before, after, changes, segments };
+		: {
+				kind: "changed",
+				before,
+				after,
+				changes,
+				segments,
+			};
 }
 
 function compareTokens(a: Prepared, b: Prepared): Segment[] {

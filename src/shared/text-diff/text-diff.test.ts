@@ -104,6 +104,8 @@ function expectComplete(before: string, after: string): void {
 		if (row.kind === "same") {
 			expect(row.before.text).toBe(row.after.text);
 			expect(row.before.marks).toEqual(row.after.marks);
+			expect(row.before.quoteDepth).toBe(row.after.quoteDepth);
+			expect(row.before.openedQuotes).toBe(row.after.openedQuotes);
 		}
 		if (row.kind !== "changed") continue;
 		for (const segment of row.segments) {
@@ -139,7 +141,10 @@ describe("tokenize", () => {
 			["—", " ", "Non", "…", " ", "dit-il", "\u202F", "!"],
 		],
 		["«\u00A0Oui\u00A0»", ["«", "\u00A0", "Oui", "\u00A0", "»"]],
-		["10\u202F000 et 3,5.", ["10\u202F000", " ", "et", " ", "3,5", "."]],
+		[
+			"10\u202F000 et 3,5.",
+			["10", "\u202F", "000", " ", "et", " ", "3,5", "."],
+		],
 		["e\u0301te\u0301 cœur", ["e\u0301te\u0301", " ", "cœur"]],
 		["don't 'là'", ["don't", " ", "'", "là", "'"]],
 		["a\nb 👩‍🚀!", ["a", "\n", "b", " ", "👩‍", "🚀", "!"]],
@@ -205,6 +210,13 @@ describe("compareTexts", () => {
 		],
 		["points", "Non...", "Non…", "typography Non~…~"],
 		["césure", "maison", "mai\u00ADson", "typography ~mai\u00ADson~"],
+		["nombre", "10 000 pas", "10\u202F000 pas", "typography 10~\u202F~000 pas"],
+		[
+			"trait d'union entouré",
+			"peut-être",
+			"peut-\u2060être",
+			"typography [-peut-être-]{+peut-\u2060être+}",
+		],
 		["isolé", "Un. Deux", "Un. \u2060Deux", "typography Un. {+\u2060+}Deux"],
 	])("signale un changement invisible : %s", (_, before, after, expected) => {
 		expect(compare(before, after)).toEqual([expected]);
@@ -217,6 +229,13 @@ describe("compareTexts", () => {
 		expect(compare("Une lettre.", "> Une lettre.")).toEqual([
 			"quote Une lettre.",
 		]);
+	});
+
+	it("signale des citations réunies ou séparées", () => {
+		const two = "Un.\n\n> A\n\n> B";
+		const one = "Un!\n\n> A\n>\n> B";
+		expect(compare(two, one).slice(1)).toEqual(["= A", "quote B"]);
+		expect(compare(one, two).slice(1)).toEqual(["= A", "quote B"]);
 	});
 
 	it("compare séparateurs de scène et sauts de ligne", () => {

@@ -81,6 +81,10 @@ const ComparedRow = memo(function ComparedRow({
 					</AddedMark>
 				)}
 				{row.kind === "same" && <Content block={row.after} />}
+				{/* Un séparateur mis en citation n'a pas de texte à comparer. */}
+				{row.kind === "changed" && row.segments.length === 0 && (
+					<Content block={row.after} />
+				)}
 				{row.kind === "changed" &&
 					row.segments.map((segment) => (
 						<SegmentText

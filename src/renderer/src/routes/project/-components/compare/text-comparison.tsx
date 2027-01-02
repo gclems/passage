@@ -64,7 +64,7 @@ function ComparisonView({
 }) {
 	const { t } = useTranslation();
 	const language = useTextSettingsStore((state) => state.language);
-	const container = useRef<HTMLDivElement>(null);
+	const container = useRef<HTMLElement>(null);
 	const { rows, fields, hasOtherFields, isOnlyWrittenDifferently } = comparison;
 	const [{ parts, source }, setParts] = useState(() => ({
 		parts: foldRows(rows),
@@ -123,9 +123,13 @@ function ComparisonView({
 					</div>
 				)}
 			</div>
-			<div
+			{/* Atteignable avec Tab, pour faire défiler au clavier. */}
+			<section
 				ref={container}
-				className="min-h-0 flex-1 space-y-4 overflow-auto border border-border bg-paper px-6 py-5 text-paper-foreground"
+				aria-label={t("project.compare.region")}
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: zone qui défile
+				tabIndex={0}
+				className="min-h-0 flex-1 space-y-4 overflow-auto border border-border bg-paper px-6 py-5 text-paper-foreground outline-transparent focus-visible:outline-2 focus-visible:outline-primary"
 			>
 				<FieldChanges
 					fields={fields}
@@ -135,6 +139,9 @@ function ComparisonView({
 				{rows.some(
 					(row) => row.kind === "changed" && row.changes.includes("typography"),
 				) && <p className="text-xs">{t("project.compare.typographyHint")}</p>}
+				{rows.some(
+					(row) => row.kind === "changed" && row.changes.includes("quote"),
+				) && <p className="text-xs">{t("project.compare.quoteHint")}</p>}
 				{total === 0 && (
 					<p role="status">
 						{isOnlyWrittenDifferently
@@ -156,7 +163,7 @@ function ComparisonView({
 						/>
 					))}
 				</div>
-			</div>
+			</section>
 		</div>
 	);
 }

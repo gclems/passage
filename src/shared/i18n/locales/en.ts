@@ -290,6 +290,9 @@ export const en = {
 			},
 			typographyHint:
 				"Typography: the text reads the same, but a space, an apostrophe or an invisible character differs.",
+			quoteHint:
+				"Quote: the paragraph has moved into or out of a quote, or two quotes have been joined or separated.",
+			region: "Comparison of the two texts",
 			invisible: "invisible character",
 			count_one: "{{count, number}} change",
 			count_other: "{{count, number}} changes",

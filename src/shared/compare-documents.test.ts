@@ -33,7 +33,36 @@ describe("compareDocuments", () => {
 		expect(hasOtherFields).toBe(false);
 	});
 
+	it("ne tient pas compte des fins de ligne de l'en-tête", () => {
+		const before = file("title: Un\nsummary: |-\n  a\n  b # c").replaceAll(
+			"\n",
+			"\r\n",
+		);
+		const after = before
+			.replaceAll("\r\n", "\n")
+			.replace("Texte.", "Texte. Plus.");
+		expect(compare(before, after)).toMatchObject({
+			fields: [],
+			hasOtherFields: false,
+		});
+		expect(
+			compare(before, after.replace("title: Un", "title: Deux")),
+		).toMatchObject({
+			fields: [{ field: "title", before: "Un", after: "Deux" }],
+			hasOtherFields: false,
+		});
+	});
+
+	it("garde un commentaire pour inchangé si seul un champ a changé", () => {
+		const { hasOtherFields } = compare(
+			file("# début\ntitle: Un # note\nstatus: draft"),
+			file("# début\ntitle: Deux # note\nstatus: draft\npov: a.b"),
+		);
+		expect(hasOtherFields).toBe(false);
+	});
+
 	it.each([
+		["commentaire et titre", "title: Un # note", "title: Deux"],
 		["clé inconnue", "title: Un\nid: x", "title: Un\nid: y"],
 		["clé inconnue et titre", "title: Un\nid: x", "title: Deux\nid: y"],
 		["commentaire", "title: Un", "title: Un # note"],
