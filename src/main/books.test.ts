@@ -145,3 +145,19 @@ it("ne retire de la liste qu'un tome introuvable", async () => {
 	expect(read("roman.passage")).toBe(CONFIG.replace("  - perdu\n", ""));
 	expect(existsSync(path("books/b1"))).toBe(true);
 });
+
+it("supprime et retire un tome au nom fait de chiffres", async () => {
+	write("roman.passage", "books:\n  - 01\n  - 02\n  - 1.10\n");
+	write("books/01/a.md", "a");
+	await deleteBook(project, "01", await listDirectory(path("books/01")), trash);
+	expect(read("roman.passage")).toBe("books:\n  - 02\n  - 1.10\n");
+	await unlistBook(project, "1.10");
+	expect(read("roman.passage")).toBe("books:\n  - 02\n");
+});
+
+it("refuse de créer un tome si books n'est pas une liste", async () => {
+	write("roman.passage", "books: {a: 1}\n");
+	expect(await code(createBook(project, "Deux"))).toBe("invalidConfig");
+	expect(read("roman.passage")).toBe("books: {a: 1}\n");
+	expect(readdirSync(path("books"))).toEqual(["b1"]);
+});

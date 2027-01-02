@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	addBook,
 	type BookFolder,
 	type BookTarget,
 	listBookFolders,
@@ -202,3 +203,50 @@ it("retire un tome, sous le nom où il est listé", () => {
 	expect(removeBook(CONFIG, folders("x"), "x")).toBe(CONFIG);
 	expect(removeBook("title: T\nbooks:\n  - a\n", [], "a")).toBe("title: T\n");
 });
+
+describe("dossiers au nom fait de chiffres", () => {
+	const dirs = folders("01", "02", "1.10");
+	const LIST = "books:\n  - 01 # Un\n  - 02\n  - 1.10\n";
+
+	it("les reconnaît, les déplace et les retire", () => {
+		expect(orderBooks(parseProjectConfig(LIST).books, dirs)).toEqual(
+			["01", "02", "1.10"].map((name) => ({
+				name,
+				listed: true,
+				missing: false,
+			})),
+		);
+		expect(moveBook(LIST, dirs, "1.10", { place: "up" })).toBe(
+			"books:\n  - 01 # Un\n  - 1.10\n  - 02\n",
+		);
+		expect(moveBook(LIST, dirs, "01", { place: "down" })).toBe(
+			"books:\n  - 02\n  - 01 # Un\n  - 1.10\n",
+		);
+		expect(removeBook(LIST, [], "01")).toBe("books:\n  - 02\n  - 1.10\n");
+		expect(removeBook(LIST, dirs, "1.10")).toBe(
+			"books:\n  - 01 # Un\n  - 02\n",
+		);
+	});
+
+	it("garde leur nom quand la liste doit être réécrite", () => {
+		const written = moveBook("books: [01,\n  1.10, 02]\n", dirs, "02", {
+			place: "before",
+			name: "01",
+		});
+		expect(parseProjectConfig(written ?? "").books).toEqual([
+			"02",
+			"01",
+			"1.10",
+		]);
+	});
+});
+
+it.each(["books: {a: 1}\n", "x: &l [a, b]\nbooks: *l\n"])(
+	"refuse de changer %j, qu'on ne saurait pas garder",
+	(content) => {
+		const dirs = folders("a", "b");
+		expect(() => addBook(content, "c")).toThrow();
+		expect(() => removeBook(content, dirs, "a")).toThrow();
+		expect(() => moveBook(content, dirs, "b", { place: "up" })).toThrow();
+	},
+);

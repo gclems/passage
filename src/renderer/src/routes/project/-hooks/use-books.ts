@@ -232,8 +232,9 @@ async function readBook(
 
 /**
  * Tomes du projet dans l'ordre du fichier .passage, suivis de ceux qu'il ne
- * liste pas, avec leur titre et leurs nœuds. Relus à chaque nouvel arbre : le main en renvoie un à chaque
- * changement sur le disque, contenu des fichiers compris.
+ * liste pas, avec leur titre et leurs nœuds. Relus à chaque nouvel arbre : le
+ * main en renvoie un à chaque changement sur le disque, contenu des fichiers
+ * compris.
  */
 export function useBooks(): Book[] {
 	const tree = useProjectTreeStore((state) => state.tree);

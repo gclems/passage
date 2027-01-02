@@ -147,6 +147,29 @@ export function addToYamlList(
 	return addPair(source, expected, { key, value: list, lines, eol, order });
 }
 
+/**
+ * Textes d'une liste, tels qu'ils sont écrits : « 01 » n'est pas 1. Ce qui n'est
+ * pas un texte est ignoré. [] si la clé manque ou n'est pas une liste.
+ */
+export function readYamlList(source: string, key: string): string[] {
+	const doc = parseDocument(source);
+	if (doc.errors.length > 0) throw doc.errors[0];
+	const value = resolveNode(doc, findPair(doc, key)?.value);
+	if (!isSeq(value)) return [];
+	return value.items.flatMap((item) => scalarText(doc, item) ?? []);
+}
+
+/**
+ * Lève une erreur si une clé a une valeur qu'on ne sait pas changer comme une
+ * liste : un objet, ou une liste écrite ailleurs (*nom).
+ */
+export function assertYamlList(source: string, key: string): void {
+	const value = findPair(readMap(source), key)?.value;
+	if (value && !isSeq(value) && !isScalar(value)) {
+		throw new Error(`YAML inattendu : ${key} n'est pas une liste`);
+	}
+}
+
 /** Retire d'une liste les éléments égaux à item. Vide, elle est retirée. */
 export function removeFromYamlList(
 	source: string,
@@ -504,6 +527,13 @@ function isEmpty({ contents }: Document): boolean {
 }
 
 function rewrite(source: string, expected: Document, eol: string): string {
+	// « 01 » serait réécrit « 1 » : entre guillemets, il reste ce qu'il est.
+	visit(expected, {
+		Scalar(_, node) {
+			if (typeof node.value !== "number" || node.source === undefined) return;
+			if (stringify(node).trim() !== node.source) node.value = node.source;
+		},
+	});
 	return (
 		expected.toString({ lineWidth: 0 }).trimEnd().replaceAll("\n", eol) +
 		(source.endsWith("\n") ? eol : "")

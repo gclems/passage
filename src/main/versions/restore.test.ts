@@ -147,6 +147,11 @@ describe("restaurer un document", () => {
 		project.write(DINNER, "changé");
 		expect(await restore(DINNER)).toMatchObject({ status: "done" });
 		expect(project.read(DINNER)).toBe(BASE_FILES[DINNER]);
+
+		// Affiché aussi sans manuscript.yaml, avec ses seuls textes.
+		project.remove("books/b1/manuscript.yaml");
+		project.write(DINNER, "changé");
+		expect(await restore(DINNER)).toMatchObject({ status: "done" });
 	});
 });
 

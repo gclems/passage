@@ -103,6 +103,7 @@ Chaque tome a son dossier `books/<tome>/`, listé dans la clé `books` du fichie
 - **Ordonner** ne change que la clé `books`. Le fichier `.passage` est relu juste avant l'écriture, son reste et les commentaires des tomes sont gardés, et rien n'est écrit s'il est invalide.
 - **Tome non listé** : un dossier de `books/` absent de la liste, mais qui contient un `manuscript.yaml` ou un `.md`, est affiché après les autres, avec une mention. Il s'utilise comme un autre tome, et n'est ajouté à la liste que si l'auteur le déplace ou place un tome listé après lui. La clé `books` peut donc manquer.
 - **Tome introuvable** : un tome listé sans dossier est affiché comme erreur, jamais retiré automatiquement. L'auteur peut le retirer de la liste.
+- Un nom est lu tel qu'il est écrit : `- 01` désigne le dossier `01`. Si `books` n'est pas une liste, rien n'y est écrit.
 - Un nom qui ne diffère de celui du dossier que par la casse ou la forme des accents le désigne quand même. Un tome listé deux fois n'est affiché qu'une fois.
 - **Supprimer** : après confirmation, avec la liste de ce qu'il contient, le dossier entier part à la corbeille de l'OS, puis le tome est retiré de la liste. Rien n'est supprimé si la corbeille échoue, si ce contenu a changé depuis, ou si un texte n'a pas pu être enregistré d'abord. Le dernier tome peut l'être aussi : le projet n'en a alors plus, et on peut en créer un autre.
 - Un chapitre ne peut pas encore être déplacé d'un tome à l'autre.

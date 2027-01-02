@@ -1,6 +1,11 @@
 import { BOOKS_DIRECTORY } from "./project";
 import { parseProjectConfig } from "./project-config";
-import { addToYamlList, removeFromYamlList, sortYamlList } from "./yaml-text";
+import {
+	addToYamlList,
+	assertYamlList,
+	removeFromYamlList,
+	sortYamlList,
+} from "./yaml-text";
 
 // Tomes d'un projet : ceux de la clé books du fichier .passage, dans l'ordre,
 // puis ceux dont le dossier existe sans y être listé.
@@ -86,10 +91,12 @@ export function orderBooks(
 const ORDER = ["format", "title", "language", "authors", "books"];
 
 // Les fonctions suivantes changent la clé books d'un contenu de fichier
-// .passage, dont le reste est gardé. Elles lèvent une erreur s'il est invalide.
+// .passage, dont le reste est gardé. Elles lèvent une erreur s'il est invalide,
+// ou si books n'est pas une liste.
 
 /** Ajoute un tome à la fin de l'ordre. */
 export function addBook(content: string, name: string): string {
+	assertYamlList(content, "books");
 	return addToYamlList(content, "books", name, { order: ORDER });
 }
 
@@ -99,6 +106,7 @@ export function removeBook(
 	folders: readonly BookFolder[],
 	name: string,
 ): string {
+	assertYamlList(content, "books");
 	return parseProjectConfig(content)
 		.books.filter((item) => (findFolder(item, folders) ?? item) === name)
 		.reduce(
@@ -118,6 +126,7 @@ export function moveBook(
 	name: string,
 	target: BookTarget,
 ): string | null {
+	assertYamlList(content, "books");
 	const { books: listed } = parseProjectConfig(content);
 	const books = orderBooks(listed, folders);
 	const from = books.findIndex((book) => book.name === name);
