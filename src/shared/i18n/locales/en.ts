@@ -508,6 +508,8 @@ export const en = {
 			focusMode: "Focus mode ({{shortcut}})",
 			typewriter: "Typewriter scrolling: keep the current line in the middle",
 			leaveFocusMode: "Leave focus mode (Esc)",
+			projectBar: "Project sidebar",
+			toolBar: "Count and details sidebar",
 			unsaved: "Some changes are not saved yet",
 			breadcrumb: "Document location",
 			noDocument: "No document selected",

@@ -11,9 +11,14 @@ import { useSearchStore } from "@/stores/search";
 
 /** Élément réduit aux sélecteurs auxquels lui ou un de ses parents répond. */
 class FakeElement {
-	constructor(private readonly selector = "") {}
+	private readonly known: string[];
+	constructor(...known: string[]) {
+		this.known = known;
+	}
 	closest(selectors: string): FakeElement | null {
-		return this.selector && selectors.includes(this.selector) ? this : null;
+		return this.known.some((selector) => selectors.includes(selector))
+			? this
+			: null;
 	}
 }
 
@@ -89,6 +94,11 @@ describe("Échap", () => {
 		expect(press(editor)).toBe(true);
 		expect(press(body)).toBe(true);
 		expect(press(new FakeElement("[data-focus-mode-bar]"))).toBe(true);
+	});
+
+	it("sort depuis une barre affichée, sauf d'un champ", () => {
+		expect(press(new FakeElement("[data-sidebar]"))).toBe(true);
+		expect(press(new FakeElement("[data-sidebar]", "input"))).toBe(false);
 	});
 
 	it("est laissé à ce qui l'utilise déjà", () => {

@@ -67,10 +67,13 @@ function canLeaveWith(event: KeyboardEvent): boolean {
 	if (isPopupOpen() || useSearchStore.getState().opened) return false;
 	// Ailleurs, comme dans un toast, Échap a son propre effet.
 	const { target } = event;
+	if (target === document.body) return true;
+	if (!(target instanceof Element)) return false;
+	if (target.closest(".tiptap, [data-focus-mode-bar]")) return true;
+	// Dans une barre, il annule la saisie d'un champ.
 	return (
-		target === document.body ||
-		(target instanceof Element &&
-			target.closest(".tiptap, [data-focus-mode-bar]") !== null)
+		target.closest("[data-sidebar]") !== null &&
+		target.closest("input, select, textarea") === null
 	);
 }
 

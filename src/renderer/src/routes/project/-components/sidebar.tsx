@@ -9,25 +9,39 @@ const MIN_WIDTH_OPENED = "300px";
 const WIDTH_CLOSED = "0%";
 const MIN_WIDTH_CLOSED = "16px";
 
+/**
+ * docked : à côté de la page. overlay : par-dessus ses marges, toujours dépliée,
+ * sans que le texte ne bouge. hidden : retirée de l'écran et du parcours au
+ * clavier, sans perdre son état.
+ */
+type SidebarDisplay = "docked" | "overlay" | "hidden";
+
 function Sidebar({
 	side,
 	opened,
 	toggle,
-	hidden,
+	display,
 	children,
 }: {
 	side: "left" | "right";
 	opened: boolean;
 	toggle: () => void;
-	/** Retirée de l'écran et du parcours au clavier, sans perdre son état. */
-	hidden: boolean;
+	display: SidebarDisplay;
 	children: React.ReactNode;
 }) {
 	return (
 		<motion.div
+			data-sidebar
 			className={cn(
-				"relative h-screen shrink-0 bg-surface shadow-xs",
-				hidden && "hidden",
+				"h-screen shrink-0 bg-surface shadow-xs",
+				display === "docked" && "relative",
+				display === "hidden" && "hidden",
+				// « ! » l'emporte sur l'animation, qui suit toujours opened : en
+				// redevenant docked, la barre est aussitôt comme avant.
+				display === "overlay" && [
+					"fixed top-0 z-10 w-(--sidebar-overlay-width)!",
+					side === "left" ? "left-0" : "right-0",
+				],
 			)}
 			initial={false}
 			animate={{
@@ -39,7 +53,10 @@ function Sidebar({
 			{/* contain : le compteur change à chaque frappe, sans refaire la mise en
 			    page de l'éditeur, lente pour un long document. */}
 			<motion.div
-				className="h-screen w-full overflow-hidden contain-strict"
+				className={cn(
+					"h-screen w-full overflow-hidden contain-strict",
+					display === "overlay" && "opacity-100!",
+				)}
 				initial={false}
 				animate={{ opacity: opened ? 1 : 0 }}
 				transition={TRANSITION}
@@ -49,30 +66,34 @@ function Sidebar({
 				</ScrollArea>
 			</motion.div>
 
-			<button
-				type="button"
-				className={cn(
-					"absolute top-8 flex size-12 appearance-none items-center justify-center rounded-full bg-surface shadow-xs",
-					{
-						"-right-6": side === "left",
-						"-left-6": side === "right",
-					},
-				)}
-				onClick={toggle}
-			>
-				<motion.span
-					className="flex"
-					initial={false}
-					animate={{ rotate: opened ? 0 : 180 }}
-					transition={TRANSITION}
+			{/* Ailleurs, les boutons du mode concentration la montrent et la masquent. */}
+			{display === "docked" && (
+				<button
+					type="button"
+					className={cn(
+						"absolute top-8 flex size-12 appearance-none items-center justify-center rounded-full bg-surface shadow-xs",
+						{
+							"-right-6": side === "left",
+							"-left-6": side === "right",
+						},
+					)}
+					onClick={toggle}
 				>
-					<HugeiconsIcon
-						icon={side === "left" ? ChevronLeftIcon : ChevronRightIcon}
-					/>
-				</motion.span>
-			</button>
+					<motion.span
+						className="flex"
+						initial={false}
+						animate={{ rotate: opened ? 0 : 180 }}
+						transition={TRANSITION}
+					>
+						<HugeiconsIcon
+							icon={side === "left" ? ChevronLeftIcon : ChevronRightIcon}
+						/>
+					</motion.span>
+				</button>
+			)}
 		</motion.div>
 	);
 }
 
+export type { SidebarDisplay };
 export { Sidebar };
