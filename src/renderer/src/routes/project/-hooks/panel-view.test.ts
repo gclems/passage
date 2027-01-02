@@ -5,6 +5,7 @@ import {
 	availableView,
 	filterTitles,
 	findPlace,
+	focusAfterDeletion,
 } from "@/routes/project/-hooks/panel-view";
 import {
 	type Book,
@@ -137,5 +138,45 @@ describe("liste montrée", () => {
 		expect(availableView("unclassified", b1)).toBe("manuscript");
 		expect(availableView("trash", null)).toBe("manuscript");
 		expect(availableView("notes", null)).toBe("notes");
+	});
+});
+
+describe("focus après une suppression", () => {
+	const note = (name: string, title: string) => ({
+		filePath: `notes/${name}.md`,
+		title,
+		id: "",
+		body: "",
+	});
+	const list: NoteCategory[] = [
+		{
+			name: "people",
+			title: "Personnages",
+			notes: [
+				note("people/alice", "Alice Le Goff"),
+				note("people/jeanne", "Jeanne Le Goff"),
+				note("people/yann", "Yann Morvan"),
+			],
+		},
+		{ name: "places", title: "Lieux", notes: [note("places/a", "Alizé")] },
+	];
+	const focused = (path: string, filter = "") =>
+		focusAfterDeletion(`notes/${path}`, list, filter);
+
+	it("passe à la ligne suivante, sinon à la précédente ou à la catégorie", () => {
+		expect(focused("people/alice.md")).toBe("notes/people/jeanne.md");
+		expect(focused("people/yann.md")).toBe("notes/people/jeanne.md");
+		expect(focused("places/a.md")).toBe("notes/places");
+		expect(focused("people")).toBe("notes/places");
+		expect(focused("places")).toBe("notes/people");
+	});
+
+	it("ne choisit jamais une ligne que le filtre masque", () => {
+		expect(focused("people/alice.md", "alice")).toBeNull();
+		expect(focused("people/alice.md", "an")).toBe("notes/people/jeanne.md");
+		expect(focused("people/alice.md", "morvan")).toBe("notes/people/yann.md");
+		expect(focused("people/alice.md", "ali")).toBe("notes/places");
+		expect(focused("places/a.md", "lieux")).toBe("notes/places");
+		expect(focused("people", "goff")).toBeNull();
 	});
 });

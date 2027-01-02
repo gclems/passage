@@ -30,16 +30,9 @@ function RowEnd({
 	);
 }
 
-/** Mots de documents, « – » s'il n'y en a pas. Rien tant qu'ils sont à compter. */
-function WordCount({
-	files,
-	fileCounts,
-}: {
-	files: CountedFile[];
-	fileCounts: FileCounts;
-}) {
+/** Nombre de mots, « – » s'il n'y en a pas. null, à compter : rien. */
+function WordCount({ words }: { words: number | null }) {
 	const { t, i18n } = useTranslation();
-	const words = useWords(files, fileCounts);
 
 	if (words === null) return null;
 	return (
@@ -54,4 +47,15 @@ function WordCount({
 	);
 }
 
-export { RowEnd, WordCount };
+/** Mots de documents, recomptés sans refaire le rendu de leur ligne. */
+function DocumentWords({
+	files,
+	fileCounts,
+}: {
+	files: CountedFile[];
+	fileCounts: FileCounts;
+}) {
+	return <WordCount words={useWords(files, fileCounts)} />;
+}
+
+export { DocumentWords, RowEnd, WordCount };

@@ -53,7 +53,11 @@ export function availableView(view: PanelView, book: Book | null): PanelView {
 	return book && book[view].length > 0 ? view : "manuscript";
 }
 
-type TitleNode = { filePath: string; title: string; children?: TitleNode[] };
+export type TitleNode = {
+	filePath: string;
+	title: string;
+	children?: TitleNode[];
+};
 
 /**
  * Chemins des titres qui contiennent la saisie, sans tenir compte de la casse
@@ -80,4 +84,53 @@ export function filterTitles(
 	};
 	nodes.forEach(visit);
 	return paths;
+}
+
+/** Catégories et leurs notes, désignées par leur chemin. */
+export function categoryNodes(categories: NoteCategory[]): TitleNode[] {
+	return categories.map(({ name, title, notes }) => ({
+		filePath: categoryPath(name),
+		title,
+		children: notes,
+	}));
+}
+
+/**
+ * Chemin de la ligne qui reçoit le focus après la suppression d'une note ou
+ * d'une catégorie, parmi celles que le filtre montrera encore. null s'il n'en
+ * reste pas.
+ */
+export function focusAfterDeletion(
+	path: string,
+	categories: NoteCategory[],
+	filter: string,
+): string | null {
+	const nodes = categoryNodes(categories);
+	const visible = filterTitles(
+		nodes
+			.filter(({ filePath }) => filePath !== path)
+			.map(({ children = [], ...category }) => ({
+				...category,
+				children: children.filter(({ filePath }) => filePath !== path),
+			})),
+		filter,
+	);
+	const isVisible = ({ filePath }: TitleNode) => visible?.has(filePath) ?? true;
+	const neighbor = (siblings: TitleNode[], index: number) =>
+		siblings.slice(index + 1).find(isVisible) ??
+		siblings.slice(0, index).reverse().find(isVisible);
+
+	const index = nodes.findIndex(
+		({ filePath, children = [] }) =>
+			filePath === path || children.some((note) => note.filePath === path),
+	);
+	if (index === -1) return null;
+	const category = nodes[index];
+	const notes = category.children ?? [];
+	const noteIndex = notes.findIndex(({ filePath }) => filePath === path);
+	const target =
+		(noteIndex !== -1 &&
+			(neighbor(notes, noteIndex) ?? (isVisible(category) && category))) ||
+		neighbor(nodes, index);
+	return target?.filePath ?? null;
 }

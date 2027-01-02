@@ -10,7 +10,7 @@ import { DocumentButton } from "@/routes/project/-components/project-bar/documen
 import { EditableTitle } from "@/routes/project/-components/project-bar/editable-title";
 import { NewItem } from "@/routes/project/-components/project-bar/new-item";
 import { PanelList } from "@/routes/project/-components/project-bar/panel-list";
-import { WordCount } from "@/routes/project/-components/project-bar/row";
+import { DocumentWords } from "@/routes/project/-components/project-bar/row";
 import { TitleInput } from "@/routes/project/-components/project-bar/title-input";
 import {
 	categoryPath,
@@ -22,6 +22,7 @@ import {
 	renameCategory,
 	renameNote,
 } from "@/routes/project/-hooks/note-files";
+import { focusAfterDeletion } from "@/routes/project/-hooks/panel-view";
 import { useFileCounts } from "@/routes/project/-hooks/use-counts";
 import type { Note, NoteCategory } from "@/routes/project/-hooks/use-notes";
 import type { ProjectPanel } from "@/routes/project/-hooks/use-project-panel";
@@ -39,7 +40,7 @@ type Deletion =
 /** Catégories de notes, où créer, renommer et supprimer. */
 function NotesSection({
 	categories,
-	panel: { visible, collapsed, setCollapsed },
+	panel: { filter, setFilter, visible, collapsed, setCollapsed },
 	footer,
 }: {
 	categories: NoteCategory[];
@@ -76,6 +77,7 @@ function NotesSection({
 	async function addCategory(title: string): Promise<void> {
 		const name = await run(createCategory(title));
 		if (name === null) return;
+		setFilter("");
 		setFocusTarget(categoryPath(name));
 	}
 
@@ -94,7 +96,13 @@ function NotesSection({
 	async function confirmDeletion(): Promise<void> {
 		if (!deletion) return;
 		// Cherché avant la suppression, tant que l'élément est dans la liste.
-		const next = focusAfter(deletion, categories);
+		const next = focusAfterDeletion(
+			deletion.kind === "note"
+				? deletion.note.filePath
+				: categoryPath(deletion.category.name),
+			categories,
+			filter,
+		);
 		// Fermé d'abord : en se fermant, le dialogue rend le focus à sa façon.
 		setDeletion(null);
 		const isDeleted = await run(
@@ -102,7 +110,12 @@ function NotesSection({
 				? deleteNote(deletion.note.filePath)
 				: deleteCategory(deletion.category.name, deletion.entries),
 		);
-		if (isDeleted) setFocusTarget(next);
+		// L'auteur a pu commencer à écrire ailleurs pendant la suppression.
+		if (!isDeleted || document.activeElement instanceof HTMLInputElement) {
+			return;
+		}
+		if (next === null) footer?.querySelector("button")?.focus();
+		else setFocusTarget(next);
 	}
 
 	return (
@@ -192,7 +205,10 @@ function NotesSection({
 													}
 													onDelete={() => setDeletion({ kind: "note", note })}
 													end={
-														<WordCount files={[note]} fileCounts={fileCounts} />
+														<DocumentWords
+															files={[note]}
+															fileCounts={fileCounts}
+														/>
 													}
 												>
 													{(buttonProps) => (
@@ -262,28 +278,6 @@ function NotesSection({
 			)}
 		</PanelList>
 	);
-}
-
-/** Chemin du voisin qui reçoit le focus après une suppression, null s'il n'y en a pas. */
-function focusAfter(
-	deletion: Deletion,
-	categories: NoteCategory[],
-): string | null {
-	if (deletion.kind === "category") {
-		const index = categories.findIndex(
-			({ name }) => name === deletion.category.name,
-		);
-		const next = categories[index + 1] ?? categories[index - 1];
-		return next ? categoryPath(next.name) : null;
-	}
-	const { filePath } = deletion.note;
-	for (const { name, notes } of categories) {
-		const index = notes.findIndex((note) => note.filePath === filePath);
-		if (index === -1) continue;
-		const next = notes[index + 1] ?? notes[index - 1];
-		return next?.filePath ?? categoryPath(name);
-	}
-	return null;
 }
 
 export { NotesSection };

@@ -44,7 +44,12 @@ function ProjectBar({
 		return state.projectBarShown ? "overlay" : "hidden";
 	});
 	const toggle = useLayoutStore((state) => state.toggleProjectBar);
-	const panel = useProjectPanel(books, activeBook, noteCategories);
+	const panel = useProjectPanel(
+		books,
+		activeBook,
+		noteCategories,
+		display === "hidden",
+	);
 	const { container, view, setView, filter, setFilter, visible } = panel;
 	/** Place de l'action de la liste affichée, dans le pied. */
 	const [footer, setFooter] = useState<HTMLElement | null>(null);
@@ -154,7 +159,12 @@ function ProjectBar({
 						<UnclassifiedPanel book={activeBook} visible={visible} />
 					)}
 					{activeBook && view === "trash" && (
-						<TrashPanel book={activeBook} visible={visible} footer={footer} />
+						<TrashPanel
+							key={activeBook.name}
+							book={activeBook}
+							visible={visible}
+							footer={footer}
+						/>
 					)}
 				</Tabs>
 				<div className="flex min-h-[44px] items-center gap-x-1 border-border border-t px-2.5">

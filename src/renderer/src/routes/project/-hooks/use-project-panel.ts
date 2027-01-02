@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
-import { categoryPath } from "@/routes/project/-hooks/note-files";
 import {
 	availableView,
+	categoryNodes,
 	filterTitles,
 	findPlace,
 	type PanelView,
@@ -34,6 +34,7 @@ export function useProjectPanel(
 	books: Book[],
 	activeBook: Book | null,
 	noteCategories: NoteCategory[],
+	isHidden: boolean,
 ): ProjectPanel {
 	const container = useRef<HTMLDivElement>(null);
 	const [view, setView] = useState<PanelView>("manuscript");
@@ -51,11 +52,7 @@ export function useProjectPanel(
 					...(activeBook?.nodes ?? []),
 					...(activeBook?.unclassified ?? []),
 					...(activeBook?.trash ?? []),
-					...noteCategories.map(({ name, title, notes }) => ({
-						filePath: categoryPath(name),
-						title,
-						children: notes,
-					})),
+					...categoryNodes(noteCategories),
 				],
 				filter,
 			),
@@ -97,12 +94,13 @@ export function useProjectPanel(
 	}, [opened, books, noteCategories, visible]);
 
 	useEffect(() => {
-		if (revealed === null) return;
+		// Masquée, la barre ne peut pas défiler : on attend qu'elle soit affichée.
+		if (revealed === null || isHidden) return;
 		container.current
 			?.querySelector(`[data-path="${CSS.escape(revealed)}"]`)
 			?.scrollIntoView({ block: "nearest" });
 		setRevealed(null);
-	}, [revealed]);
+	}, [revealed, isHidden]);
 
 	return {
 		container,

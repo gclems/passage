@@ -26,6 +26,7 @@ import {
 	NODE_TYPES,
 	type NodeType,
 } from "@/routes/project/-hooks/use-books";
+import { useWords } from "@/routes/project/-hooks/use-counts";
 import { useActiveDocumentStore } from "@/stores/active-document";
 import { useIsUnsaved } from "@/stores/open-documents";
 
@@ -78,6 +79,7 @@ function ManuscriptRow({
 		(state) => state.activeDocument === node.filePath,
 	);
 	const isUnsaved = useIsUnsaved(node.filePath);
+	const words = useWords(flattenNodes([node]), fileCounts);
 	const isFocused = item.isFocused();
 	const { level } = item.getItemMeta();
 
@@ -111,6 +113,7 @@ function ManuscriptRow({
 				node.title,
 				node.missing && t("project.structure.missing"),
 				isUnsaved && t("project.unsaved"),
+				words !== null && t("project.panel.words", { count: words }),
 			]
 				.filter(Boolean)
 				.join(", ")}
@@ -197,7 +200,7 @@ function ManuscriptRow({
 					/>
 				}
 			>
-				<WordCount files={flattenNodes([node])} fileCounts={fileCounts} />
+				<WordCount words={words} />
 			</RowEnd>
 		</div>
 	);
