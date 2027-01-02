@@ -3,18 +3,18 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "shanty-ui";
 
-import { MAX_DELAY_MS } from "@/routes/project/-hooks/auto-save";
+import { watchLateSaves } from "@/routes/project/-hooks/late-saves";
 import { useFocusModeStore } from "@/stores/focus-mode";
-import { useHasUnsaved } from "@/stores/open-documents";
-
-// Au-delà, l'enregistrement automatique a échoué ou attend une réponse.
-const UNSAVED_DELAY_MS = MAX_DELAY_MS + 5_000;
 
 /** En mode concentration, remplace la barre d'outils : comment en sortir. */
 function FocusModeBar() {
 	const { t } = useTranslation();
 	const setEnabled = useFocusModeStore((state) => state.setEnabled);
-	const isLate = useIsUnsavedForLong();
+
+	// Le toast d'un échec disparaît, et la marque « * » est masquée : sans ce
+	// rappel, on pourrait écrire longtemps sans savoir que rien n'est enregistré.
+	const [isLate, setIsLate] = useState(false);
+	useEffect(() => watchLateSaves(setIsLate), []);
 
 	return (
 		<div
@@ -29,26 +29,6 @@ function FocusModeBar() {
 			</Button>
 		</div>
 	);
-}
-
-/**
- * Le toast d'un échec disparaît, et la marque « * » est masquée : sans ce
- * rappel, on pourrait écrire longtemps sans savoir que rien n'est enregistré.
- */
-function useIsUnsavedForLong(): boolean {
-	const hasUnsaved = useHasUnsaved();
-	const [isLate, setIsLate] = useState(false);
-
-	useEffect(() => {
-		if (!hasUnsaved) return;
-		const timer = setTimeout(() => setIsLate(true), UNSAVED_DELAY_MS);
-		return () => {
-			clearTimeout(timer);
-			setIsLate(false);
-		};
-	}, [hasUnsaved]);
-
-	return isLate;
 }
 
 export { FocusModeBar };

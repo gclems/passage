@@ -318,7 +318,7 @@ Deux réglages d'affichage indépendants, dans la barre d'outils et le menu Affi
 - On en sort par le même raccourci, le menu, un bouton toujours visible, ou Échap si rien d'autre ne l'utilise (dialogue, menu, recherche, composition de caractères).
 - À la sortie, les barres et le plein écran sont comme avant. Le mode n'est pas rétabli au lancement.
 - Une recherche ouverte est fermée à l'entrée. Ctrl+F montre la recherche, et elle seule.
-- Dialogues et messages s'affichent comme d'habitude. Si des modifications restent non enregistrées plus longtemps que le délai de l'enregistrement automatique, un rappel reste affiché.
+- Dialogues et messages s'affichent comme d'habitude. Si un texte ou un résumé modifié reste plus longtemps que le délai de l'enregistrement automatique sans être enregistré, un rappel reste affiché.
 
 **Défilement « machine à écrire »** : la ligne du curseur reste au milieu pendant la frappe et aux flèches. Un clic, une sélection, la molette et la recherche ne la recentrent pas. Le défilement est immédiat, sans animation. Réglage de l'application, inactif par défaut.
 
