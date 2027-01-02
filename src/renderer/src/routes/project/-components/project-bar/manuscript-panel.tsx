@@ -23,6 +23,8 @@ import {
 	ManuscriptRow,
 	type RowActions,
 } from "@/routes/project/-components/project-bar/manuscript-row";
+import { PanelList } from "@/routes/project/-components/project-bar/panel-list";
+import type { FileCounts } from "@/routes/project/-hooks/count-files";
 import {
 	createDocument,
 	removeMissingDocument,
@@ -35,6 +37,7 @@ import {
 	type ManuscriptNode,
 	type NodeType,
 } from "@/routes/project/-hooks/use-books";
+import type { ProjectPanel } from "@/routes/project/-hooks/use-project-panel";
 import { useRunStructure } from "@/routes/project/-hooks/use-run-structure";
 import { useActiveDocumentStore } from "@/stores/active-document";
 
@@ -52,7 +55,17 @@ const ROOT_NODE: ManuscriptNode = {
 };
 
 /** Arborescence du tome, où créer, renommer, déplacer et supprimer. */
-function ManuscriptPanel({ book }: { book: Book }) {
+function ManuscriptPanel({
+	book,
+	fileCounts,
+	panel: { visible, collapsed, setCollapsed },
+	footer,
+}: {
+	book: Book;
+	fileCounts: FileCounts;
+	panel: ProjectPanel;
+	footer: HTMLElement | null;
+}) {
 	const { t } = useTranslation();
 	const run = useRunStructure();
 	const setActiveDocument = useActiveDocumentStore(
@@ -61,7 +74,6 @@ function ManuscriptPanel({ book }: { book: Book }) {
 	/** Chemin du document dont on modifie le titre. */
 	const [renaming, setRenaming] = useState<string | null>(null);
 	const [focused, setFocused] = useState<string | null>(null);
-	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 	const newButton = useRef<HTMLButtonElement>(null);
 	const hadFocus = useRef(false);
 
@@ -82,34 +94,47 @@ function ManuscriptPanel({ book }: { book: Book }) {
 				.map(({ filePath }) => filePath),
 		[nodes],
 	);
-	// Une nouvelle liste à chaque changement de nodes : c'est elle qui fait
-	// recalculer les lignes de l'arbre.
+	// Une nouvelle liste à chaque changement de nodes ou du filtre : c'est elle
+	// qui fait recalculer les lignes de l'arbre. Un filtre déplie tout.
 	const expandedItems = useMemo(
-		() => folders.filter((path) => !collapsed.has(path)),
-		[folders, collapsed],
+		() => folders.filter((path) => visible !== null || !collapsed.has(path)),
+		[folders, collapsed, visible],
 	);
 	const getNode = (path: string) => nodes.get(path) ?? ROOT_NODE;
+	const isVisible = (path: string) => visible?.has(path) ?? true;
+	const getChildren = (path: string) =>
+		getNode(path)
+			.children.map(({ filePath }) => filePath)
+			.filter(isVisible);
 
 	const tree = useTree<ManuscriptNode>({
 		rootItemId: ROOT,
 		features: [syncDataLoaderFeature, hotkeysCoreFeature, dragAndDropFeature],
 		dataLoader: {
 			getItem: getNode,
-			getChildren: (path) =>
-				getNode(path).children.map(({ filePath }) => filePath),
+			getChildren,
 		},
 		getItemName: (item) => item.getItemData().title,
-		isItemFolder: (item) => item.getItemData().children.length > 0,
+		isItemFolder: (item) => getChildren(item.getId()).length > 0,
 		state: {
 			expandedItems,
-			// Le document qui avait le focus a pu disparaître.
-			focusedItem: focused !== null && nodes.has(focused) ? focused : null,
+			// Le document qui avait le focus a pu disparaître, ou être masqué.
+			focusedItem:
+				focused !== null && nodes.has(focused) && isVisible(focused)
+					? focused
+					: null,
 		},
 		setExpandedItems: (update) => {
+			if (visible !== null) return;
 			const expanded = new Set(
 				typeof update === "function" ? update(expandedItems) : update,
 			);
-			setCollapsed(new Set(folders.filter((path) => !expanded.has(path))));
+			setCollapsed(
+				(collapsed) =>
+					new Set(
+						[...collapsed, ...folders].filter((path) => !expanded.has(path)),
+					),
+			);
 		},
 		setFocusedItem: setFocused,
 		indent: INDENT,
@@ -200,7 +225,7 @@ function ManuscriptPanel({ book }: { book: Book }) {
 
 	if (book.invalid) {
 		return (
-			<p role="alert" className="p-2 text-destructive text-sm">
+			<p role="alert" className="px-4.5 py-2.5 text-destructive text-sm">
 				{book.missing
 					? t("project.books.missingHint")
 					: t("project.structure.invalidManuscript")}
@@ -209,7 +234,22 @@ function ManuscriptPanel({ book }: { book: Book }) {
 	}
 
 	return (
-		<>
+		<PanelList
+			isEmpty={visible !== null && items.length === 0}
+			footer={footer}
+			action={
+				<Button
+					ref={newButton}
+					size="sm"
+					variant="ghost"
+					className="gap-x-1.5"
+					onClick={() => actions.create("chapter", { place: "end" })}
+				>
+					<HugeiconsIcon icon={Add01Icon} size={16} />
+					{t("project.structure.newTitles.chapter")}
+				</Button>
+			}
+		>
 			{items.length > 0 && (
 				<div
 					{...tree.getContainerProps(t("project.categories.manuscript"))}
@@ -227,6 +267,8 @@ function ManuscriptPanel({ book }: { book: Book }) {
 							key={item.getId()}
 							item={item}
 							isRenaming={item.getId() === renaming}
+							isFiltered={visible !== null}
+							fileCounts={fileCounts}
 							actions={actions}
 						/>
 					))}
@@ -236,16 +278,7 @@ function ManuscriptPanel({ book }: { book: Book }) {
 					/>
 				</div>
 			)}
-			<Button
-				ref={newButton}
-				size="sm"
-				variant="ghost"
-				onClick={() => actions.create("chapter", { place: "end" })}
-			>
-				<HugeiconsIcon icon={Add01Icon} size={16} />
-				{t("project.structure.newTitles.chapter")}
-			</Button>
-		</>
+		</PanelList>
 	);
 }
 

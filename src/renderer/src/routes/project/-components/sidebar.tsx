@@ -21,12 +21,15 @@ function Sidebar({
 	opened,
 	toggle,
 	display,
+	scrollable = true,
 	children,
 }: {
 	side: "left" | "right";
 	opened: boolean;
 	toggle: () => void;
 	display: SidebarDisplay;
+	/** false : le contenu occupe toute la barre et gère son défilement. */
+	scrollable?: boolean;
 	children: React.ReactNode;
 }) {
 	return (
@@ -61,9 +64,13 @@ function Sidebar({
 				animate={{ opacity: opened ? 1 : 0 }}
 				transition={TRANSITION}
 			>
-				<ScrollArea vertical className="h-full">
-					<div className="px-8 py-4">{children}</div>
-				</ScrollArea>
+				{scrollable ? (
+					<ScrollArea vertical className="h-full">
+						<div className="px-8 py-4">{children}</div>
+					</ScrollArea>
+				) : (
+					children
+				)}
 			</motion.div>
 
 			{/* Ailleurs, les boutons du mode concentration la montrent et la masquent. */}

@@ -12,6 +12,7 @@ import { ToolBar } from "@/routes/project/-components/tool-bar/tool-bar";
 import { VersionsDialog } from "@/routes/project/-components/versions/versions-dialog";
 import { useAutoSave } from "@/routes/project/-hooks/use-auto-save";
 import { useActiveBook, useBooks } from "@/routes/project/-hooks/use-books";
+import { useManuscriptCounts } from "@/routes/project/-hooks/use-counts";
 import { useExternalChanges } from "@/routes/project/-hooks/use-external-changes";
 import { useFocusMode } from "@/routes/project/-hooks/use-focus-mode";
 import { useNotes } from "@/routes/project/-hooks/use-notes";
@@ -46,20 +47,24 @@ function ProjectWorkspace(): React.JSX.Element {
 	const books = useBooks(project);
 	const activeBook = useActiveBook(books);
 	const noteCategories = useNotes();
+	const fileCounts = useManuscriptCounts(books, activeBook);
+	const projectTitle = project?.title || projectFolderName(path);
 
 	return (
 		<div className="flex h-screen w-full overflow-hidden">
 			<ProjectBar
+				projectTitle={projectTitle}
 				books={books}
 				activeBook={activeBook}
 				noteCategories={noteCategories}
+				fileCounts={fileCounts}
 			/>
 			<main className="h-screen flex-1 overflow-hidden">
 				{error ? (
 					<ProjectError code={error} />
 				) : (
 					<Editor
-						projectTitle={project?.title || projectFolderName(path)}
+						projectTitle={projectTitle}
 						books={books}
 						noteCategories={noteCategories}
 					/>
@@ -69,6 +74,7 @@ function ProjectWorkspace(): React.JSX.Element {
 				books={books}
 				activeBook={activeBook}
 				noteCategories={noteCategories}
+				fileCounts={fileCounts}
 			/>
 			<PreviewDialog books={books} activeBook={activeBook} />
 			<ExportDialog books={books} activeBook={activeBook} />

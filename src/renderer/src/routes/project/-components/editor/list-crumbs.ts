@@ -10,7 +10,10 @@ export type Crumb = {
 };
 
 /** Ancêtres d'un document puis lui-même, vide s'il n'est pas dans la liste. */
-function findBranch(nodes: ManuscriptNode[], path: string): ManuscriptNode[] {
+export function findBranch(
+	nodes: ManuscriptNode[],
+	path: string,
+): ManuscriptNode[] {
 	for (const node of nodes) {
 		if (node.filePath === path) return [node];
 		const branch = findBranch(node.children, path);
