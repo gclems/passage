@@ -163,7 +163,8 @@ function PreviewContent({
 		if (!preview || !scroller.current) return;
 		scroller.current.scrollTo(0, 0);
 		if (window.document.activeElement?.contains(scroller.current)) {
-			scroller.current.focus();
+			// Sans contour : l'auteur n'a pas navigué au clavier pour y arriver.
+			scroller.current.focus({ focusVisible: false });
 		}
 	}, [preview]);
 
